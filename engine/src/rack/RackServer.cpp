@@ -112,6 +112,14 @@ bool RackServer::listen(quint16 port) {
 
 void RackServer::onNewConnection() {
     while (QWebSocket *c = server_.nextPendingConnection()) {
+        // Browsers always send an Origin; the Front End screens send none. A web
+        // page open on this computer must not be able to drive the Rack.
+        if (!c->origin().isEmpty()) {
+            qCWarning(lcServer) << "refused a connection from" << c->origin();
+            c->close(QWebSocketProtocol::CloseCodePolicyViolated, QStringLiteral("not allowed"));
+            c->deleteLater();
+            continue;
+        }
         clients_.append(c);
         connect(c, &QWebSocket::textMessageReceived, this, &RackServer::onText);
         connect(c, &QWebSocket::disconnected, this, [this, c] {

@@ -97,6 +97,9 @@ private:
     bool auditionAfterOver_ = false;
     bool assignPending_ = false;
     QHash<int, QDateTime> lastAuditionByBand_;   // band (MHz) -> when
+    // Stations that turned an Auto Front End away; skipped for 6 hours.
+    QHash<QString, QDateTime> refused_;
+    bool refusedRecently(const QString &key) const;
     QTimer bandWatch_;
     int lastBand_ = -1;
     bool overActive_ = false;

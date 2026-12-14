@@ -16,6 +16,11 @@ QString keyOf(const QString &host, int port) {
 }
 }  // namespace
 
+bool Rack::refusedRecently(const QString &key) const {
+    const QDateTime t = refused_.value(key);
+    return t.isValid() && t.secsTo(QDateTime::currentDateTimeUtc()) < 6 * 3600;
+}
+
 QSet<QString> Rack::heldKeys(int except) const {
     QSet<QString> held;
     for (int i = 0; i < int(frontEnds_.size()); ++i) {
@@ -38,7 +43,7 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
     for (const auto &s : directory_->stations()) {
         if (s.offline || !s.covers(hz) || s.usersMax <= 0) continue;
         if (s.apiChannels == 0) continue;     // refuses non-browser clients
-        if (pinned.contains(s.key()) || timedOut_.contains(s.key())) continue;
+        if (pinned.contains(s.key()) || timedOut_.contains(s.key()) || refusedRecently(s.key())) continue;
         // Auto Front Ends' own stations compete without needing a free seat.
         bool mine = false;
         for (const auto &fe : frontEnds_)
@@ -94,12 +99,12 @@ void Rack::assignAutoFrontEnds() {
         const QString current = keyOf(fe.favorite().host, fe.favorite().port);
         const kr::audition::Result *best = nullptr;
         for (const auto &r : results) {
-            if (!r.measured || taken.contains(r.station.key())) continue;
+            if (!r.measured || taken.contains(r.station.key()) || refusedRecently(r.station.key())) continue;
             best = &r;
             break;
         }
         const bool keep = !fe.favorite().host.isEmpty() && score.contains(current) &&
-                          !taken.contains(current) &&
+                          !taken.contains(current) && !refusedRecently(current) &&
                           (!best || best->scoreDb < score.value(current) + kHysteresisDb ||
                            best->station.key() == current);
         if (keep) {
@@ -128,6 +133,15 @@ void Rack::assignAutoFrontEnds() {
 bool Rack::pin(int index, const QString &host, int port, const QString &name, QString *error) {
     if (index < 0 || index >= int(frontEnds_.size()) || host.isEmpty()) {
         if (error) *error = QStringLiteral("no such Front End or station");
+        return false;
+    }
+    // Only stations from the directory or already in the settings, so the
+    // engine can never be pointed at an arbitrary host.
+    bool known = false;
+    for (const auto &s : directory_->stations()) if (s.key() == keyOf(host, port)) known = true;
+    for (const auto &f : config_.frontEnds) if (keyOf(f.host, f.port) == keyOf(host, port)) known = true;
+    if (!known) {
+        if (error) *error = QStringLiteral("that receiver is not in the directory");
         return false;
     }
     if (heldKeys(index).contains(keyOf(host, port))) {

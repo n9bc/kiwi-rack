@@ -142,6 +142,7 @@ private slots:
 
         // Pinning moves the Front End and turns Auto off; two Front Ends can't share.
         QString err;
+        QVERIFY(!rack.pin(1, QStringLiteral("evil.example.com"), 8073, QString(), &err));   // not in the directory
         QVERIFY(!rack.pin(1, QStringLiteral("127.0.0.1"), pinned.port(), QStringLiteral("Pinned"), &err));
         QVERIFY(rack.pin(1, QStringLiteral("127.0.0.1"), quiet.port(), QStringLiteral("Quiet"), &err));
         QVERIFY(!rack.frontEnds()[1]->favorite().autoPick);

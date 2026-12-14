@@ -66,8 +66,17 @@ Rack::Rack(RackConfig config, QObject *parent)
     for (const FavoriteConfig &f : config_.frontEnds) {
         auto fe = std::make_unique<FrontEnd>(f, config_.clientName, config_.assumedDelaySeconds);
         FrontEnd *raw = fe.get();
-        connect(raw, &FrontEnd::statusChanged, this, [raw](FrontEnd::Status s, const QString &d) {
+        connect(raw, &FrontEnd::statusChanged, this, [this, raw](FrontEnd::Status s, const QString &d) {
             qCInfo(lcRack) << raw->favorite().name << s << d;
+            // An Auto Front End that is turned away (often "full" some seconds
+            // after connecting) moves on to the next Audition result.
+            if (s == FrontEnd::Status::Unavailable && raw->favorite().autoPick &&
+                !raw->favorite().host.isEmpty()) {
+                refused_.insert(QStringLiteral("%1:%2").arg(raw->favorite().host.toLower())
+                                    .arg(raw->favorite().port),
+                                QDateTime::currentDateTimeUtc());
+                QTimer::singleShot(0, this, &Rack::assignAutoFrontEnds);
+            }
         });
         // Never reconnect to a Station that timed the user out (ADR 0004).
         connect(raw, &FrontEnd::timedOut, this, [this](const QString &host, int port, auto reason) {

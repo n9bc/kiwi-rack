@@ -31,6 +31,8 @@ public:
     Scorer(int sampleRate, double filterLowHz, double filterHighHz);
     void feed(const std::vector<std::complex<float>> &iq, double rssiDbm);
     int frames() const { return int(snr_.size()); }
+    // True when most frames show the receive filter outside the Kiwi's passband.
+    bool filterUncovered() const { return frames_ > 0 && uncovered_ * 2 > frames_; }
     double scoreDb() const;
     double noiseDbm() const;
 
@@ -41,6 +43,8 @@ private:
     std::vector<std::complex<float>> buf_;
     std::vector<double> snr_;
     std::vector<double> noise_;
+    int frames_ = 0;
+    int uncovered_ = 0;
 };
 
 class Audition : public QObject {

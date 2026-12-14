@@ -67,3 +67,7 @@ A refused command gets `{"type":"error","message":"…"}`.
 - `"auditionRadiusMiles"`: limit Audition candidates to this distance from home (0: no limit).
 
 The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).
+
+## Security
+
+The engine listens on 127.0.0.1 only, and refuses any connection that carries an `Origin` header, which every web browser sends; the Front End screens must send none. `pin` accepts only stations from the directory or already in rack.json.

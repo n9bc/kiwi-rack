@@ -32,20 +32,30 @@ void Scorer::feed(const std::vector<std::complex<float>> &iq, double rssiDbm) {
         buf_.erase(buf_.begin(), buf_.begin() + kSize / 2);
         const double binHz = double(rate_) / kSize;
         double inBand = 0.0, total = 0.0;
-        int inBins = 0;
+        std::vector<double> filterBins;
         std::vector<double> usable;       // inside ±5 kHz, away from the Kiwi's filter edges
         for (int i = 0; i < kSize; ++i) {
             const double f = (i - kSize / 2) * binHz;
             total += p[size_t(i)];
-            if (f >= lo_ && f <= hi_) { inBand += p[size_t(i)]; ++inBins; }
+            if (f >= lo_ && f <= hi_) { inBand += p[size_t(i)]; filterBins.push_back(p[size_t(i)]); }
             if (std::abs(f) < 5000.0) usable.push_back(p[size_t(i)]);
         }
-        if (inBins == 0 || usable.empty()) continue;
-        const double noise = percentile(usable, 0.5);
-        const double signal = inBand / inBins;
-        snr_.push_back(10.0 * std::log10(std::max(signal, 1e-30) / std::max(noise, 1e-30)));
+        if (filterBins.empty() || usable.empty()) continue;
+        ++frames_;
+        // Some Kiwis pass only part of the band. If the receive filter sits in
+        // the empty part, this Kiwi cannot hear the user at all.
+        const double floor = percentile(filterBins, 0.2);
+        const double occupied = percentile(usable, 0.75);
+        if (10.0 * std::log10(std::max(occupied, 1e-30) / std::max(floor, 1e-30)) > 25.0) {
+            ++uncovered_;
+            continue;
+        }
+        // Signal and noise are both taken inside the filter, so the shape of
+        // the Kiwi's passband cannot inflate the score.
+        const double signal = inBand / double(filterBins.size());
+        snr_.push_back(10.0 * std::log10(std::max(signal, 1e-30) / std::max(floor, 1e-30)));
         const double offset = rssiDbm - 10.0 * std::log10(std::max(total, 1e-30));
-        noise_.push_back(10.0 * std::log10(std::max(noise, 1e-30)) + offset);
+        noise_.push_back(10.0 * std::log10(std::max(floor, 1e-30)) + offset);
     }
 }
 
@@ -119,7 +129,10 @@ void Audition::launchMore() {
         running_ = false;
         std::stable_sort(partial_.begin(), partial_.end(), [](const Result &a, const Result &b) {
             if (a.measured != b.measured) return a.measured;
-            return a.scoreDb > b.scoreDb;
+            // Near ties (same whole dB) go to the better directory SNR.
+            const double ra = std::round(a.scoreDb), rb = std::round(b.scoreDb);
+            if (ra != rb) return ra > rb;
+            return a.station.snrDb > b.station.snrDb;
         });
         results_ = partial_;
         qCInfo(lcAud) << "Audition finished:" << results_.size() << "results";
@@ -133,7 +146,9 @@ void Audition::finishProbe(Probe *p, const QString &reason) {
     if (it == probes_.end()) return;
     Result r;
     r.station = p->station;
-    if (p->scorer && p->scorer->frames() >= 10) {
+    if (p->scorer && p->scorer->filterUncovered()) {
+        r.reason = QStringLiteral("its passband does not cover the receive filter");
+    } else if (p->scorer && p->scorer->frames() >= 10) {
         r.measured = true;
         r.scoreDb = p->scorer->scoreDb();
         r.noiseDbm = p->scorer->noiseDbm();
