@@ -1,0 +1,48 @@
+// Kiwi-Rack: the engine's settings file (JSON).
+//
+// {
+//   "tci": "ws://127.0.0.1:40001",
+//   "recordingsRoot": "~/Lyra/Rack",
+//   "clientName": "N9BC",
+//   "hearingThresholdDb": 15,
+//   "assumedDelaySeconds": 1.5,
+//   "armed": false,
+//   "frontEnds": [ { "name": "Twente", "host": "kiwi.example.org", "port": 8073,
+//                    "manualGain": 50, "poweredOn": true } ]
+// }
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QUrl>
+
+#include <optional>
+
+namespace kr::rack {
+
+struct FavoriteConfig {
+    QString name;          // the user's name for the Favorite (file names use it)
+    QString host;
+    int port = 8073;
+    int manualGain = 50;   // Kiwi manual gain, 0-120
+    bool poweredOn = true;
+};
+
+struct RackConfig {
+    QUrl tci = QUrl(QStringLiteral("ws://127.0.0.1:40001"));
+    QString recordingsRoot;            // empty: ~/Lyra/Rack
+    QString clientName = QStringLiteral("N9BC");
+    double hearingThresholdDb = 15.0;
+    // Used for a Kiwi whose delay cannot be measured (no GPS timestamps).
+    double assumedDelaySeconds = 1.5;
+    double tailSeconds = 2.0;          // recording continues this long after unkey
+    bool armed = false;
+    QList<FavoriteConfig> frontEnds;
+
+    static constexpr int kMaxFrontEnds = 6;
+};
+
+std::optional<RackConfig> loadRackConfig(const QString &path, QString *error);
+std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error);
+
+}  // namespace kr::rack

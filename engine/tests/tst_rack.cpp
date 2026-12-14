@@ -1,0 +1,184 @@
+// The Rack end to end, against two fake Kiwis and a fake TCI radio: one Kiwi
+// hears the Over, the other does not.
+#include "fakes/FakeKiwiServer.h"
+#include "fakes/FakeTciServer.h"
+#include "rack/Rack.h"
+
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace kr::rack;
+using kr::test::FakeKiwiServer;
+using kr::test::FakeTciServer;
+
+namespace {
+RackConfig configFor(const QTemporaryDir &tmp, const FakeTciServer &tci,
+                     const QList<std::pair<QString, quint16>> &kiwis) {
+    RackConfig c;
+    c.tci = tci.url();
+    c.recordingsRoot = tmp.path();
+    c.assumedDelaySeconds = 0.2;
+    c.tailSeconds = 0.5;
+    c.armed = true;
+    for (const auto &[name, port] : kiwis) {
+        FavoriteConfig f;
+        f.name = name;
+        f.host = QStringLiteral("127.0.0.1");
+        f.port = port;
+        c.frontEnds.append(f);
+    }
+    return c;
+}
+
+QJsonObject readJson(const QString &path) {
+    QFile f(path);
+    f.open(QIODevice::ReadOnly);
+    return QJsonDocument::fromJson(f.readAll()).object();
+}
+}  // namespace
+
+class TestRack : public QObject {
+    Q_OBJECT
+private slots:
+    void recordsAnOverAndKeepsOnlyHearingReceivers() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;"),
+                             QStringLiteral("dds:0,14230000;vfo:0,0,14230000;trx:0,false;")});
+        FakeKiwiServer near, far;
+        near.setTone(14231000.0, 3000.0);      // 1 kHz into USB
+        far.setTone(14231000.0, 5.0);          // far below its noise
+
+        Rack rack(configFor(tmp, tci, {{"Near / Kiwi", near.port()}, {"Far", far.port()}}));
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(near.tunedHz() == 14230000.0 && far.tunedHz() == 14230000.0, 5000);
+        QVERIFY(near.received().contains(QStringLiteral("SET ident_user=N9BC")));
+        QVERIFY(near.received().contains(QStringLiteral("SET compression=0")));
+        QTRY_VERIFY_WITH_TIMEOUT(
+            rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving &&
+            rack.frontEnds()[1]->status() == FrontEnd::Status::Receiving, 5000);
+        QTest::qWait(2500);                    // pre-key noise
+
+        QSignalSpy saved(&rack, &Rack::overSaved);
+        near.setToneOn(true);
+        far.setToneOn(true);
+        tci.send(QStringLiteral("trx:0,true;"));
+        QTest::qWait(2000);
+        tci.send(QStringLiteral("trx:0,false;"));
+        QTest::qWait(200);
+        near.setToneOn(false);
+        far.setToneOn(false);
+        QVERIFY(saved.wait(5000));
+
+        const auto summary = saved.at(0).at(0).value<OverSummary>();
+        QCOMPARE(summary.heard.size(), 1);
+        QCOMPARE(summary.notHeard.size(), 1);
+        const QDir over(summary.folder);
+        QVERIFY(over.dirName().endsWith(QStringLiteral("_14230.000kHz")));
+        QVERIFY(over.exists(QStringLiteral("Near - Kiwi.wav")));
+        QVERIFY(over.exists(QStringLiteral("Not heard/Far.wav")));
+
+        const QJsonObject info = readJson(over.filePath(QStringLiteral("Near - Kiwi.json")));
+        QCOMPARE(info.value("heard").toBool(), true);
+        QCOMPARE(info.value("agc").toString(), QStringLiteral("medium"));
+        QCOMPARE(info.value("mode").toString(), QStringLiteral("USB"));
+        QVERIFY(info.value("snrDb").toDouble() > 15.0);
+        QVERIFY(info.value("seconds").toDouble() > 2.0);
+        QCOMPARE(readJson(over.filePath(QStringLiteral("Not heard/Far.json"))).value("heard").toBool(), false);
+    }
+
+    void doesNotRecordWhenDisarmed() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        RackConfig c = configFor(tmp, tci, {{"Kiwi", kiwi.port()}});
+        c.armed = false;
+        Rack rack(c);
+        QSignalSpy saved(&rack, &Rack::overSaved);
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+        tci.send(QStringLiteral("trx:0,true;"));
+        QTest::qWait(500);
+        tci.send(QStringLiteral("trx:0,false;"));
+        QTest::qWait(1000);
+        QCOMPARE(saved.count(), 0);
+        QVERIFY(QDir(tmp.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    }
+
+    void retunesOnlyWhenTheFilterLeavesThePassband() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230000.0, 5000);
+        tci.send(QStringLiteral("vfo:0,0,14231000;"));     // 1 kHz: shift locally
+        QTest::qWait(300);
+        QCOMPARE(kiwi.tunedHz(), 14230000.0);
+        tci.send(QStringLiteral("vfo:0,0,14240000;"));     // 10 kHz: retune
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14240000.0, 2000);
+    }
+
+    void neverReconnectsAfterATimeout() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+        kiwi.sendMsg(QStringLiteral("inactivity_timeout=30"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Unavailable, 2000);
+        QTest::qWait(1500);
+        QVERIFY(!kiwi.clientConnected());
+    }
+
+    void passwordStationsAreUnavailable() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        FakeKiwiServer kiwi;
+        kiwi.setRefusal(QStringLiteral("badp=1"));
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Unavailable, 5000);
+        QVERIFY(rack.frontEnds()[0]->statusDetail().startsWith(QStringLiteral("password required")));
+    }
+
+    void retriesAFullFavorite() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        kiwi.setRefusal(QStringLiteral("too_busy=4"));
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.frontEnds()[0]->setRetrySeconds(0.5);
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Unavailable, 5000);
+        kiwi.setRefusal({});
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+    }
+
+    void measuresDelayFromGpsTimestamps() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        kiwi.setGpsTimestamps(true);          // stamps say "sent 0.5 s ago"
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->delayMeasured(), 5000);
+        QTest::qWait(500);
+        const double d = rack.frontEnds()[0]->delaySeconds();
+        QVERIFY2(d > 0.4 && d < 0.7, qPrintable(QString::number(d)));
+    }
+};
+
+Q_DECLARE_METATYPE(kr::rack::OverSummary)
+QTEST_GUILESS_MAIN(TestRack)
+#include "tst_rack.moc"

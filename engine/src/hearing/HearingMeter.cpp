@@ -1,0 +1,114 @@
+#include "hearing/HearingMeter.h"
+
+#include <fftw3.h>
+
+#include <algorithm>
+#include <cmath>
+#include <mutex>
+
+namespace kr::hearing {
+
+namespace {
+// FFTW's planner is not thread-safe.
+std::mutex &planMutex() {
+    static std::mutex m;
+    return m;
+}
+
+double percentile(std::vector<double> v, double p) {
+    if (v.empty()) return 0.0;
+    std::sort(v.begin(), v.end());
+    const double idx = p * double(v.size() - 1);
+    const size_t lo = size_t(std::floor(idx));
+    const size_t hi = size_t(std::ceil(idx));
+    return v[lo] + (v[hi] - v[lo]) * (idx - double(lo));
+}
+}  // namespace
+
+HearingMeter::HearingMeter(double sampleRate) : rate_(sampleRate) {
+    frameSize_ = std::max(16, int(std::lround(rate_ * kFrameSeconds)));
+    window_.resize(size_t(frameSize_));
+    for (int i = 0; i < frameSize_; ++i)
+        window_[size_t(i)] = 0.5 - 0.5 * std::cos(2.0 * M_PI * i / (frameSize_ - 1));
+    fftIn_ = reinterpret_cast<std::complex<double> *>(fftw_malloc(sizeof(fftw_complex) * frameSize_));
+    fftOut_ = reinterpret_cast<std::complex<double> *>(fftw_malloc(sizeof(fftw_complex) * frameSize_));
+    std::lock_guard lock(planMutex());
+    plan_ = fftw_plan_dft_1d(frameSize_, reinterpret_cast<fftw_complex *>(fftIn_),
+                             reinterpret_cast<fftw_complex *>(fftOut_), FFTW_FORWARD, FFTW_ESTIMATE);
+}
+
+HearingMeter::~HearingMeter() {
+    {
+        std::lock_guard lock(planMutex());
+        fftw_destroy_plan(static_cast<fftw_plan>(plan_));
+    }
+    fftw_free(fftIn_);
+    fftw_free(fftOut_);
+}
+
+void HearingMeter::setBand(double lowHz, double highHz) {
+    lowHz_ = std::min(lowHz, highHz);
+    highHz_ = std::max(lowHz, highHz);
+}
+
+void HearingMeter::feed(const std::vector<std::complex<float>> &iq, double arrivalSeconds,
+                        bool clipped) {
+    // Samples in this block arrived together; spread their times back from the
+    // block's arrival so frame times stay ordered.
+    const double blockSeconds = double(iq.size()) / rate_;
+    for (size_t i = 0; i < iq.size(); ++i) {
+        buffer_.emplace_back(iq[i].real(), iq[i].imag());
+        bufferClipped_ = bufferClipped_ || clipped;
+        if (int(buffer_.size()) == frameSize_) {
+            const double t = arrivalSeconds - blockSeconds + double(i + 1) / rate_;
+            finishFrame(t);
+        }
+    }
+}
+
+void HearingMeter::finishFrame(double arrivalSeconds) {
+    for (int i = 0; i < frameSize_; ++i) fftIn_[i] = buffer_[size_t(i)] * window_[size_t(i)];
+    fftw_execute(static_cast<fftw_plan>(plan_));
+    const double binHz = rate_ / frameSize_;
+    double power = 0.0;
+    for (int k = 0; k < frameSize_; ++k) {
+        const double f = (k <= frameSize_ / 2 ? k : k - frameSize_) * binHz;
+        if (f >= lowHz_ && f <= highHz_) power += std::norm(fftOut_[k]);
+    }
+    frames_.push_back({arrivalSeconds, 10.0 * std::log10(power + 1e-12), bufferClipped_});
+    buffer_.clear();
+    bufferClipped_ = false;
+}
+
+Result HearingMeter::evaluate(double keyUp, double keyDown, double delay, double thresholdDb) const {
+    std::vector<double> noise, signal;
+    Result r;
+    const double heardUp = keyUp + delay;
+    const double heardDown = keyDown + delay;
+    for (const Frame &f : frames_) {
+        if (f.time > heardUp - kNoiseWindowSeconds && f.time <= heardUp) {
+            noise.push_back(f.powerDb);
+        } else if (f.time > heardUp + kFrameSeconds && f.time <= heardDown) {
+            signal.push_back(f.powerDb);
+            r.clipped = r.clipped || f.clipped;
+        }
+    }
+    r.noiseFrames = int(noise.size());
+    r.signalFrames = int(signal.size());
+    r.noiseDb = percentile(noise, 0.5);
+    r.signalDb = percentile(signal, 0.9);
+    r.snrDb = r.signalDb - r.noiseDb;
+    // A steady noise floor varies by a few dB from frame to frame; a wider
+    // spread means something else (QRM, the last Over's tail) was in it.
+    const int needed = int(kNoiseWindowSeconds / kFrameSeconds / 2);
+    r.noiseUnreliable = r.noiseFrames < needed ||
+                        percentile(noise, 0.9) - percentile(noise, 0.1) > 6.0;
+    r.heard = r.signalFrames > 0 && r.noiseFrames > 0 && r.snrDb >= thresholdDb;
+    return r;
+}
+
+void HearingMeter::forgetBefore(double seconds) {
+    while (!frames_.empty() && frames_.front().time < seconds) frames_.pop_front();
+}
+
+}  // namespace kr::hearing

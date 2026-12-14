@@ -1,0 +1,32 @@
+// Kiwi-Rack tests: a fake SDR program with a TCI server. Sends what Lyra sends
+// on connect, then whatever a test scripts.
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QStringList>
+#include <QWebSocket>
+#include <QWebSocketServer>
+
+namespace kr::test {
+
+class FakeTciServer : public QObject {
+    Q_OBJECT
+public:
+    explicit FakeTciServer(QObject *parent = nullptr);
+    ~FakeTciServer() override;
+
+    QUrl url() const;
+    // Lines sent to each new client before "ready;".
+    void setInitialState(const QStringList &lines) { initial_ = lines; }
+    void send(const QString &line);        // to every client
+    void dropClients();
+    int clientCount() const { return int(clients_.size()); }
+
+private:
+    QWebSocketServer server_;
+    QList<QWebSocket *> clients_;
+    QStringList initial_;
+};
+
+}  // namespace kr::test

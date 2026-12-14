@@ -6,7 +6,7 @@ It runs beside your SDR program (Lyra first; any program with a TCI server) on t
 
 ## Status
 
-Design only: no code yet.
+Milestone 1 of the engine is in [`engine/`](engine/README.md): Kiwi connections, WDSP demodulation, following the radio over TCI, and recording with the Hearing test. No Front End yet.
 
 - [`HANDOFF.md`](HANDOFF.md) is the build brief for version 1.
 - [`CONTEXT.md`](CONTEXT.md) is the glossary. Use its terms exactly.
