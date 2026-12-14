@@ -63,6 +63,11 @@ public:
     // Runs an Audition now on the Master VFO; false when it cannot.
     bool runAudition(QString *why = nullptr);
     QList<kr::directory::Station> auditionCandidates() const;
+    // Where Audition looks: "us" (default), "au" or "world". Saved.
+    QString auditionRegion() const { return config_.auditionRegion; }
+    void setAuditionRegion(const QString &region);
+    // Auditions are at least this far apart, to spare the Kiwis' per-IP time limits.
+    static constexpr int kAuditionGapSeconds = 120;
 
 signals:
     void armedChanged(bool armed);
@@ -97,8 +102,18 @@ private:
     bool auditionAfterOver_ = false;
     bool assignPending_ = false;
     QHash<int, QDateTime> lastAuditionByBand_;   // band (MHz) -> when
+    // Stations that turned an Auto Front End away; skipped for 6 hours.
+    QHash<QString, QDateTime> refused_;
+    bool refusedRecently(const QString &key) const;
+    // Timeouts, refusals and the last Audition survive a restart, so a restart
+    // neither reconnects to a Station that timed the user out nor re-runs an
+    // Audition that is still fresh.
+    QString statePath() const;
+    void saveState() const;
+    void loadState();
     QTimer bandWatch_;
     int lastBand_ = -1;
+    QDateTime lastAuditionStart_;
     bool overActive_ = false;
     bool tailPending_ = false;
     QDateTime keyUpUtc_;

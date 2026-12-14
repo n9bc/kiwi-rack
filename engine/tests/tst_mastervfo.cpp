@@ -22,6 +22,18 @@ private slots:
         QCOMPARE(v.tuning().filterHighHz, 2800.0);
         QVERIFY(v.tuning().supported);
     }
+    void lsbFilterIsAlwaysBelowTheCarrier() {
+        MasterVfo v;
+        // Some programs send LSB's edges as positive numbers.
+        feed(v, "modulation:0,LSB;rx_filter_band:0,100,2800;vfo:0,0,7150000;");
+        QVERIFY(v.tuning().mode == DemodMode::LSB);
+        QCOMPARE(v.tuning().filterLowHz, -2800.0);
+        QCOMPARE(v.tuning().filterHighHz, -100.0);
+        feed(v, "rx_filter_band:0,-2700,-150;");
+        QCOMPARE(v.tuning().filterLowHz, -2700.0);
+        QCOMPARE(v.tuning().filterHighHz, -150.0);
+    }
+
     void cwUsesDdsAndFilterSign() {
         MasterVfo v;
         // Lyra: vfo = carrier + pitch, dds = carrier, plain "CW".

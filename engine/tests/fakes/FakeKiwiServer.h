@@ -31,6 +31,8 @@ public:
     void setTone(double toneHz, double amplitude) { toneHz_ = toneHz; toneAmp_ = amplitude; }
     void setToneOn(bool on) { toneOn_ = on; }
     void setNoise(double rms) { noiseRms_ = rms; }
+    // The I/Q rate: 12000, or 20250 for a Kiwi in its three channel mode.
+    void setRate(int rate) { rate_ = rate; }
 
     // Sends a MSG to the connected client (e.g. "inactivity_timeout=30").
     void sendMsg(const QString &msg);
@@ -61,7 +63,7 @@ private:
     double noiseRms_ = 30.0;
     double phase_ = 0.0;
     std::mt19937 rng_{1234};
-    static constexpr int kRate = 12000;
+    int rate_ = 12000;
     static constexpr int kBlock = 512;
 };
 

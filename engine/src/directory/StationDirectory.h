@@ -32,6 +32,8 @@ struct Station {
     QString key() const { return QStringLiteral("%1:%2").arg(host.toLower()).arg(port); }
     int freeChannels() const { return usersMax - users; }
     bool covers(double hz) const { return hz >= minHz && hz <= maxHz; }
+    // Reached through the shared kiwisdr.com proxy rather than directly.
+    bool viaProxy() const { return host.endsWith(QLatin1String("proxy.kiwisdr.com"), Qt::CaseInsensitive); }
 };
 
 // Parses the directory list: a JSON array of station objects, optionally
@@ -40,6 +42,13 @@ QList<Station> parseDirectory(const QByteArray &text);
 
 // Great-circle distance in statute miles.
 double milesBetween(double lat1, double lon1, double lat2, double lon2);
+
+// Audition regions. Decided from the station's GPS position, with its
+// location text ruling out Canada and Mexico near the US border.
+enum class Region { UnitedStates, Australia, World };
+Region regionFromName(const QString &name);     // "us", "au", "world"
+QString regionName(Region region);
+bool inRegion(const Station &station, Region region);
 
 // Converts a Maidenhead locator (4 or 6 characters) to the centre of its square.
 bool gridToLatLon(const QString &grid, double *lat, double *lon);

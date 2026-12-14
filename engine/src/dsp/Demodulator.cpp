@@ -2,19 +2,39 @@
 
 #include <wdsp.h>
 
-#include <atomic>
+#include <mutex>
 #include <stdexcept>
 
 namespace kr::dsp {
 
 namespace {
-std::atomic<int> nextChannel{0};
 constexpr int kMaxChannels = 32;     // WDSP's channel table (comm.h)
+std::mutex channelLock;
+bool channelInUse[kMaxChannels] = {};
+
+// Channels are handed back when a Demodulator goes, so reconnecting forever
+// never runs out.
+int takeChannel() {
+    std::lock_guard<std::mutex> lock(channelLock);
+    for (int i = 0; i < kMaxChannels; ++i) {
+        if (!channelInUse[i]) {
+            channelInUse[i] = true;
+            return i;
+        }
+    }
+    throw std::runtime_error("out of WDSP channels");
+}
+
+void giveChannel(int channel) {
+    std::lock_guard<std::mutex> lock(channelLock);
+    if (channel >= 0 && channel < kMaxChannels) channelInUse[channel] = false;
+}
 }  // namespace
 
 Demodulator::Demodulator(int inputRate) : inputRate_(inputRate) {
-    channel_ = nextChannel.fetch_add(1);
-    if (channel_ >= kMaxChannels) throw std::runtime_error("out of WDSP channels");
+    // WDSP needs an input rate that divides 48 kHz evenly (see Resampler.h).
+    if (kOutputRate % inputRate_ != 0) throw std::invalid_argument("unsupported WDSP input rate");
+    channel_ = takeChannel();
     // About 43 ms of I/Q per block at 12 kHz.
     inSize_ = inputRate_ >= 20000 ? 1024 : 512;
     outSize_ = int(qint64(inSize_) * kOutputRate / inputRate_);
@@ -35,6 +55,7 @@ Demodulator::Demodulator(int inputRate) : inputRate_(inputRate) {
 Demodulator::~Demodulator() {
     SetChannelState(channel_, 0, 1);
     CloseChannel(channel_);
+    giveChannel(channel_);
 }
 
 // WDSP rebuilds filters on these calls, so they are made only on a change.

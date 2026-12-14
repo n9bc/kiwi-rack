@@ -11,6 +11,8 @@ This port is older than WDSP 2.11, which Lyra bundles on Windows.
 
 ## Local changes
 
+- FFT plans use `FFTW_ESTIMATE` instead of `FFTW_PATIENT` / `FFTW_MEASURE` (analyzer.c, bandpass.c, emph.c, firmin.c, fir.c, eq.c, siphon.c). Patient planning took 2 to 4 seconds per channel on the engine's main thread, which stalled every Kiwi connection and Audition while a Front End connected. Estimated plans are created at once; the filters are the same.
+
 On Windows the library is built from WDSP's own Windows code path (critical sections, events, `_beginthread`, MMCSS through `avrt`), and `linux_port.c` is left out. To build that path with MinGW-w64 (MSYS2 UCRT64):
 
 - `comm.h` includes `<windows.h>` in lower case, and on compilers other than MSVC defines `_int64` and makes `__forceinline` plain `inline`, so `mlog10` is still emitted out of line as MSVC does.

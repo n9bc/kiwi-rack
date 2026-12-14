@@ -33,6 +33,38 @@ bool parseGps(const QString &text, double *lat, double *lon) {
     return a && b && !(*lat == 0.0 && *lon == 0.0);
 }
 
+Region regionFromName(const QString &name) {
+    const QString n = name.trimmed().toLower();
+    if (n == u"au" || n == u"australia") return Region::Australia;
+    if (n == u"world" || n == u"worldwide") return Region::World;
+    return Region::UnitedStates;
+}
+
+QString regionName(Region region) {
+    switch (region) {
+    case Region::UnitedStates: return QStringLiteral("us");
+    case Region::Australia: return QStringLiteral("au");
+    case Region::World: return QStringLiteral("world");
+    }
+    return {};
+}
+
+bool inRegion(const Station &s, Region region) {
+    if (region == Region::World) return true;
+    if (!s.hasGps) return false;
+    const double la = s.latitude, lo = s.longitude;
+    if (region == Region::Australia) return la > -44.5 && la < -9.0 && lo > 112.0 && lo < 154.5;
+    static const QRegularExpression notUs(
+        QStringLiteral(R"(\b(canada|ontario|quebec|qu[eé]bec|manitoba|saskatchewan|alberta|british columbia|new brunswick|nova scotia|mexico|m[eé]xico)\b)"),
+        QRegularExpression::CaseInsensitiveOption);
+    const QString where = s.location + QLatin1Char(' ') + s.name;
+    if (notUs.match(where).hasMatch()) return false;
+    const bool lower48 = la > 24.3 && la < 49.4 && lo > -125.0 && lo < -66.8;
+    const bool alaska = la > 51.0 && la < 72.0 && lo > -170.0 && lo < -129.0;
+    const bool hawaii = la > 18.5 && la < 22.5 && lo > -161.0 && lo < -154.0;
+    return lower48 || alaska || hawaii;
+}
+
 bool gridToLatLon(const QString &grid, double *lat, double *lon) {
     const QString g = grid.trimmed().toUpper();
     if (g.size() != 4 && g.size() != 6) return false;

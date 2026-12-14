@@ -96,6 +96,96 @@ private slots:
         QVERIFY(m.evaluate(keyUp, keyDown, 1.5, 15.0).heard);
         QVERIFY(!m.evaluate(keyUp, keyUp + 1.0, 0.0, 15.0).heard);
     }
+    void qrmThatStaysAfterUnkeyIsNotHeard() {
+        // Another station starts at key-up and keeps going after unkey.
+        std::mt19937 rng(7);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t;
+        feed(m, t, 3.0, 100, 1500, 2000, rng);
+        const double keyDown = t;
+        feed(m, t, 1.5, 100, 1500, 2000, rng);
+        const auto r = m.evaluate(keyUp, keyDown, 0.0, 15.0);
+        QVERIFY(r.snrDb > 15);
+        QVERIFY(!r.heard);
+        QVERIFY(!r.goneAfterUnkey);
+    }
+
+    void signalThatStopsAtUnkeyIsHeard() {
+        std::mt19937 rng(8);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t;
+        feed(m, t, 3.0, 100, 1500, 2000, rng);
+        const double keyDown = t;
+        feed(m, t, 1.5, 100, 0, 0, rng);
+        const auto r = m.evaluate(keyUp, keyDown, 0.0, 15.0);
+        QVERIFY2(r.heard, qPrintable(r.reason));
+        QVERIFY(r.afterFrames >= 3);
+        QVERIFY(r.goneAfterUnkey);
+    }
+
+    void aShortBurstIsNotHeard() {
+        // A burst of someone else for a fifth of the Over.
+        std::mt19937 rng(9);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t;
+        feed(m, t, 0.6, 100, 1500, 2000, rng);
+        feed(m, t, 2.4, 100, 0, 0, rng);
+        const double keyDown = t;
+        const auto r = m.evaluate(keyUp, keyDown, 0.0, 15.0);
+        QVERIFY(r.snrDb > 15);
+        QVERIFY(!r.heard);
+        QVERIFY(r.onFraction < 0.3);
+    }
+
+    void unknownDelayStillFindsTheSignal_data() {
+        QTest::addColumn<double>("overSeconds");
+        QTest::addColumn<double>("trueDelay");
+        for (double over : {1.0, 2.0, 10.0})
+            for (double delay : {0.2, 1.5})
+                QTest::addRow("%.0fs over, %.1fs delay", over, delay) << over << delay;
+    }
+
+    void unknownDelayStillFindsTheSignal() {
+        QFETCH(double, overSeconds);
+        QFETCH(double, trueDelay);
+        std::mt19937 rng(10);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t - trueDelay;    // it arrives trueDelay after key-up
+        feed(m, t, overSeconds, 100, 1500, 2000, rng);
+        const double keyDown = t - trueDelay;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const auto r = m.evaluate(keyUp, keyDown, HearingMeter::kUnknownMinDelay,
+                                  HearingMeter::kUnknownMaxDelay, 15.0);
+        QVERIFY2(r.heard, qPrintable(r.reason + QStringLiteral(" snr %1 on %2").arg(r.snrDb).arg(r.onFraction)));
+        QVERIFY2(r.onFraction > 0.7, qPrintable(QString::number(r.onFraction)));
+    }
+
+    void unknownDelayStillCatchesQrm() {
+        // Another station all the way through, unknown delay.
+        std::mt19937 rng(11);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t;
+        feed(m, t, 8.0, 100, 1500, 2000, rng);
+        const auto r = m.evaluate(keyUp, keyUp + 4.0, HearingMeter::kUnknownMinDelay,
+                                  HearingMeter::kUnknownMaxDelay, 15.0);
+        QVERIFY(!r.heard);
+    }
+
     void flagsNoisyNoiseWindowAndClipping() {
         std::mt19937 rng(6);
         HearingMeter m(kRate);

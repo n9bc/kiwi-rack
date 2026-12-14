@@ -1,5 +1,7 @@
 #include "kiwi/KiwiClient.h"
 
+#include <algorithm>
+
 #include <QDateTime>
 #include <QUrl>
 
@@ -45,13 +47,18 @@ void KiwiClient::close() {
     keepalive_.stop();
     if (state_ == State::Ended || state_ == State::Idle) return;
     state_ = State::Ended;    // a deliberate close is not reported as an end
-    socket_.close();
+    // A socket that never connected is dropped; close() would try to write.
+    if (socket_.state() == QAbstractSocket::ConnectedState) socket_.close();
+    else socket_.abort();
     emit stateChanged(state_);
 }
 
 int KiwiClient::halfWidthHz() const {
+    // ±5 kHz is what kiwiclient asks for in I/Q mode. Some Kiwis (seen on
+    // v1.902 in 8 channel mode) ignore a wider request and keep a narrow
+    // default passband, which hides most of the I/Q.
     const double rate = sampleRate_ > 0 ? sampleRate_ : 12000.0;
-    return int(rate / 2.0) - 1;
+    return std::min(int(rate / 2.0) - 1, 5000);
 }
 
 void KiwiClient::tune(double frequencyHz) {
@@ -76,7 +83,15 @@ void KiwiClient::onBinary(const QByteArray &message) {
     if (message.startsWith("MSG")) {
         onMsg(message.mid(3));
     } else if (message.startsWith("SND")) {
-        if (auto frame = parseSndIq(message)) emit iqReceived(*frame);
+        if (auto frame = parseSndIq(message)) {
+            // Ask for the passband once more when the stream starts, in case
+            // the first request came before the channel was ready.
+            if (!resent_ && tunedHz_ > 0) {
+                resent_ = true;
+                send(iqModeCommand(tunedHz_ / 1000.0 - offsetKHz_, halfWidthHz()));
+            }
+            emit iqReceived(*frame);
+        }
     }
 }
 

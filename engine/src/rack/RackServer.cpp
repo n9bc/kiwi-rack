@@ -112,6 +112,14 @@ bool RackServer::listen(quint16 port) {
 
 void RackServer::onNewConnection() {
     while (QWebSocket *c = server_.nextPendingConnection()) {
+        // Browsers always send an Origin; the Front End screens send none. A web
+        // page open on this computer must not be able to drive the Rack.
+        if (!c->origin().isEmpty()) {
+            qCWarning(lcServer) << "refused a connection from" << c->origin();
+            c->close(QWebSocketProtocol::CloseCodePolicyViolated, QStringLiteral("not allowed"));
+            c->deleteLater();
+            continue;
+        }
         clients_.append(c);
         connect(c, &QWebSocket::textMessageReceived, this, &RackServer::onText);
         connect(c, &QWebSocket::disconnected, this, [this, c] {
@@ -154,6 +162,8 @@ void RackServer::onText(const QString &text) {
             sendError(qobject_cast<QWebSocket *>(sender()), err);
     } else if (cmd == u"auto" && fe) {
         rack_.setAuto(index);
+    } else if (cmd == u"region") {
+        rack_.setAuditionRegion(o.value(u"value").toString());
     } else if (cmd == u"audition") {
         QString why;
         if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
@@ -210,6 +220,7 @@ QByteArray RackServer::stateJson() const {
     a[u"total"] = aud.total();
     a[u"frequencyHz"] = aud.frequencyHz();
     a[u"results"] = int(aud.results().size());
+    a[u"region"] = rack_.auditionRegion();
     s[u"audition"] = a;
     s[u"directoryStations"] = int(const_cast<Rack &>(rack_).directory().stations().size());
     const OverSummary &o = rack_.lastOver();

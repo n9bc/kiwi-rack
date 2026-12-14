@@ -213,6 +213,30 @@ private slots:
         QCOMPARE(fe->nextRetryMs(), 1000);                             // reset once connected
     }
 
+    void handlesAWideBandKiwi() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        kiwi.setRate(20250);
+        kiwi.setTone(14231000.0, 3000.0);
+        kiwi.setToneOn(true);
+        Rack rack(configFor(tmp, tci, {{"Wide", kiwi.port()}}));
+        FrontEnd *fe = rack.frontEnds()[0].get();
+        int samples = 0;
+        double peakHz = 0.0;
+        connect(fe, &FrontEnd::audio, this, [&](const QVector<float> &a) { samples += int(a.size()); });
+        connect(fe, &FrontEnd::spectrum, this, [&](const QVector<float> &db, double, double span) {
+            int peak = 0;
+            for (int i = 1; i < db.size(); ++i) if (db[i] > db[peak]) peak = i;
+            peakHz = (peak - db.size() / 2) * span / db.size();
+        });
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(fe->status() == FrontEnd::Status::Receiving, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(samples > 48000, 5000);     // a second of audio, no crash
+        QVERIFY2(std::abs(peakHz - 1000.0) < 30.0, qPrintable(QString::number(peakHz)));
+    }
+
     void measuresDelayFromGpsTimestamps() {
         QTemporaryDir tmp;
         FakeTciServer tci;

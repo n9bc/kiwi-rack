@@ -57,10 +57,21 @@ Tuning MasterVfo::compute(bool forTransmit) const {
     t.filterHighHz = filterHigh_;
     const double carrier = forTransmit ? vfoBHz_ : rxHz_;
     t.centerHz = carrier;
+    // Some SDR programs send the filter edges of a sideband as positive
+    // numbers in both USB and LSB. Mirror them onto the right side, or the
+    // Rack would listen on the opposite sideband.
+    const auto onSide = [&t](bool lower) {
+        const double a = std::abs(t.filterLowHz), b = std::abs(t.filterHighHz);
+        const double lo = std::min(a, b), hi = std::max(a, b);
+        if (lower) { t.filterLowHz = -hi; t.filterHighHz = -lo; }
+        else { t.filterLowHz = lo; t.filterHighHz = hi; }
+    };
     if (mode_ == u"USB") {
         t.mode = DemodMode::USB;
+        if (t.filterHighHz <= 0) onSide(false);
     } else if (mode_ == u"LSB") {
         t.mode = DemodMode::LSB;
+        if (t.filterLowHz >= 0) onSide(true);
     } else if (mode_ == u"AM") {
         t.mode = DemodMode::AM;
     } else if (mode_ == u"CW" || mode_ == u"CWU" || mode_ == u"CWL") {

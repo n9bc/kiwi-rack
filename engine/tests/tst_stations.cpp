@@ -18,14 +18,14 @@ using kr::test::FakeKiwiServer;
 using kr::test::FakeTciServer;
 
 namespace {
-Station fakeStation(const QString &name, quint16 port, double lat = 40.0, double lon = -90.0) {
+Station fakeStation(const QString &name, quint16 port, const QString &host = QStringLiteral("127.0.0.1")) {
     Station s;
     s.name = name;
-    s.host = QStringLiteral("127.0.0.1");
+    s.host = host;
     s.port = port;
     s.hasGps = true;
-    s.latitude = lat;
-    s.longitude = lon;
+    s.latitude = 40.0;
+    s.longitude = -90.0;
     s.users = 0;
     s.usersMax = 4;
     return s;
@@ -68,6 +68,25 @@ private slots:
         QVERIFY(!kr::directory::gridToLatLon(QStringLiteral("ZZ99"), &lat, &lon));
     }
 
+    void regions() {
+        Station chicago = fakeStation(QStringLiteral("W9 Chicago"), 8073);
+        chicago.latitude = 41.88; chicago.longitude = -87.63; chicago.location = QStringLiteral("Chicago, IL");
+        Station toronto = chicago;
+        toronto.latitude = 43.65; toronto.longitude = -79.38; toronto.location = QStringLiteral("Toronto, Ontario, Canada");
+        Station sydney = chicago;
+        sydney.latitude = -33.87; sydney.longitude = 151.21; sydney.location = QStringLiteral("Sydney NSW");
+        Station hawaii = chicago;
+        hawaii.latitude = 21.3; hawaii.longitude = -157.85; hawaii.location = QStringLiteral("Honolulu");
+        using kr::directory::Region;
+        QVERIFY(kr::directory::inRegion(chicago, Region::UnitedStates));
+        QVERIFY(kr::directory::inRegion(hawaii, Region::UnitedStates));
+        QVERIFY(!kr::directory::inRegion(toronto, Region::UnitedStates));
+        QVERIFY(!kr::directory::inRegion(sydney, Region::UnitedStates));
+        QVERIFY(kr::directory::inRegion(sydney, Region::Australia));
+        QVERIFY(!kr::directory::inRegion(chicago, Region::Australia));
+        QVERIFY(kr::directory::inRegion(toronto, Region::World));
+    }
+
     void distances() {
         // Chicago to St. Louis is about 260 miles.
         const double d = kr::directory::milesBetween(41.88, -87.63, 38.63, -90.20);
@@ -91,7 +110,7 @@ private slots:
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");   // never fetched successfully
         FavoriteConfig p;
         p.name = QStringLiteral("Pinned");
-        p.host = QStringLiteral("127.0.0.1");
+        p.host = QStringLiteral("localhost");    // a different site from the others
         p.port = pinned.port();
         c.frontEnds.append(p);
         FavoriteConfig a;
@@ -103,7 +122,7 @@ private slots:
         // The real listening time: 1.5 s was too short on a busy Windows CI machine, where the loud
         // Kiwi's frames came late and the quiet one won.
         rack.audition().setTimes(300, 3000);
-        rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port()),
+        rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port(), QStringLiteral("localhost")),
                                       fakeStation(QStringLiteral("Quiet"), quiet.port()),
                                       fakeStation(QStringLiteral("Loud"), loud.port()),
                                       fakeStation(QStringLiteral("Silent"), silent.port())});
@@ -137,6 +156,15 @@ private slots:
         QCOMPARE(fes[1].toObject().value(u"name").toString(), QStringLiteral("Loud"));
         QCOMPARE(fes[1].toObject().value(u"auto").toBool(), true);
 
+        // A restart reuses the fresh Audition instead of running another.
+        {
+            Rack again(c);
+            again.directory().setStations({});
+            again.start();
+            QCOMPARE(again.audition().results().size(), 3);
+            QCOMPARE(again.audition().results()[0].station.name, QStringLiteral("Loud"));
+        }
+
         // Every candidate was released.
         QTRY_VERIFY_WITH_TIMEOUT(!quiet.clientConnected() && !silent.clientConnected(), 3000);
 
@@ -147,7 +175,8 @@ private slots:
 
         // Pinning moves the Front End and turns Auto off; two Front Ends can't share.
         QString err;
-        QVERIFY(!rack.pin(1, QStringLiteral("127.0.0.1"), pinned.port(), QStringLiteral("Pinned"), &err));
+        QVERIFY(!rack.pin(1, QStringLiteral("evil.example.com"), 8073, QString(), &err));   // not in the directory
+        QVERIFY(!rack.pin(1, QStringLiteral("localhost"), pinned.port(), QStringLiteral("Pinned"), &err));
         QVERIFY(rack.pin(1, QStringLiteral("127.0.0.1"), quiet.port(), QStringLiteral("Quiet"), &err));
         QVERIFY(!rack.frontEnds()[1]->favorite().autoPick);
         QTRY_VERIFY_WITH_TIMEOUT(quiet.clientConnected(), 5000);

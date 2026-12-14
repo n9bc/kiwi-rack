@@ -55,7 +55,8 @@ Text, JSON:
   auditioned stations first (by measured signal on the current band), then nearest (needs `home` in rack.json), then by directory SNR.
 - `{"cmd":"pin","index":2,"host":"…","port":8073,"name":"…"}`: makes that station the Front End's Favorite and turns Auto off. Saved to rack.json.
 - `{"cmd":"auto","index":2}`: hands the Front End to Audition mode (ADR 0012). Saved to rack.json.
-- `{"cmd":"audition"}`: runs an Audition now.
+- `{"cmd":"audition"}`: runs an Audition now. Refused within 2 minutes of the last one.
+- `{"cmd":"region","value":"us"}`: where Audition looks: `us` (default), `au` or `world`. Saved as `auditionRegion` in rack.json and shown as `audition.region` in the state.
 
 A refused command gets `{"type":"error","message":"…"}`.
 
@@ -64,6 +65,11 @@ A refused command gets `{"type":"error","message":"…"}`.
 - `"home": {"lat": 41.9, "lon": -88.0}` or `"homeGrid": "FN31pr"`: for distances in the picker.
 - `"auto": true` on a Front End: filled by Audition. A Front End may be Auto with no host yet.
 - `"directoryUrl"`: the directory to read (default `http://rx.linkfanel.net/kiwisdr_com.js`; HTTPS does not answer). Stations whose `ext_api` is 0 refuse non-browser clients and are never auditioned.
+- `"auditionUsesProxy"`: Audition skips Kiwis reached through `proxy.kiwisdr.com` unless this is true (that proxy refused every connection from the user's Mac). The picker marks them with `viaProxy`.
 - `"auditionRadiusMiles"`: limit Audition candidates to this distance from home (0: no limit).
 
 The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).
+
+## Security
+
+The engine listens on 127.0.0.1 only, and refuses any connection that carries an `Origin` header, which every web browser sends; the Front End screens must send none. `pin` accepts only stations from the directory or already in rack.json.

@@ -88,6 +88,28 @@ private slots:
         QCOMPARE(audioSamples, before);
     }
 
+    void refusesWebPages() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        RackConfig c;
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
+        Rack rack(c);
+        RackServer server(rack);
+        QVERIFY(server.listen(0));
+        QWebSocket page(QStringLiteral("https://example.com"));
+        bool gotState = false;
+        connect(&page, &QWebSocket::textMessageReceived, this, [&] { gotState = true; });
+        page.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+        QTRY_VERIFY_WITH_TIMEOUT(page.state() == QAbstractSocket::UnconnectedState, 3000);
+        QVERIFY(!gotState);
+        page.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+        page.sendTextMessage(QStringLiteral(R"({"cmd":"arm","on":true})"));
+        QTest::qWait(300);
+        QVERIFY(!rack.armed());
+    }
+
     void waitsForTheRadioBeforeConnecting() {
         QTemporaryDir tmp;
         FakeTciServer tci;                     // no frequency yet

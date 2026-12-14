@@ -68,6 +68,7 @@ private:
     double pendingHz_ = 0.0;
     int manualGain_ = 50;
     bool streaming_ = false;
+    bool resent_ = false;
 };
 
 }  // namespace kr::kiwi

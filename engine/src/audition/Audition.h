@@ -22,6 +22,7 @@ struct Result {
     double scoreDb = -99.0;    // signal in the filter over the noise in the passband
     double noiseDbm = 0.0;
     QString reason;
+    bool timedUserOut = false; // inactivity / IP time limit / kicked: never connect again
 };
 
 // Scores one listening session from FFT power spectra: the 90th percentile,
@@ -31,6 +32,8 @@ public:
     Scorer(int sampleRate, double filterLowHz, double filterHighHz);
     void feed(const std::vector<std::complex<float>> &iq, double rssiDbm);
     int frames() const { return int(snr_.size()); }
+    // True when most frames show the receive filter outside the Kiwi's passband.
+    bool filterUncovered() const { return frames_ > 0 && uncovered_ * 2 > frames_; }
     double scoreDb() const;
     double noiseDbm() const;
 
@@ -41,6 +44,8 @@ private:
     std::vector<std::complex<float>> buf_;
     std::vector<double> snr_;
     std::vector<double> noise_;
+    int frames_ = 0;
+    int uncovered_ = 0;
 };
 
 class Audition : public QObject {
@@ -50,19 +55,28 @@ public:
     ~Audition() override;
 
     static constexpr int kMaxParallel = 8;
-    static constexpr int kMaxCandidates = 50;
+    static constexpr int kMaxCandidates = 50;   // scored stations wanted
+    static constexpr int kMaxTries = 80;        // stations tried at most, to replace failures
 
     // Settling and measuring time per candidate (0.5 s + 3 s).
     void setTimes(int settleMs, int measureMs) { settleMs_ = settleMs; measureMs_ = measureMs; }
 
     void start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning);
     void cancel();
+    // Stops now and keeps what was scored so far, as if it had finished.
+    // Returns how many stations were scored.
+    int stopEarly();
     bool running() const { return running_; }
     int done() const { return done_; }
     int total() const { return total_; }
     double frequencyHz() const { return tuning_.centerHz; }
     // The latest ranking, best first.
     const QList<Result> &results() const { return results_; }
+    // Restores a saved ranking (from before a restart).
+    void restore(QList<Result> results, double frequencyHz) {
+        results_ = std::move(results);
+        tuning_.centerHz = frequencyHz;
+    }
 
 signals:
     void progress(int done, int total);
@@ -76,9 +90,11 @@ private:
         QElapsedTimer clock;
         QTimer deadline;
         bool streaming = false;
+        bool timedUserOut = false;
     };
     void launchMore();
     void finishProbe(Probe *p, const QString &reason);
+    void publish();
 
     QString clientName_;
     int settleMs_ = 500;

@@ -52,6 +52,10 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
         {"snrDb", h.snrDb},
         {"thresholdDb", threshold},
         {"heard", h.heard},
+        {"notHeardBecause", h.reason},
+        {"onFraction", h.onFraction},
+        {"afterUnkeyDb", h.afterDb},
+        {"afterUnkeyFrames", h.afterFrames},
         {"flags", flags},
         {"sampleRate", kr::dsp::Demodulator::kOutputRate},
         {"seconds", double(r.audio.size()) / kr::dsp::Demodulator::kOutputRate},
@@ -66,12 +70,23 @@ Rack::Rack(RackConfig config, QObject *parent)
     for (const FavoriteConfig &f : config_.frontEnds) {
         auto fe = std::make_unique<FrontEnd>(f, config_.clientName, config_.assumedDelaySeconds);
         FrontEnd *raw = fe.get();
-        connect(raw, &FrontEnd::statusChanged, this, [raw](FrontEnd::Status s, const QString &d) {
+        connect(raw, &FrontEnd::statusChanged, this, [this, raw](FrontEnd::Status s, const QString &d) {
             qCInfo(lcRack) << raw->favorite().name << s << d;
+            // An Auto Front End that is turned away (often "full" some seconds
+            // after connecting) moves on to the next Audition result.
+            if (s == FrontEnd::Status::Unavailable && raw->favorite().autoPick &&
+                !raw->favorite().host.isEmpty()) {
+                refused_.insert(QStringLiteral("%1:%2").arg(raw->favorite().host.toLower())
+                                    .arg(raw->favorite().port),
+                                QDateTime::currentDateTimeUtc());
+                saveState();
+                QTimer::singleShot(0, this, &Rack::assignAutoFrontEnds);
+            }
         });
         // Never reconnect to a Station that timed the user out (ADR 0004).
         connect(raw, &FrontEnd::timedOut, this, [this](const QString &host, int port, auto reason) {
             timedOut_.insert(QStringLiteral("%1:%2").arg(host.toLower()).arg(port));
+            saveState();
             qCInfo(lcRack) << host << "timed us out:" << kr::kiwi::toString(reason);
         });
         frontEnds_.push_back(std::move(fe));
@@ -88,7 +103,11 @@ Rack::Rack(RackConfig config, QObject *parent)
     connect(directory_.get(), &kr::directory::StationDirectory::updated, this, &Rack::stationsChanged);
     connect(&audition_, &kr::audition::Audition::progress, this, &Rack::stationsChanged);
     connect(&audition_, &kr::audition::Audition::finished, this, [this] {
+        // Never connect again to a Station that timed the user out (ADR 0004).
+        for (const auto &r : audition_.results())
+            if (r.timedUserOut) timedOut_.insert(r.station.key());
         lastAuditionByBand_[int(audition_.frequencyHz() / 1e6)] = QDateTime::currentDateTimeUtc();
+        saveState();
         assignAutoFrontEnds();
         emit stationsChanged();
     });
@@ -132,6 +151,7 @@ Rack::~Rack() = default;
 void Rack::start() {
     kr::record::purgeNotHeard(root_, QDateTime::currentDateTimeUtc());
     purge_.start();
+    loadState();
     directory_->start();
     for (auto &fe : frontEnds_) {
         if (fe->favorite().poweredOn) fe->powerOn();
@@ -175,10 +195,9 @@ void Rack::onOverStarted() {
     }
     overActive_ = true;
     // An Audition never runs during an Over (ADR 0012).
-    if (audition_.running()) {
-        audition_.cancel();
-        auditionAfterOver_ = true;
-    }
+    // Whatever it has scored is kept and used after the Over; it starts again
+    // only if too little was scored to fill the Front Ends.
+    if (audition_.running() && audition_.stopEarly() < int(frontEnds_.size())) auditionAfterOver_ = true;
     keyUpUtc_ = QDateTime::currentDateTimeUtc();
     overFrequencyHz_ = vfo_.tuning().centerHz;
     const double now = steadySeconds();
@@ -192,7 +211,16 @@ void Rack::onOverEnded() {
     tailPending_ = true;
     const double now = steadySeconds();
     for (auto &fe : frontEnds_) fe->endOver(now);
-    tail_.start(int(config_.tailSeconds * 1000));
+    // Wait at least the tail, and long enough for every Kiwi's after-unkey
+    // check in the Hearing test (its delay plus the check window). The
+    // Recordings themselves still end at unkey + tail.
+    double wait = config_.tailSeconds;
+    for (auto &fe : frontEnds_)
+        if (fe->recording())
+            wait = std::max(wait, (fe->delayMeasured() ? fe->delaySeconds()
+                                                       : kr::hearing::HearingMeter::kUnknownMaxDelay) +
+                                      kr::hearing::HearingMeter::kAfterEnd + 0.15);
+    tail_.start(int(wait * 1000));
 }
 
 void Rack::finishOver() {
@@ -203,12 +231,13 @@ void Rack::finishOver() {
         if (assignPending_) assignAutoFrontEnds();
         if (auditionAfterOver_) {
             auditionAfterOver_ = false;
+            lastAuditionStart_ = {};     // resuming an interrupted one is not a new run
             runAudition();
         }
     });
     std::vector<OverRecording> recs;
     for (auto &fe : frontEnds_) {
-        if (auto r = fe->finishOver(config_.hearingThresholdDb)) recs.push_back(std::move(*r));
+        if (auto r = fe->finishOver(config_.hearingThresholdDb, config_.tailSeconds)) recs.push_back(std::move(*r));
     }
     if (recs.empty()) return;
 
@@ -237,7 +266,7 @@ void Rack::finishOver() {
                                        config_.hearingThresholdDb));
         (r.hearing.heard ? summary.heard : summary.notHeard).append(wav);
         qCInfo(lcRack) << r.frontEndName << (r.hearing.heard ? "heard" : "not heard")
-                       << "SNR" << r.hearing.snrDb << "dB";
+                       << "SNR" << r.hearing.snrDb << "dB" << r.hearing.reason;
     }
     lastOver_ = summary;
     emit overSaved(summary);

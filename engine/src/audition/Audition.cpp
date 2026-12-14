@@ -32,20 +32,30 @@ void Scorer::feed(const std::vector<std::complex<float>> &iq, double rssiDbm) {
         buf_.erase(buf_.begin(), buf_.begin() + kSize / 2);
         const double binHz = double(rate_) / kSize;
         double inBand = 0.0, total = 0.0;
-        int inBins = 0;
+        std::vector<double> filterBins;
         std::vector<double> usable;       // inside ±5 kHz, away from the Kiwi's filter edges
         for (int i = 0; i < kSize; ++i) {
             const double f = (i - kSize / 2) * binHz;
             total += p[size_t(i)];
-            if (f >= lo_ && f <= hi_) { inBand += p[size_t(i)]; ++inBins; }
+            if (f >= lo_ && f <= hi_) { inBand += p[size_t(i)]; filterBins.push_back(p[size_t(i)]); }
             if (std::abs(f) < 5000.0) usable.push_back(p[size_t(i)]);
         }
-        if (inBins == 0 || usable.empty()) continue;
-        const double noise = percentile(usable, 0.5);
-        const double signal = inBand / inBins;
-        snr_.push_back(10.0 * std::log10(std::max(signal, 1e-30) / std::max(noise, 1e-30)));
+        if (filterBins.empty() || usable.empty()) continue;
+        ++frames_;
+        // Some Kiwis pass only part of the band. If the receive filter sits in
+        // the empty part, this Kiwi cannot hear the user at all.
+        const double floor = percentile(filterBins, 0.2);
+        const double occupied = percentile(usable, 0.75);
+        if (10.0 * std::log10(std::max(occupied, 1e-30) / std::max(floor, 1e-30)) > 25.0) {
+            ++uncovered_;
+            continue;
+        }
+        // Signal and noise are both taken inside the filter, so the shape of
+        // the Kiwi's passband cannot inflate the score.
+        const double signal = inBand / double(filterBins.size());
+        snr_.push_back(10.0 * std::log10(std::max(signal, 1e-30) / std::max(floor, 1e-30)));
         const double offset = rssiDbm - 10.0 * std::log10(std::max(total, 1e-30));
-        noise_.push_back(10.0 * std::log10(std::max(noise, 1e-30)) + offset);
+        noise_.push_back(10.0 * std::log10(std::max(floor, 1e-30)) + offset);
     }
 }
 
@@ -59,12 +69,12 @@ Audition::~Audition() { cancel(); }
 
 void Audition::start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning) {
     cancel();
-    if (candidates.size() > kMaxCandidates) candidates = candidates.mid(0, kMaxCandidates);
+    if (candidates.size() > kMaxTries) candidates = candidates.mid(0, kMaxTries);
     tuning_ = tuning;
     queue_ = std::move(candidates);
     partial_.clear();
     done_ = 0;
-    total_ = int(queue_.size());
+    total_ = int(std::min<qsizetype>(queue_.size(), kMaxCandidates));
     running_ = true;
     qCInfo(lcAud) << "Audition of" << total_ << "Kiwis at" << qlonglong(tuning.centerHz) << "Hz";
     emit progress(done_, total_);
@@ -85,6 +95,10 @@ void Audition::cancel() {
 }
 
 void Audition::launchMore() {
+    int scored = 0;
+    for (const Result &r : partial_) scored += r.measured ? 1 : 0;
+    // Failures are replaced by the next stations, until enough are scored.
+    if (scored + int(probes_.size()) >= kMaxCandidates) queue_.clear();
     while (running_ && int(probes_.size()) < kMaxParallel && !queue_.isEmpty()) {
         auto p = std::make_unique<Probe>();
         Probe *raw = p.get();
@@ -104,22 +118,48 @@ void Audition::launchMore() {
         });
         connect(raw->kiwi.get(), &kr::kiwi::KiwiClient::ended, this,
                 [this, raw](kr::kiwi::EndReason reason, const QString &) {
+            raw->timedUserOut = kr::kiwi::isTimeout(reason);
             QMetaObject::invokeMethod(this, [this, raw, reason] {
                 finishProbe(raw, kr::kiwi::toString(reason));
             }, Qt::QueuedConnection);
         });
         raw->deadline.setSingleShot(true);
         connect(&raw->deadline, &QTimer::timeout, this, [this, raw] { finishProbe(raw, {}); });
-        // A Kiwi that has not started sending within 4 s is given up.
-        raw->deadline.start(4000);
+        // A Kiwi that has not started sending within 6 s is given up.
+        raw->deadline.start(6000);
         raw->kiwi->open();
         probes_.push_back(std::move(p));
     }
-    if (running_ && probes_.empty() && queue_.isEmpty()) {
+    if (running_ && probes_.empty() && queue_.isEmpty()) publish();
+}
+
+int Audition::stopEarly() {
+    if (!running_) return 0;
+    int scored = 0;
+    for (const Result &r : partial_) scored += r.measured ? 1 : 0;
+    // Close the Kiwis still being listened to, without counting them.
+    for (auto &p : probes_) {
+        p->deadline.stop();
+        if (p->kiwi) {
+            p->kiwi->disconnect(this);
+            p->kiwi->close();
+        }
+    }
+    probes_.clear();
+    queue_.clear();
+    publish();
+    return scored;
+}
+
+void Audition::publish() {
+    {
         running_ = false;
         std::stable_sort(partial_.begin(), partial_.end(), [](const Result &a, const Result &b) {
             if (a.measured != b.measured) return a.measured;
-            return a.scoreDb > b.scoreDb;
+            // Near ties (same whole dB) go to the better directory SNR.
+            const double ra = std::round(a.scoreDb), rb = std::round(b.scoreDb);
+            if (ra != rb) return ra > rb;
+            return a.station.snrDb > b.station.snrDb;
         });
         results_ = partial_;
         qCInfo(lcAud) << "Audition finished:" << results_.size() << "results";
@@ -133,13 +173,18 @@ void Audition::finishProbe(Probe *p, const QString &reason) {
     if (it == probes_.end()) return;
     Result r;
     r.station = p->station;
-    if (p->scorer && p->scorer->frames() >= 10) {
+    r.timedUserOut = p->timedUserOut;
+    if (p->scorer && p->scorer->filterUncovered()) {
+        r.reason = QStringLiteral("its passband does not cover the receive filter");
+    } else if (p->scorer && p->scorer->frames() >= 10) {
         r.measured = true;
         r.scoreDb = p->scorer->scoreDb();
         r.noiseDbm = p->scorer->noiseDbm();
     } else {
         r.reason = reason.isEmpty() ? QStringLiteral("no answer") : reason;
     }
+    if (!r.measured) qCInfo(lcAud) << r.station.name << "not scored:" << r.reason;
+    else qCInfo(lcAud) << r.station.name << r.scoreDb << "dB";
     partial_.append(r);
     p->deadline.stop();
     p->kiwi->disconnect(this);
@@ -147,7 +192,7 @@ void Audition::finishProbe(Probe *p, const QString &reason) {
     // The client may still be signalling; delete it later.
     p->kiwi.release()->deleteLater();
     probes_.erase(it);
-    ++done_;
+    done_ = std::min(done_ + 1, total_);
     emit progress(done_, total_);
     launchMore();
 }
