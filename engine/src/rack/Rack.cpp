@@ -195,10 +195,9 @@ void Rack::onOverStarted() {
     }
     overActive_ = true;
     // An Audition never runs during an Over (ADR 0012).
-    if (audition_.running()) {
-        audition_.cancel();
-        auditionAfterOver_ = true;
-    }
+    // Whatever it has scored is kept and used after the Over; it starts again
+    // only if too little was scored to fill the Front Ends.
+    if (audition_.running() && audition_.stopEarly() < int(frontEnds_.size())) auditionAfterOver_ = true;
     keyUpUtc_ = QDateTime::currentDateTimeUtc();
     overFrequencyHz_ = vfo_.tuning().centerHz;
     const double now = steadySeconds();
@@ -230,6 +229,7 @@ void Rack::finishOver() {
         if (assignPending_) assignAutoFrontEnds();
         if (auditionAfterOver_) {
             auditionAfterOver_ = false;
+            lastAuditionStart_ = {};     // resuming an interrupted one is not a new run
             runAudition();
         }
     });

@@ -130,7 +130,29 @@ void Audition::launchMore() {
         raw->kiwi->open();
         probes_.push_back(std::move(p));
     }
-    if (running_ && probes_.empty() && queue_.isEmpty()) {
+    if (running_ && probes_.empty() && queue_.isEmpty()) publish();
+}
+
+int Audition::stopEarly() {
+    if (!running_) return 0;
+    int scored = 0;
+    for (const Result &r : partial_) scored += r.measured ? 1 : 0;
+    // Close the Kiwis still being listened to, without counting them.
+    for (auto &p : probes_) {
+        p->deadline.stop();
+        if (p->kiwi) {
+            p->kiwi->disconnect(this);
+            p->kiwi->close();
+        }
+    }
+    probes_.clear();
+    queue_.clear();
+    publish();
+    return scored;
+}
+
+void Audition::publish() {
+    {
         running_ = false;
         std::stable_sort(partial_.begin(), partial_.end(), [](const Result &a, const Result &b) {
             if (a.measured != b.measured) return a.measured;

@@ -63,6 +63,9 @@ public:
 
     void start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning);
     void cancel();
+    // Stops now and keeps what was scored so far, as if it had finished.
+    // Returns how many stations were scored.
+    int stopEarly();
     bool running() const { return running_; }
     int done() const { return done_; }
     int total() const { return total_; }
@@ -91,6 +94,7 @@ private:
     };
     void launchMore();
     void finishProbe(Probe *p, const QString &reason);
+    void publish();
 
     QString clientName_;
     int settleMs_ = 500;
