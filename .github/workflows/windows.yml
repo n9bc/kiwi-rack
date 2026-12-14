@@ -58,18 +58,29 @@ jobs:
           Start-Sleep 5
           $env:QT_FORCE_STDERR_LOGGING = '1'
           $env:QT_MESSAGE_PATTERN = '%{time process} %{category}: %{message}'
+          $env:QSG_INFO = '1'
+          $env:QSG_RENDER_TIMING = '1'
           $env:NICERACK_SCREENSHOT = "$PWD\smoke\nice-rack-windows.png:15"
           $w = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\window.err
           Write-Host "window exit code $($w.ExitCode)"
-          Get-Content smoke\window.err | Select-Object -Last 40
+          Get-Content smoke\window.err | Select-Object -First 30
+          Get-Content smoke\window.err | Select-Object -Last 30
+          Remove-Item Env:QSG_INFO, Env:QSG_RENDER_TIMING
           Stop-Process -Id $engine.Id -ErrorAction SilentlyContinue
           Get-Content smoke\engine.err | Select-Object -Last 20
           if (-not (Test-Path smoke\nice-rack-windows.png)) { throw 'the window did not save its screenshot' }
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Image]::FromFile("$PWD\smoke\nice-rack-windows.png")
+          $small = New-Object System.Drawing.Bitmap $img, 800, ([int](800 * $img.Height / $img.Width))
+          $small.Save("$PWD\smoke\small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $img.Dispose(); $small.Dispose()
+          Write-Host "SCREENSHOT-BASE64 $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\smoke\small.jpg")))"
 
           # With no engine running, the window starts its own and must stop it when it closes.
           Wait-Process -Id $engine.Id -Timeout 10 -ErrorAction SilentlyContinue
           Get-Process kiwi-rack-* -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime
-          $env:NICERACK_SCREENSHOT = "$PWD\smoke\own-engine.png:10"
+          # The runner draws in software and slowly, so give the window time to see the refusal.
+          $env:NICERACK_SCREENSHOT = "$PWD\smoke\own-engine.png:60"
           $w2 = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\own-engine-window.err
           Write-Host "second window exit code $($w2.ExitCode)"
           Get-Content smoke\own-engine-window.err | Select-Object -Last 40
