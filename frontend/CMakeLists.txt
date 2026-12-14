@@ -1,0 +1,23 @@
+# Nice Rack, the Linux and Windows Front End: the six radio faces in Qt Quick 3D, fed by the engine.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Quick3D WebSockets Multimedia Concurrent)
+
+qt_standard_project_setup()
+
+file(GLOB PANEL_SOURCES CONFIGURE_DEPENDS src/panel/*.cpp src/panel/*.h src/panel/layouts/*.cpp src/panel/layouts/*.h)
+
+add_library(nicerack_panel STATIC ${PANEL_SOURCES})
+target_include_directories(nicerack_panel PUBLIC src)
+target_link_libraries(nicerack_panel PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Quick3D Qt6::Concurrent)
+target_compile_options(nicerack_panel PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wno-missing-field-initializers>)
+
+file(GLOB RACK_SOURCES CONFIGURE_DEPENDS src/rack/*.cpp src/rack/*.h)
+target_sources(nicerack_panel PRIVATE ${RACK_SOURCES})
+
+qt_add_executable(nicerack-snapshot src/app/snapshot.cpp)
+target_link_libraries(nicerack-snapshot PRIVATE nicerack_panel)
+qt_add_qml_module(nicerack-snapshot
+    URI NiceRack
+    VERSION 1.0
+    QML_FILES qml/FaceNode.qml qml/FaceSnapshot.qml
+    NO_RESOURCE_TARGET_PATH
+)

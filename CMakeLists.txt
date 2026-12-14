@@ -11,3 +11,7 @@ enable_testing()
 
 add_subdirectory(third_party/wdsp)
 add_subdirectory(engine)
+option(KIWIRACK_FRONTEND "Build the Nice Rack Front End" ON)
+if(KIWIRACK_FRONTEND)
+    add_subdirectory(frontend)
+endif()
