@@ -156,6 +156,20 @@ private slots:
         QCOMPARE(fes[1].toObject().value(u"name").toString(), QStringLiteral("Loud"));
         QCOMPARE(fes[1].toObject().value(u"auto").toBool(), true);
 
+        // No wait between Auditions: another starts at once, and Stop ends it.
+        QVERIFY2(rack.runAudition(&why), qPrintable(why));
+        QVERIFY(rack.audition().running());
+        QVERIFY(!rack.runAudition(&why));   // only one at a time
+        rack.stopAudition();
+        QVERIFY(!rack.audition().running());
+        QVERIFY2(rack.restartAudition(&why), qPrintable(why));
+        QVERIFY(rack.audition().running());
+        QVERIFY2(rack.restartAudition(&why), qPrintable(why));   // restart while running
+        QVERIFY(rack.audition().running());
+        rack.stopAudition();   // a stopped Audition changes no Front End
+        QVERIFY(!rack.audition().running());
+        QCOMPARE(rack.frontEnds()[1]->favorite().name, QStringLiteral("Loud"));
+
         // A restart reuses the fresh Audition instead of running another.
         {
             Rack again(c);

@@ -167,6 +167,11 @@ void RackServer::onText(const QString &text) {
     } else if (cmd == u"audition") {
         QString why;
         if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
+    } else if (cmd == u"auditionStop") {
+        rack_.stopAudition();
+    } else if (cmd == u"auditionRestart") {
+        QString why;
+        if (!rack_.restartAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
     } else {
         qCInfo(lcServer) << "unknown command" << text.left(200);
         return;

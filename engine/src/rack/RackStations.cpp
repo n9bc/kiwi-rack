@@ -74,18 +74,25 @@ bool Rack::runAudition(QString *why) {
         auditionAfterOver_ = true;
         return fail(QStringLiteral("waits until the Over ends"));
     }
-    if (lastAuditionStart_.isValid()) {
-        const qint64 since = lastAuditionStart_.secsTo(QDateTime::currentDateTimeUtc());
-        if (since < kAuditionGapSeconds)
-            return fail(QStringLiteral("the last Audition was %1 s ago; wait %2 s")
-                            .arg(since).arg(kAuditionGapSeconds - since));
-    }
+    if (audition_.running()) return fail(QStringLiteral("an Audition is already running"));
     const auto candidates = auditionCandidates();
     if (candidates.isEmpty()) return fail(QStringLiteral("no stations in the directory for this region yet"));
     lastAuditionStart_ = QDateTime::currentDateTimeUtc();
     audition_.start(candidates, vfo_.tuning());
     emit stationsChanged();
     return true;
+}
+
+void Rack::stopAudition() {
+    auditionAfterOver_ = false;
+    if (!audition_.running()) return;
+    audition_.cancel();
+    emit stationsChanged();
+}
+
+bool Rack::restartAudition(QString *why) {
+    stopAudition();
+    return runAudition(why);
 }
 
 void Rack::assignAutoFrontEnds() {

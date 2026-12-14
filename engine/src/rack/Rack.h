@@ -62,12 +62,14 @@ public:
     void setAuto(int index);
     // Runs an Audition now on the Master VFO; false when it cannot.
     bool runAudition(QString *why = nullptr);
+    // Stops a running Audition and drops what it had scored; a queued one (waiting for the Over to end) is dropped too.
+    void stopAudition();
+    // Stops any running Audition and starts a fresh one.
+    bool restartAudition(QString *why = nullptr);
     QList<kr::directory::Station> auditionCandidates() const;
     // Where Audition looks: "us" (default), "au" or "world". Saved.
     QString auditionRegion() const { return config_.auditionRegion; }
     void setAuditionRegion(const QString &region);
-    // Auditions are at least this far apart, to spare the Kiwis' per-IP time limits.
-    static constexpr int kAuditionGapSeconds = 120;
 
 signals:
     void armedChanged(bool armed);
