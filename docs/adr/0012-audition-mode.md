@@ -5,7 +5,7 @@ The user wants the six best receivers for the frequency they are on, out of many
 ## How an Audition runs
 
 - **Candidates.** Up to 50 stations from the public directory (cached; ADR 0009): online, need no password, able to receive the Master VFO's frequency, not held by another Front End, and never one that has timed the user out. Skip any station with only one free channel left, so the Rack never takes a station's last seat.
-- **A few at a time.** At most 4 candidates are connected at once. Each gets about 6 seconds on the Master VFO: about 1 second to settle, then 5 seconds measured. It is then closed at once. Fifty candidates take about 80 seconds and use about 1.5 Mbit/s.
+- **A few at a time.** At most 8 candidates are connected at once, and never more than one channel on any Kiwi. Each gets about 3.5 seconds on the Master VFO: half a second to settle, then 3 seconds measured. It is then closed at once. A Kiwi that has not started sending within 4 seconds is skipped. Fifty candidates take about 30 seconds and use about 3 Mbit/s while it runs.
 - **Score.** Each candidate is scored the same way as the Hearing test (ADR 0005): band power in the receive filter, 90th percentile, against the median noise in a quiet part of the same I/Q passband. Using one method means the Audition ranking agrees with the Hearing test later on. Stations that clip, or whose noise is unreliable, rank last.
 - **Nothing to hear.** The score needs a signal on the frequency (the station being worked, a beacon, FT8). If no candidate scores more than 3 dB above its own noise, the Audition says "nothing on frequency to compare" and ranks by noise floor and directory SNR instead, and the user is told the result is weak.
 - **Front Ends already connected** are measured in place, without reconnecting, so they compete on equal terms.
@@ -25,7 +25,7 @@ The user wants the six best receivers for the frequency they are on, out of many
 
 ## Etiquette
 
-Every connection identifies as N9BC (`ident_user`). Each candidate holds a channel for about 6 seconds, which counts for almost nothing against a station's 24 hour per-IP limit. A station that refuses, is full, or times the user out is dropped from the list for the rest of the day.
+Every connection identifies as N9BC (`ident_user`). Each candidate holds a channel for about 3.5 seconds, which counts for almost nothing against a station's 24 hour per-IP limit. A station that refuses, is full, or times the user out is dropped from the list for the rest of the day.
 
 ## Considered options
 

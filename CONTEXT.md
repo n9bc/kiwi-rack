@@ -15,7 +15,7 @@ A Remote Receiver the user has assigned by hand to a Front End, optionally with 
 _Avoid_: Preset, bookmark, pinned station
 
 **Audition**:
-A short trial of up to 50 Remote Receivers on the Master VFO's frequency, a few at a time for about 6 seconds each, to rank them by measured signal. The best fill the Auto Front Ends (ADR 0012).
+A short trial of up to 50 Remote Receivers on the Master VFO's frequency, up to 8 at a time for about 3.5 seconds each, to rank them by measured signal. The best fill the Auto Front Ends (ADR 0012).
 _Avoid_: scan, sweep
 
 **Auto Front End**:

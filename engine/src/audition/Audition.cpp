@@ -110,8 +110,8 @@ void Audition::launchMore() {
         });
         raw->deadline.setSingleShot(true);
         connect(&raw->deadline, &QTimer::timeout, this, [this, raw] { finishProbe(raw, {}); });
-        // A Kiwi that never answers is given up after the full time plus 5 s.
-        raw->deadline.start(settleMs_ + measureMs_ + 5000);
+        // A Kiwi that has not started sending within 4 s is given up.
+        raw->deadline.start(4000);
         raw->kiwi->open();
         probes_.push_back(std::move(p));
     }

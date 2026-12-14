@@ -49,10 +49,10 @@ public:
     explicit Audition(QString clientName, QObject *parent = nullptr);
     ~Audition() override;
 
-    static constexpr int kMaxParallel = 4;
+    static constexpr int kMaxParallel = 8;
     static constexpr int kMaxCandidates = 50;
 
-    // Settling and measuring time per candidate (about 1 s + 5 s).
+    // Settling and measuring time per candidate (0.5 s + 3 s).
     void setTimes(int settleMs, int measureMs) { settleMs_ = settleMs; measureMs_ = measureMs; }
 
     void start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning);
@@ -81,8 +81,8 @@ private:
     void finishProbe(Probe *p, const QString &reason);
 
     QString clientName_;
-    int settleMs_ = 1000;
-    int measureMs_ = 5000;
+    int settleMs_ = 500;
+    int measureMs_ = 3000;
     bool running_ = false;
     kr::rack::Tuning tuning_;
     QList<kr::directory::Station> queue_;
