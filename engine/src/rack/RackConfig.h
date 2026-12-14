@@ -1,4 +1,4 @@
-// Kiwi-Rack: the engine's settings file (JSON).
+// Nice Rack: the engine's settings file (JSON).
 //
 // {
 //   "tci": "ws://127.0.0.1:40001",

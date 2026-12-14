@@ -1,4 +1,4 @@
-# Kiwi-Rack
+# Nice Rack
 
 Tune public KiwiSDR receivers from the user's own Front Ends, following the Home Radio over TCI, with the sound produced by WDSP on the user's machine, not by the station.
 
@@ -13,6 +13,13 @@ _Avoid_: Web SDR, WebSDR (PA3FWM's separate system, out of scope), OpenWebRX (ou
 **Favorite**:
 A Remote Receiver the user has assigned by hand to a Front End, optionally with a name of the user's choosing. No two Front Ends may share a Favorite.
 _Avoid_: Preset, bookmark, pinned station
+
+**Audition**:
+A short trial of up to 50 Remote Receivers on the Master VFO's frequency, a few at a time for about 6 seconds each, to rank them by measured signal. The best fill the Auto Front Ends (ADR 0012).
+_Avoid_: scan, sweep
+
+**Auto Front End**:
+A Front End that takes its Remote Receiver from the latest Audition instead of being pinned to a Favorite.
 
 **Stand-in**:
 A Remote Receiver picked automatically from the public KiwiSDR directory to fill a Front End while its Favorite is full, offline or has timed the user out. It is the free receiver with the best signal within a set distance of the Favorite (300 miles by default; distances are always shown in miles). It is never a Remote Receiver another Front End holds, nor one that needs a password. It stays in place while its signal is good, and the Front End returns to the Favorite only when the Stand-in's signal degrades and the Favorite is free (thresholds in ADR 0009).
@@ -57,8 +64,12 @@ One of the user's own control surfaces (its look, buttons and displays), built s
 _Avoid_: Skin, theme, Lyra layout
 
 **Muted**:
-A Front End whose audio the user has silenced with its own mute control. It keeps its Kiwi Channel, displays and Recordings. Nothing is muted automatically on transmit.
+A Front End whose audio the user has silenced with its own mute control. It keeps its Kiwi Channel, displays and Recordings. Separately, the Rack-wide Mute on TX toggle silences every Front End while transmitting, without stopping Recordings.
 _Avoid_: Powered Off, silenced, solo-off
+
+**Mute on TX**:
+A Rack-wide toggle, off by default. When on, no Front End is heard while the Home Radio is transmitting (TCI `trx`); Recordings continue.
+_Avoid_: TX mute, auto-mute
 
 **Powered Off**:
 A Front End the user has switched off in the Rack. It holds no Kiwi Channel, gets no Stand-in, and makes no Recordings until switched back on.

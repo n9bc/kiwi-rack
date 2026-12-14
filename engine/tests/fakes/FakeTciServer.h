@@ -1,4 +1,4 @@
-// Kiwi-Rack tests: a fake SDR program with a TCI server. Sends what Lyra sends
+// Nice Rack tests: a fake SDR program with a TCI server. Sends what Lyra sends
 // on connect, then whatever a test scripts.
 #pragma once
 

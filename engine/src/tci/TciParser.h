@@ -1,4 +1,4 @@
-// Kiwi-Rack: TCI text commands ("name:arg1,arg2;"), as pure functions.
+// Nice Rack: TCI text commands ("name:arg1,arg2;"), as pure functions.
 #pragma once
 
 #include <QList>

@@ -1,15 +1,15 @@
-# Kiwi-Rack engine
+# Nice Rack engine
 
 The engine does the Rack's work with no Front End attached: it follows the SDR program over TCI, holds a Kiwi connection for each Favorite, demodulates each Kiwi's I/Q with WDSP, and records every Over while Armed (milestone 1 in the plan review).
 
 ## What works
 
-- **Kiwi connections** (`src/kiwi/`): uncompressed I/Q with the Kiwi's AGC off at manual gain. The client name is `N9BC`, and keepalives go out once a second. Time-outs, kicks, full stations and password stations are each recognised. A station that timed the user out is never reconnected; a full or dropped Favorite is tried again after 30 seconds.
+- **Kiwi connections** (`src/kiwi/`): uncompressed I/Q with the Kiwi's AGC off at manual gain. The client name is `N9BC`, and keepalives go out once a second. Time-outs, kicks, full stations and password stations are each recognised. A station that timed the user out is never reconnected; a full or dropped Favorite is tried again after 1 minute, then 2, 4 and so on up to 15 minutes, because each try briefly takes a channel.
 - **Master VFO** (`src/rack/MasterVfo.cpp`):
     - Follows `vfo`, `dds`, `modulation`, `rx_filter_band`, `trx`, `tune` and `split_enable`.
     - Supports USB, LSB, CW and AM only. CW is centred on `dds`, with the sideband taken from the filter.
     - A key-up caused by TUNE is not an Over. The VFO is held during an Over, and in split the Kiwis follow VFO B while keyed.
-- **Local shift** (`src/rack/FrontEnd.cpp`): small VFO moves are shifted inside WDSP; the Kiwi is retuned only when the filter would leave its I/Q passband.
+- **Tuning** (`src/rack/FrontEnd.cpp`): every VFO move retunes each Kiwi, so its real frequency always matches the radio.
 - **Local DSP** (`src/dsp/Demodulator.cpp`): one WDSP receive channel per Front End, with AGC fixed at medium. Noise reduction and notch are off while recording and restored afterwards.
 - **Hearing test** (`src/hearing/HearingMeter.cpp`): measured as ADR 0005 describes. The Kiwi's delay is measured from its GPS timestamps when the station sends them; otherwise `assumedDelaySeconds` is used.
 - **Recordings** (`src/record/`):

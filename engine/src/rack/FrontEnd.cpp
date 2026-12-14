@@ -9,6 +9,13 @@
 
 namespace kr::rack {
 
+namespace {
+constexpr int kFirstRetryMs = 60 * 1000;
+// At most 20 retunes a second per Kiwi while the VFO knob spins.
+constexpr int kTuneGapMs = 50;
+constexpr int kMaxRetryMs = 15 * 60 * 1000;
+}  // namespace
+
 using kr::kiwi::EndReason;
 using kr::kiwi::KiwiClient;
 
@@ -37,8 +44,11 @@ FrontEnd::FrontEnd(FavoriteConfig favorite, QString clientName, double assumedDe
     : QObject(parent), favorite_(std::move(favorite)), clientName_(std::move(clientName)),
       assumedDelay_(assumedDelaySeconds) {
     retry_.setSingleShot(true);
-    retry_.setInterval(30000);
+    retry_.setInterval(kFirstRetryMs);
     connect(&retry_, &QTimer::timeout, this, &FrontEnd::powerOn);
+    tuneGap_.setSingleShot(true);
+    tuneGap_.setInterval(kTuneGapMs);
+    connect(&tuneGap_, &QTimer::timeout, this, &FrontEnd::sendTune);
 }
 
 FrontEnd::~FrontEnd() {
@@ -69,6 +79,7 @@ void FrontEnd::powerOn() {
 void FrontEnd::powerOff() {
     // Powered Off releases the Kiwi Channel at once (HANDOFF Connections).
     retry_.stop();
+    tuneGap_.stop();
     if (kiwi_) {
         kiwi_->disconnect(this);
         kiwi_->close();
@@ -88,6 +99,7 @@ void FrontEnd::setTuning(const Tuning &tuning) {
 }
 
 void FrontEnd::onSampleRate(double rate) {
+    if (retry_.interval() > kFirstRetryMs) retry_.setInterval(kFirstRetryMs);
     // WDSP and the meter run at the nominal rate. The true rate differs by
     // about 0.01 %; drift correction is a later task.
     const int nominal = rate > 16000 ? 20250 : 12000;
@@ -96,6 +108,13 @@ void FrontEnd::onSampleRate(double rate) {
     kiwiCenterHz_ = 0.0;
     setStatus(Status::Receiving);
     applyTuning();
+}
+
+void FrontEnd::sendTune() {
+    if (!kiwi_ || kiwiCenterHz_ <= 0.0) return;
+    if (kiwi_->tunedFrequencyHz() == kiwiCenterHz_) return;
+    kiwi_->tune(kiwiCenterHz_);
+    tuneGap_.start();
 }
 
 void FrontEnd::applyTuning() {
@@ -110,19 +129,13 @@ void FrontEnd::applyTuning() {
     if (status_ == Status::OutOfCoverage)
         setStatus(demod_ ? Status::Receiving : Status::Connecting);
 
-    // Shift locally while the whole filter still fits in the I/Q passband;
-    // retune the Kiwi only when it would not (HANDOFF Master VFO).
-    const double margin = 200.0;
-    const double half = kiwi_->halfWidthHz() - margin;
-    const double offset = target - kiwiCenterHz_;
-    const bool fits = kiwiCenterHz_ > 0 &&
-                      std::abs(offset + tuning_.filterLowHz) <= half &&
-                      std::abs(offset + tuning_.filterHighHz) <= half;
-    if (!fits) {
-        kiwiCenterHz_ = target;
-        kiwi_->tune(target);
-    }
-    offsetHz_ = target - kiwiCenterHz_;
+    // Every VFO move retunes the Kiwi itself, so its real frequency always
+    // matches the Master VFO (HANDOFF Master VFO). The first move goes out at
+    // once; while the knob keeps spinning, the latest frequency goes out at
+    // most once per kTuneGapMs, and the last one is never dropped.
+    kiwiCenterHz_ = target;
+    if (!tuneGap_.isActive()) sendTune();
+    offsetHz_ = 0.0;
     if (demod_) {
         demod_->setMode(tuning_.mode);
         demod_->setFilter(tuning_.filterLowHz, tuning_.filterHighHz);
@@ -162,8 +175,13 @@ void FrontEnd::onEnded(EndReason reason, const QString &detail) {
     } else if (reason != EndReason::PasswordRequired) {
         // Full, down or dropped: try again later. The client is replaced
         // outside its own signal.
-        QMetaObject::invokeMethod(this, [this] { kiwi_.reset(); retry_.start(); },
-                                  Qt::QueuedConnection);
+        // Each try briefly takes a channel, so wait longer after every
+        // failure: 1, 2, 4 ... up to 15 minutes.
+        QMetaObject::invokeMethod(this, [this] {
+            kiwi_.reset();
+            retry_.start();
+            retry_.setInterval(std::min(retry_.interval() * 2, kMaxRetryMs));
+        }, Qt::QueuedConnection);
     }
     setStatus(Status::Unavailable,
               detail.isEmpty() ? kr::kiwi::toString(reason)

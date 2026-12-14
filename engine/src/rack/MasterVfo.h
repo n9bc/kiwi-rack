@@ -1,4 +1,4 @@
-// Kiwi-Rack: the Master VFO, built from the SDR program's TCI messages.
+// Nice Rack: the Master VFO, built from the SDR program's TCI messages.
 //
 // Rules (HANDOFF, ADR 0003):
 //  - Modes: USB, LSB, CW and AM only. Anything else is "not supported".

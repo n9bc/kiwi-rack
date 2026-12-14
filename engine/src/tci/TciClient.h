@@ -1,4 +1,4 @@
-// Kiwi-Rack: the TCI connection to the user's SDR program. Reconnects on its
+// Nice Rack: the TCI connection to the user's SDR program. Reconnects on its
 // own; while it is down the Rack keeps the last Master VFO (HANDOFF).
 #pragma once
 

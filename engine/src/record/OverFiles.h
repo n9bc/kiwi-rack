@@ -1,4 +1,4 @@
-// Kiwi-Rack: where an Over's Recordings go and what they are called (ADR 0006).
+// Nice Rack: where an Over's Recordings go and what they are called (ADR 0006).
 //
 //   ~/Lyra/Rack/2026-12-14_153012Z_14230.000kHz/<Remote Receiver>.wav
 //                                               <Remote Receiver>.json

@@ -1,4 +1,4 @@
-// Kiwi-Rack: Local DSP for one Front End: a WDSP receive channel that turns a
+// Nice Rack: Local DSP for one Front End: a WDSP receive channel that turns a
 // Kiwi's I/Q into audio (ADR 0001). AGC is fixed at medium (ADR 0007).
 #pragma once
 

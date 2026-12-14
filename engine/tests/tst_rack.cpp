@@ -110,7 +110,7 @@ private slots:
         QVERIFY(QDir(tmp.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
     }
 
-    void retunesOnlyWhenTheFilterLeavesThePassband() {
+    void retunesTheKiwiOnEveryVfoMove() {
         QTemporaryDir tmp;
         FakeTciServer tci;
         tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
@@ -118,11 +118,36 @@ private slots:
         Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
         rack.start();
         QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230000.0, 5000);
-        tci.send(QStringLiteral("vfo:0,0,14231000;"));     // 1 kHz: shift locally
-        QTest::qWait(300);
-        QCOMPARE(kiwi.tunedHz(), 14230000.0);
-        tci.send(QStringLiteral("vfo:0,0,14240000;"));     // 10 kHz: retune
+        tci.send(QStringLiteral("vfo:0,0,14230050;"));     // a 50 Hz turn of the knob
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230050.0, 2000);
+        tci.send(QStringLiteral("vfo:0,0,14240000;"));
         QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14240000.0, 2000);
+    }
+
+    void aSpinningKnobDoesNotFloodTheKiwi() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230000.0, 5000);
+        const auto tunes = [&] {
+            int n = 0;
+            for (const QString &m : kiwi.received())
+                if (m.startsWith(u"SET mod=iq")) ++n;
+            return n;
+        };
+        const int before = tunes();
+        // 100 steps of 10 Hz in one burst, as from a fast knob.
+        QString burst;
+        for (int i = 1; i <= 100; ++i)
+            burst += QStringLiteral("vfo:0,0,%1;").arg(14230000 + i * 10);
+        tci.send(burst);
+        // The last frequency always arrives.
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14231000.0, 2000);
+        QTest::qWait(200);
+        QVERIFY2(tunes() - before <= 5, qPrintable(QString::number(tunes() - before)));
     }
 
     void neverReconnectsAfterATimeout() {

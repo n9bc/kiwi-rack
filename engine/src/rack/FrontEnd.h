@@ -1,4 +1,4 @@
-// Kiwi-Rack: one Front End's engine side: its Kiwi connection, Local DSP,
+// Nice Rack: one Front End's engine side: its Kiwi connection, Local DSP,
 // Hearing measurement and Recording.
 #pragma once
 
@@ -68,6 +68,7 @@ public:
     void setTuning(const Tuning &tuning);
     // How long to wait before trying a full, offline or dropped Favorite again.
     // Stations that timed us out or need a password are never retried.
+    // The first wait is 1 minute and doubles after each failure, up to 15.
     void setRetrySeconds(double seconds) { retry_.setInterval(int(seconds * 1000)); }
 
     // Recording an Over (ADR 0005, 0007). Times are steadySeconds().
@@ -87,6 +88,7 @@ private:
     void onFrame(const kr::kiwi::SndFrame &frame);
     void onEnded(kr::kiwi::EndReason reason, const QString &detail);
     void applyTuning();
+    void sendTune();
     void setStatus(Status s, const QString &detail = {});
 
     FavoriteConfig favorite_;
@@ -111,6 +113,8 @@ private:
     std::vector<float> audio_;
     bool savedCleanup_ = false;
     QTimer retry_;
+    // Limits retunes while the VFO knob spins (HANDOFF Master VFO).
+    QTimer tuneGap_;
 };
 
 }  // namespace kr::rack

@@ -1,4 +1,4 @@
-// Kiwi-Rack: one connection to one KiwiSDR, receiving uncompressed I/Q with the
+// Nice Rack: one connection to one KiwiSDR, receiving uncompressed I/Q with the
 // Kiwi's AGC off at a fixed manual gain (ADR 0001).
 #pragma once
 
