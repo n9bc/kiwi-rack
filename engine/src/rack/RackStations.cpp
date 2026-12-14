@@ -46,6 +46,7 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
     for (const auto &s : directory_->stations()) {
         if (s.offline || !s.covers(hz) || s.usersMax <= 0) continue;
         if (s.apiChannels == 0) continue;     // refuses non-browser clients
+        if (s.viaProxy() && !config_.auditionUsesProxy) continue;
         if (pinned.contains(s.key()) || timedOut_.contains(s.key()) || refusedRecently(s.key())) continue;
         // Auto Front Ends' own stations compete without needing a free seat.
         bool mine = false;
@@ -224,6 +225,7 @@ QJsonArray Rack::stationList(int index) const {
         o[u"port"] = r.s->port;
         o[u"location"] = r.s->location;
         o[u"antenna"] = r.s->antenna;
+        o[u"viaProxy"] = r.s->viaProxy();
         o[u"snrDb"] = r.s->snrDb;
         o[u"users"] = r.s->users;
         o[u"usersMax"] = r.s->usersMax;

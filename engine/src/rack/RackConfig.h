@@ -45,6 +45,9 @@ struct RackConfig {
     double homeLongitude = 0.0;
     QString directoryUrl;              // empty: the default directory
     double auditionRadiusMiles = 0.0;  // 0: no limit
+    // Kiwis behind the shared kiwisdr.com proxy refused every connection from
+    // the user's Mac, so Audition skips them unless this is set.
+    bool auditionUsesProxy = false;
 
     static constexpr int kMaxFrontEnds = 6;
 };

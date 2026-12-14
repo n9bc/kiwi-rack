@@ -32,6 +32,8 @@ struct Station {
     QString key() const { return QStringLiteral("%1:%2").arg(host.toLower()).arg(port); }
     int freeChannels() const { return usersMax - users; }
     bool covers(double hz) const { return hz >= minHz && hz <= maxHz; }
+    // Reached through the shared kiwisdr.com proxy rather than directly.
+    bool viaProxy() const { return host.endsWith(QLatin1String("proxy.kiwisdr.com"), Qt::CaseInsensitive); }
 };
 
 // Parses the directory list: a JSON array of station objects, optionally

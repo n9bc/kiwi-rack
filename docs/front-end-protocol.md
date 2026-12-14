@@ -64,6 +64,7 @@ A refused command gets `{"type":"error","message":"…"}`.
 - `"home": {"lat": 41.9, "lon": -88.0}` or `"homeGrid": "FN31pr"`: for distances in the picker.
 - `"auto": true` on a Front End: filled by Audition. A Front End may be Auto with no host yet.
 - `"directoryUrl"`: the directory to read (default `http://rx.linkfanel.net/kiwisdr_com.js`; HTTPS does not answer). Stations whose `ext_api` is 0 refuse non-browser clients and are never auditioned.
+- `"auditionUsesProxy"`: Audition skips Kiwis reached through `proxy.kiwisdr.com` unless this is true (that proxy refused every connection from the user's Mac). The picker marks them with `viaProxy`.
 - `"auditionRadiusMiles"`: limit Audition candidates to this distance from home (0: no limit).
 
 The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).

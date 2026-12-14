@@ -37,6 +37,7 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
                                                 &c.homeLongitude);
     c.directoryUrl = o.value(u"directoryUrl").toString();
     c.auditionRadiusMiles = o.value(u"auditionRadiusMiles").toDouble(0.0);
+    c.auditionUsesProxy = o.value(u"auditionUsesProxy").toBool(false);
 
     QSet<QString> seen;
     for (const QJsonValue &v : o.value(u"frontEnds").toArray()) {
