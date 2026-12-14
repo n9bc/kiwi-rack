@@ -57,8 +57,12 @@ One of the user's own control surfaces (its look, buttons and displays), built s
 _Avoid_: Skin, theme, Lyra layout
 
 **Muted**:
-A Front End whose audio the user has silenced with its own mute control. It keeps its Kiwi Channel, displays and Recordings. Nothing is muted automatically on transmit.
+A Front End whose audio the user has silenced with its own mute control. It keeps its Kiwi Channel, displays and Recordings. Separately, the Rack-wide Mute on TX toggle silences every Front End while transmitting, without stopping Recordings.
 _Avoid_: Powered Off, silenced, solo-off
+
+**Mute on TX**:
+A Rack-wide toggle, off by default. When on, no Front End is heard while the Home Radio is transmitting (TCI `trx`); Recordings continue.
+_Avoid_: TX mute, auto-mute
 
 **Powered Off**:
 A Front End the user has switched off in the Rack. It holds no Kiwi Channel, gets no Stand-in, and makes no Recordings until switched back on.

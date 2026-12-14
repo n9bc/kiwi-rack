@@ -68,6 +68,7 @@ public:
     void setTuning(const Tuning &tuning);
     // How long to wait before trying a full, offline or dropped Favorite again.
     // Stations that timed us out or need a password are never retried.
+    // The first wait is 1 minute and doubles after each failure, up to 15.
     void setRetrySeconds(double seconds) { retry_.setInterval(int(seconds * 1000)); }
 
     // Recording an Over (ADR 0005, 0007). Times are steadySeconds().

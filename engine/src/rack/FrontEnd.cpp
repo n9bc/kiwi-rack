@@ -9,6 +9,11 @@
 
 namespace kr::rack {
 
+namespace {
+constexpr int kFirstRetryMs = 60 * 1000;
+constexpr int kMaxRetryMs = 15 * 60 * 1000;
+}  // namespace
+
 using kr::kiwi::EndReason;
 using kr::kiwi::KiwiClient;
 
@@ -37,7 +42,7 @@ FrontEnd::FrontEnd(FavoriteConfig favorite, QString clientName, double assumedDe
     : QObject(parent), favorite_(std::move(favorite)), clientName_(std::move(clientName)),
       assumedDelay_(assumedDelaySeconds) {
     retry_.setSingleShot(true);
-    retry_.setInterval(30000);
+    retry_.setInterval(kFirstRetryMs);
     connect(&retry_, &QTimer::timeout, this, &FrontEnd::powerOn);
 }
 
@@ -88,6 +93,7 @@ void FrontEnd::setTuning(const Tuning &tuning) {
 }
 
 void FrontEnd::onSampleRate(double rate) {
+    if (retry_.interval() > kFirstRetryMs) retry_.setInterval(kFirstRetryMs);
     // WDSP and the meter run at the nominal rate. The true rate differs by
     // about 0.01 %; drift correction is a later task.
     const int nominal = rate > 16000 ? 20250 : 12000;
@@ -162,8 +168,13 @@ void FrontEnd::onEnded(EndReason reason, const QString &detail) {
     } else if (reason != EndReason::PasswordRequired) {
         // Full, down or dropped: try again later. The client is replaced
         // outside its own signal.
-        QMetaObject::invokeMethod(this, [this] { kiwi_.reset(); retry_.start(); },
-                                  Qt::QueuedConnection);
+        // Each try briefly takes a channel, so wait longer after every
+        // failure: 1, 2, 4 ... up to 15 minutes.
+        QMetaObject::invokeMethod(this, [this] {
+            kiwi_.reset();
+            retry_.start();
+            retry_.setInterval(std::min(retry_.interval() * 2, kMaxRetryMs));
+        }, Qt::QueuedConnection);
     }
     setStatus(Status::Unavailable,
               detail.isEmpty() ? kr::kiwi::toString(reason)
