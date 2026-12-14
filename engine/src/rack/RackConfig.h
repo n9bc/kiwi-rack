@@ -26,6 +26,7 @@ struct FavoriteConfig {
     int port = 8073;
     int manualGain = 50;   // Kiwi manual gain, 0-120
     bool poweredOn = true;
+    bool autoPick = false; // filled by Audition (ADR 0012) instead of pinned
 };
 
 struct RackConfig {
@@ -38,11 +39,19 @@ struct RackConfig {
     double tailSeconds = 2.0;          // recording continues this long after unkey
     bool armed = false;
     QList<FavoriteConfig> frontEnds;
+    // The user's location, for distances in the station picker.
+    bool hasHome = false;
+    double homeLatitude = 0.0;
+    double homeLongitude = 0.0;
+    QString directoryUrl;              // empty: the default directory
+    double auditionRadiusMiles = 0.0;  // 0: no limit
 
     static constexpr int kMaxFrontEnds = 6;
 };
 
 std::optional<RackConfig> loadRackConfig(const QString &path, QString *error);
 std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error);
+// Writes the settings back, keeping any keys this version does not know.
+bool saveRackConfig(const QString &path, const RackConfig &config, QString *error);
 
 }  // namespace kr::rack

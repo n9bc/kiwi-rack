@@ -30,6 +30,7 @@ private slots:
         RackConfig c;
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
         FavoriteConfig f;
         f.name = QStringLiteral("Test Kiwi");
         f.host = QStringLiteral("127.0.0.1");
@@ -94,6 +95,7 @@ private slots:
         RackConfig c;
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
         FavoriteConfig f;
         f.host = QStringLiteral("127.0.0.1");
         f.port = kiwi.port();

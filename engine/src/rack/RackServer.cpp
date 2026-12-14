@@ -88,6 +88,7 @@ RackServer::RackServer(Rack &rack, QObject *parent)
     connect(&rack_, &Rack::overStarted, this, &RackServer::sendState);
     connect(&rack_, &Rack::overSaved, this, &RackServer::sendState);
     connect(&rack_, &Rack::radioConnectedChanged, this, &RackServer::sendState);
+    connect(&rack_, &Rack::stationsChanged, this, &RackServer::sendState);
 }
 
 RackServer::~RackServer() {
@@ -138,6 +139,24 @@ void RackServer::onText(const QString &text) {
         else fe->powerOff();
     } else if (cmd == u"gain" && fe) {
         fe->setManualGain(o.value(u"value").toInt(fe->manualGain()));
+    } else if (cmd == u"stations" && fe) {
+        QJsonObject reply;
+        reply[u"type"] = QStringLiteral("stations");
+        reply[u"index"] = index;
+        reply[u"list"] = rack_.stationList(index);
+        if (auto *c = qobject_cast<QWebSocket *>(sender()))
+            c->sendTextMessage(QString::fromUtf8(QJsonDocument(reply).toJson(QJsonDocument::Compact)));
+        return;
+    } else if (cmd == u"pin" && fe) {
+        QString err;
+        if (!rack_.pin(index, o.value(u"host").toString(), o.value(u"port").toInt(8073),
+                       o.value(u"name").toString(), &err))
+            sendError(qobject_cast<QWebSocket *>(sender()), err);
+    } else if (cmd == u"auto" && fe) {
+        rack_.setAuto(index);
+    } else if (cmd == u"audition") {
+        QString why;
+        if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
     } else {
         qCInfo(lcServer) << "unknown command" << text.left(200);
         return;
@@ -180,9 +199,19 @@ QByteArray RackServer::stateJson() const {
         f[u"gain"] = fe.manualGain();
         f[u"recording"] = fe.recording();
         f[u"delaySeconds"] = fe.delaySeconds();
+        f[u"auto"] = fe.favorite().autoPick;
         list.append(f);
     }
     s[u"frontEnds"] = list;
+    auto &aud = const_cast<Rack &>(rack_).audition();
+    QJsonObject a;
+    a[u"running"] = aud.running();
+    a[u"done"] = aud.done();
+    a[u"total"] = aud.total();
+    a[u"frequencyHz"] = aud.frequencyHz();
+    a[u"results"] = int(aud.results().size());
+    s[u"audition"] = a;
+    s[u"directoryStations"] = int(const_cast<Rack &>(rack_).directory().stations().size());
     const OverSummary &o = rack_.lastOver();
     if (!o.folder.isEmpty()) {
         QJsonObject last;
@@ -192,6 +221,14 @@ QByteArray RackServer::stateJson() const {
         s[u"lastOver"] = last;
     }
     return QJsonDocument(s).toJson(QJsonDocument::Compact);
+}
+
+void RackServer::sendError(QWebSocket *client, const QString &message) {
+    if (!client) return;
+    QJsonObject o;
+    o[u"type"] = QStringLiteral("error");
+    o[u"message"] = message;
+    client->sendTextMessage(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)));
 }
 
 void RackServer::sendState() {

@@ -1,0 +1,143 @@
+// The station picker and Audition mode (ADR 0009, 0012).
+#include "audition/Audition.h"
+#include "directory/StationDirectory.h"
+#include "fakes/FakeKiwiServer.h"
+#include "fakes/FakeTciServer.h"
+#include "rack/Rack.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace kr::rack;
+using kr::directory::Station;
+using kr::test::FakeKiwiServer;
+using kr::test::FakeTciServer;
+
+namespace {
+Station fakeStation(const QString &name, quint16 port, double lat = 40.0, double lon = -90.0) {
+    Station s;
+    s.name = name;
+    s.host = QStringLiteral("127.0.0.1");
+    s.port = port;
+    s.hasGps = true;
+    s.latitude = lat;
+    s.longitude = lon;
+    s.users = 0;
+    s.usersMax = 4;
+    return s;
+}
+}  // namespace
+
+class TestStations : public QObject {
+    Q_OBJECT
+private slots:
+    void parsesTheDirectory() {
+        const QByteArray js =
+            "var kiwisdr_com = [\n"
+            "          {\"name\":\"Kiwi A\",\"url\":\"http://a.example.net:8073\",\"gps\":\"(41.5, -88.1)\",\"snr\":\"20,15\",\n"
+            "           \"users\":\"1\",\"users_max\":\"4\",\"offline\":\"no\",\"bands\":\"0-30000000\",\"loc\":\"Illinois\"},\n"
+            "          {\"name\":\"Kiwi B\",\"url\":\"http://b.example.net:8074\",\"gps\":\"\",\"snr\":\"\",\"users\":\"4\",\n"
+            "           \"users_max\":\"4\",\"offline\":\"yes\",\"bands\":\"0-30000000\"},\n"
+            "        ];\n";
+        const auto list = kr::directory::parseDirectory(js);
+        QCOMPARE(list.size(), 2);
+        QCOMPARE(list[0].host, QStringLiteral("a.example.net"));
+        QCOMPARE(list[0].port, 8073);
+        QVERIFY(list[0].hasGps);
+        QCOMPARE(list[0].latitude, 41.5);
+        QCOMPARE(list[0].snrDb, 15.0);
+        QCOMPARE(list[0].freeChannels(), 3);
+        QVERIFY(!list[0].offline);
+        QVERIFY(list[1].offline);
+        QVERIFY(!list[1].hasGps);
+        QCOMPARE(list[1].port, 8074);
+    }
+
+    void distances() {
+        // Chicago to St. Louis is about 260 miles.
+        const double d = kr::directory::milesBetween(41.88, -87.63, 38.63, -90.20);
+        QVERIFY2(d > 250 && d < 270, qPrintable(QString::number(d)));
+    }
+
+    void auditionFillsAutoFrontEndsWithTheBest() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer pinned, loud, quiet, silent;
+        for (FakeKiwiServer *k : {&pinned, &loud, &quiet, &silent}) k->setNoise(30.0);
+        loud.setTone(14231000.0, 3000.0);
+        loud.setToneOn(true);
+        quiet.setTone(14231000.0, 300.0);
+        quiet.setToneOn(true);
+
+        RackConfig c;
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");   // never fetched successfully
+        FavoriteConfig p;
+        p.name = QStringLiteral("Pinned");
+        p.host = QStringLiteral("127.0.0.1");
+        p.port = pinned.port();
+        c.frontEnds.append(p);
+        FavoriteConfig a;
+        a.autoPick = true;
+        c.frontEnds.append(a);
+        const QString cfgPath = tmp.filePath(QStringLiteral("rack.json"));
+        Rack rack(c);
+        rack.setConfigPath(cfgPath);
+        rack.audition().setTimes(300, 1500);
+        rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port()),
+                                      fakeStation(QStringLiteral("Quiet"), quiet.port()),
+                                      fakeStation(QStringLiteral("Loud"), loud.port()),
+                                      fakeStation(QStringLiteral("Silent"), silent.port())});
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.masterVfo().known(), 5000);
+
+        // The pinned Favorite is never a candidate.
+        const auto cands = rack.auditionCandidates();
+        QCOMPARE(cands.size(), 3);
+        for (const auto &s : cands) QVERIFY(s.name != QStringLiteral("Pinned"));
+
+        QString why;
+        QVERIFY2(rack.runAudition(&why), qPrintable(why));
+        QTRY_VERIFY_WITH_TIMEOUT(!rack.audition().running(), 15000);
+        const auto &res = rack.audition().results();
+        QCOMPARE(res.size(), 3);
+        QCOMPARE(res[0].station.name, QStringLiteral("Loud"));
+        QVERIFY(res[0].scoreDb > res[1].scoreDb);
+
+        // The Auto Front End took the loudest, and the choice was saved.
+        QTRY_COMPARE_WITH_TIMEOUT(rack.frontEnds()[1]->favorite().name, QStringLiteral("Loud"), 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[1]->status() == FrontEnd::Status::Receiving, 5000);
+        QCOMPARE(rack.frontEnds()[0]->favorite().name, QStringLiteral("Pinned"));
+        QFile f(cfgPath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QJsonArray fes = QJsonDocument::fromJson(f.readAll()).object().value(u"frontEnds").toArray();
+        QCOMPARE(fes.size(), 2);
+        QCOMPARE(fes[1].toObject().value(u"name").toString(), QStringLiteral("Loud"));
+        QCOMPARE(fes[1].toObject().value(u"auto").toBool(), true);
+
+        // Every candidate was released.
+        QTRY_VERIFY_WITH_TIMEOUT(!quiet.clientConnected() && !silent.clientConnected(), 3000);
+
+        // The picker lists auditioned stations first and shows who holds them.
+        const QJsonArray list = rack.stationList(1);
+        QCOMPARE(list[0].toObject().value(u"name").toString(), QStringLiteral("Loud"));
+        QCOMPARE(list[0].toObject().value(u"heldBy").toInt(), 1);
+
+        // Pinning moves the Front End and turns Auto off; two Front Ends can't share.
+        QString err;
+        QVERIFY(!rack.pin(1, QStringLiteral("127.0.0.1"), pinned.port(), QStringLiteral("Pinned"), &err));
+        QVERIFY(rack.pin(1, QStringLiteral("127.0.0.1"), quiet.port(), QStringLiteral("Quiet"), &err));
+        QVERIFY(!rack.frontEnds()[1]->favorite().autoPick);
+        QTRY_VERIFY_WITH_TIMEOUT(quiet.clientConnected(), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(!loud.clientConnected(), 3000);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestStations)
+#include "tst_stations.moc"

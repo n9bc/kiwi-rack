@@ -11,8 +11,10 @@ The engine listens on `ws://127.0.0.1:40110` (`--port` changes it). Any number o
  "recordingsRoot":"/Users/x/Lyra/Rack",
  "vfo":{"displayHz":7151000,"centerHz":7151700,"mode":"CWU","supported":true,"filterLowHz":-250,"filterHighHz":250},
  "frontEnds":[{"index":0,"name":"Eureka","host":"…","port":8073,"status":"receiving","detail":"",
-               "poweredOn":true,"kiwiHz":7151700,"sMeterDbm":-97.4,"gain":50,"recording":false,"delaySeconds":1.2}],
- "lastOver":{"folder":"…","heard":["…wav"],"notHeard":["…wav"]}}
+               "poweredOn":true,"kiwiHz":7151700,"sMeterDbm":-97.4,"gain":50,"recording":false,"delaySeconds":1.2,"auto":false}],
+ "lastOver":{"folder":"…","heard":["…wav"],"notHeard":["…wav"]},
+ "audition":{"running":false,"done":0,"total":0,"frequencyHz":7151700,"results":0},
+ "directoryStations":812}
 ```
 
 `status` is one of `off`, `connecting`, `receiving`, `outOfCoverage`, `unavailable` (with the reason in `detail`). `displayHz` is the frequency the SDR program shows; `centerHz` is where the Kiwis are tuned (they differ by the CW pitch in CW). `keyed` is true during an Over. A Front End is recording while `recording` is true.
@@ -48,5 +50,20 @@ Text, JSON:
 - `{"cmd":"solo","index":2}`: hear this Front End; `-1` for none.
 - `{"cmd":"power","index":2,"on":false}`: Powered Off releases the Kiwi at once.
 - `{"cmd":"gain","index":2,"value":60}`: the Kiwi's manual (RF) gain, 0 to 120.
+- `{"cmd":"stations","index":2}`: asks for the picker list for that Front End. The reply is
+  `{"type":"stations","index":2,"list":[{"name","host","port","location","antenna","snrDb","users","usersMax","miles"?,"auditionDb"?,"heldBy"?,"available"}]}`,
+  auditioned stations first (by measured signal on the current band), then nearest (needs `home` in rack.json), then by directory SNR.
+- `{"cmd":"pin","index":2,"host":"…","port":8073,"name":"…"}`: makes that station the Front End's Favorite and turns Auto off. Saved to rack.json.
+- `{"cmd":"auto","index":2}`: hands the Front End to Audition mode (ADR 0012). Saved to rack.json.
+- `{"cmd":"audition"}`: runs an Audition now.
+
+A refused command gets `{"type":"error","message":"…"}`.
+
+## rack.json additions
+
+- `"home": {"lat": 41.9, "lon": -88.0}`: for distances in the picker.
+- `"auto": true` on a Front End: filled by Audition. A Front End may be Auto with no host yet.
+- `"directoryUrl"`: the directory to read (default `https://rx.linkfanel.net/kiwisdr_com.js`).
+- `"auditionRadiusMiles"`: limit Audition candidates to this distance from home (0: no limit).
 
 The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).

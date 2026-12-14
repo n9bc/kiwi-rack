@@ -2,12 +2,16 @@
 // Armed / Over / Recording cycle (HANDOFF Recording, ADR 0005, 0006).
 #pragma once
 
+#include "audition/Audition.h"
+#include "directory/StationDirectory.h"
 #include "rack/FrontEnd.h"
 #include "rack/MasterVfo.h"
 #include "rack/RackConfig.h"
 #include "tci/TciClient.h"
 
 #include <QDateTime>
+#include <QHash>
+#include <QJsonArray>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -45,17 +49,36 @@ public:
     void setSolo(int index);
     const OverSummary &lastOver() const { return lastOver_; }
 
+    // Station picker and Audition mode (ADR 0009, 0012).
+    // Where changes to the Favorites are saved; empty: not saved.
+    void setConfigPath(const QString &path) { configPath_ = path; }
+    kr::directory::StationDirectory &directory() { return *directory_; }
+    kr::audition::Audition &audition() { return audition_; }
+    // Stations for Front End `index`'s picker, best first.
+    QJsonArray stationList(int index) const;
+    // Pins a Remote Receiver as Front End `index`'s Favorite.
+    bool pin(int index, const QString &host, int port, const QString &name, QString *error);
+    // Hands Front End `index` to Audition mode.
+    void setAuto(int index);
+    // Runs an Audition now on the Master VFO; false when it cannot.
+    bool runAudition(QString *why = nullptr);
+    QList<kr::directory::Station> auditionCandidates() const;
+
 signals:
     void armedChanged(bool armed);
     void overStarted();
     void overSaved(const kr::rack::OverSummary &summary);
     void radioConnectedChanged(bool connected);
     void settingsChanged();
+    void stationsChanged();
 
 private:
     void onOverStarted();
     void onOverEnded();
     void finishOver();
+    void assignAutoFrontEnds();
+    void saveConfig();
+    QSet<QString> heldKeys(int except) const;
 
     RackConfig config_;
     QString root_;
@@ -68,6 +91,14 @@ private:
     bool muteOnTx_ = false;
     int solo_ = 0;
     OverSummary lastOver_;
+    QString configPath_;
+    std::unique_ptr<kr::directory::StationDirectory> directory_;
+    kr::audition::Audition audition_;
+    bool auditionAfterOver_ = false;
+    bool assignPending_ = false;
+    QHash<int, QDateTime> lastAuditionByBand_;   // band (MHz) -> when
+    QTimer bandWatch_;
+    int lastBand_ = -1;
     bool overActive_ = false;
     bool tailPending_ = false;
     QDateTime keyUpUtc_;

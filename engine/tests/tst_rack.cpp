@@ -25,6 +25,7 @@ RackConfig configFor(const QTemporaryDir &tmp, const FakeTciServer &tci,
     c.assumedDelaySeconds = 0.2;
     c.tailSeconds = 0.5;
     c.armed = true;
+    c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");   // no network in tests
     for (const auto &[name, port] : kiwis) {
         FavoriteConfig f;
         f.name = name;

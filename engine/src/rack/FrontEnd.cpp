@@ -1,5 +1,7 @@
 #include "rack/FrontEnd.h"
 
+#include "dsp/Fft.h"
+
 #include <QDateTime>
 #include <QTimeZone>
 
@@ -11,30 +13,6 @@
 namespace kr::rack {
 
 namespace {
-// In-place radix-2 FFT (size a power of two).
-void fft(std::vector<std::complex<double>> &a) {
-    const size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; ++i) {
-        size_t bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) std::swap(a[i], a[j]);
-    }
-    for (size_t len = 2; len <= n; len <<= 1) {
-        const double ang = -2.0 * M_PI / double(len);
-        const std::complex<double> wl(std::cos(ang), std::sin(ang));
-        for (size_t i = 0; i < n; i += len) {
-            std::complex<double> w(1.0);
-            for (size_t k = 0; k < len / 2; ++k) {
-                const auto u = a[i + k], v = a[i + k + len / 2] * w;
-                a[i + k] = u + v;
-                a[i + k + len / 2] = u - v;
-                w *= wl;
-            }
-        }
-    }
-}
-
 constexpr int kFirstRetryMs = 60 * 1000;
 // At most 20 retunes a second per Kiwi while the VFO knob spins.
 constexpr int kTuneGapMs = 50;
@@ -90,6 +68,10 @@ double FrontEnd::delaySeconds() const {
 
 void FrontEnd::powerOn() {
     if (kiwi_) return;
+    if (favorite_.host.isEmpty()) {
+        setStatus(Status::Off, QStringLiteral("no station yet"));
+        return;
+    }
     if (!haveTuning_) {
         wantOn_ = true;
         setStatus(Status::Connecting, QStringLiteral("waiting for the radio's frequency"));
@@ -121,6 +103,15 @@ void FrontEnd::powerOff() {
     kiwiCenterHz_ = 0.0;
     recording_ = false;
     setStatus(Status::Off);
+}
+
+void FrontEnd::setStation(const FavoriteConfig &station) {
+    const bool wasOn = poweredOn();
+    powerOff();
+    delays_.clear();
+    nextRetryMs_ = firstRetryMs_;
+    favorite_ = station;
+    if (wasOn && !favorite_.host.isEmpty()) powerOn();
 }
 
 void FrontEnd::setTuning(const Tuning &tuning) {
@@ -211,31 +202,17 @@ void FrontEnd::feedSpectrum(const kr::kiwi::SndFrame &frame) {
     sMeterDbm_ = 0.7 * sMeterDbm_ + 0.3 * frame.rssiDbm;
     constexpr int kSize = 1024;
     constexpr int kHop = kSize / 2;
-    if (window_.empty()) {
-        window_.resize(kSize);
-        for (int i = 0; i < kSize; ++i) {
-            const double x = 2.0 * M_PI * i / (kSize - 1);
-            window_[i] = 0.35875 - 0.48829 * std::cos(x) + 0.14128 * std::cos(2 * x)
-                         - 0.01168 * std::cos(3 * x);      // Blackman-Harris
-        }
-    }
+    if (window_.empty()) window_ = kr::dsp::blackmanHarris(kSize);
     fftIn_.insert(fftIn_.end(), frame.iq.begin(), frame.iq.end());
     while (int(fftIn_.size()) >= kSize) {
-        std::vector<std::complex<double>> x(kSize);
-        for (int i = 0; i < kSize; ++i) x[i] = std::complex<double>(fftIn_[i]) * window_[i];
-        fft(x);
-        // Power per bin, FFT-shifted so the lowest frequency comes first.
-        QVector<float> db(kSize);
+        const std::vector<double> p = kr::dsp::powerSpectrum(fftIn_.data(), window_);
         double total = 0.0;
-        std::vector<double> p(kSize);
-        for (int i = 0; i < kSize; ++i) {
-            p[i] = std::norm(x[(i + kSize / 2) % kSize]);
-            total += p[i];
-        }
+        for (double v : p) total += v;
         // Calibrated so the bins add up to the Kiwi's own passband reading.
         const double offset = sMeterDbm_ - 10.0 * std::log10(std::max(total, 1e-30));
+        QVector<float> db(kSize);
         for (int i = 0; i < kSize; ++i)
-            db[i] = float(10.0 * std::log10(std::max(p[i], 1e-30)) + offset);
+            db[i] = float(10.0 * std::log10(std::max(p[size_t(i)], 1e-30)) + offset);
         emit spectrum(db, kiwiCenterHz_, demod_ ? double(demod_->inputRate()) : 12000.0);
         fftIn_.erase(fftIn_.begin(), fftIn_.begin() + kHop);
     }

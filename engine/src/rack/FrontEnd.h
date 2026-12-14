@@ -69,6 +69,8 @@ public:
     void powerOn();
     bool poweredOn() const { return wantOn_ || kiwi_ != nullptr; }
     void powerOff();
+    // Moves this Front End to another Remote Receiver, reconnecting if it was on.
+    void setStation(const FavoriteConfig &station);
     void setTuning(const Tuning &tuning);
     // How long to wait before trying a full, offline or dropped Favorite again.
     // Stations that timed us out or need a password are never retried.

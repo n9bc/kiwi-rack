@@ -1,0 +1,228 @@
+// Nice Rack: the station picker and Audition mode on the Rack (ADR 0009, 0012).
+#include "rack/Rack.h"
+
+#include <QJsonObject>
+#include <QLoggingCategory>
+
+#include <algorithm>
+
+namespace kr::rack {
+
+namespace {
+Q_LOGGING_CATEGORY(lcStations, "rack.stations")
+
+QString keyOf(const QString &host, int port) {
+    return QStringLiteral("%1:%2").arg(host.toLower()).arg(port);
+}
+}  // namespace
+
+QSet<QString> Rack::heldKeys(int except) const {
+    QSet<QString> held;
+    for (int i = 0; i < int(frontEnds_.size()); ++i) {
+        if (i == except) continue;
+        const FavoriteConfig &f = frontEnds_[size_t(i)]->favorite();
+        if (!f.host.isEmpty()) held.insert(keyOf(f.host, f.port));
+    }
+    return held;
+}
+
+QList<kr::directory::Station> Rack::auditionCandidates() const {
+    const double hz = vfo_.tuning().centerHz;
+    // Pinned Favorites are never replaced, so they are not candidates.
+    QSet<QString> pinned;
+    for (const auto &fe : frontEnds_) {
+        const FavoriteConfig &f = fe->favorite();
+        if (!f.autoPick && !f.host.isEmpty()) pinned.insert(keyOf(f.host, f.port));
+    }
+    QList<kr::directory::Station> out;
+    for (const auto &s : directory_->stations()) {
+        if (s.offline || !s.covers(hz) || s.usersMax <= 0) continue;
+        if (pinned.contains(s.key()) || timedOut_.contains(s.key())) continue;
+        // Auto Front Ends' own stations compete without needing a free seat.
+        bool mine = false;
+        for (const auto &fe : frontEnds_)
+            if (fe->favorite().autoPick && keyOf(fe->favorite().host, fe->favorite().port) == s.key()) mine = true;
+        // Never take a station's last free channel.
+        if (!mine && s.freeChannels() < 2) continue;
+        if (config_.auditionRadiusMiles > 0 && config_.hasHome && s.hasGps &&
+            kr::directory::milesBetween(config_.homeLatitude, config_.homeLongitude, s.latitude,
+                                        s.longitude) > config_.auditionRadiusMiles)
+            continue;
+        out.append(s);
+    }
+    std::stable_sort(out.begin(), out.end(), [](const auto &a, const auto &b) { return a.snrDb > b.snrDb; });
+    if (out.size() > kr::audition::Audition::kMaxCandidates)
+        out = out.mid(0, kr::audition::Audition::kMaxCandidates);
+    return out;
+}
+
+bool Rack::runAudition(QString *why) {
+    auto fail = [why](const QString &w) { if (why) *why = w; return false; };
+    if (!vfo_.known() || !vfo_.tuning().supported) return fail(QStringLiteral("no supported frequency from the radio"));
+    if (overActive_ || tailPending_) {
+        auditionAfterOver_ = true;
+        return fail(QStringLiteral("waits until the Over ends"));
+    }
+    const auto candidates = auditionCandidates();
+    if (candidates.isEmpty()) return fail(QStringLiteral("no stations in the directory yet"));
+    audition_.start(candidates, vfo_.tuning());
+    emit stationsChanged();
+    return true;
+}
+
+void Rack::assignAutoFrontEnds() {
+    if (overActive_ || tailPending_) {
+        assignPending_ = true;
+        return;
+    }
+    assignPending_ = false;
+    const auto &results = audition_.results();
+    if (results.isEmpty()) return;
+    QHash<QString, double> score;
+    for (const auto &r : results)
+        if (r.measured) score.insert(r.station.key(), r.scoreDb);
+    QSet<QString> taken;
+    for (const auto &fe : frontEnds_)
+        if (!fe->favorite().autoPick && !fe->favorite().host.isEmpty())
+            taken.insert(keyOf(fe->favorite().host, fe->favorite().port));
+    constexpr double kHysteresisDb = 3.0;
+    bool changed = false;
+    for (int i = 0; i < int(frontEnds_.size()); ++i) {
+        FrontEnd &fe = *frontEnds_[size_t(i)];
+        if (!fe.favorite().autoPick) continue;
+        const QString current = keyOf(fe.favorite().host, fe.favorite().port);
+        const kr::audition::Result *best = nullptr;
+        for (const auto &r : results) {
+            if (!r.measured || taken.contains(r.station.key())) continue;
+            best = &r;
+            break;
+        }
+        const bool keep = !fe.favorite().host.isEmpty() && score.contains(current) &&
+                          !taken.contains(current) &&
+                          (!best || best->scoreDb < score.value(current) + kHysteresisDb ||
+                           best->station.key() == current);
+        if (keep) {
+            taken.insert(current);
+            continue;
+        }
+        if (!best) continue;
+        FavoriteConfig f = fe.favorite();
+        f.host = best->station.host;
+        f.port = best->station.port;
+        f.name = best->station.name;
+        f.poweredOn = true;
+        qCInfo(lcStations) << "Auto Front End" << i << "->" << f.name << best->scoreDb << "dB";
+        taken.insert(best->station.key());
+        fe.setStation(f);
+        if (!fe.poweredOn()) fe.powerOn();
+        config_.frontEnds[i] = f;
+        changed = true;
+    }
+    if (changed) {
+        saveConfig();
+        emit stationsChanged();
+    }
+}
+
+bool Rack::pin(int index, const QString &host, int port, const QString &name, QString *error) {
+    if (index < 0 || index >= int(frontEnds_.size()) || host.isEmpty()) {
+        if (error) *error = QStringLiteral("no such Front End or station");
+        return false;
+    }
+    if (heldKeys(index).contains(keyOf(host, port))) {
+        if (error) *error = QStringLiteral("another Front End already has that receiver");
+        return false;
+    }
+    if (overActive_ || tailPending_) {
+        if (error) *error = QStringLiteral("wait until the Over ends");
+        return false;
+    }
+    FavoriteConfig f = frontEnds_[size_t(index)]->favorite();
+    f.host = host;
+    f.port = port;
+    f.name = name.isEmpty() ? host : name;
+    f.autoPick = false;
+    f.poweredOn = true;
+    frontEnds_[size_t(index)]->setStation(f);
+    if (!frontEnds_[size_t(index)]->poweredOn()) frontEnds_[size_t(index)]->powerOn();
+    config_.frontEnds[index] = f;
+    saveConfig();
+    emit stationsChanged();
+    return true;
+}
+
+void Rack::setAuto(int index) {
+    if (index < 0 || index >= int(frontEnds_.size())) return;
+    FavoriteConfig f = frontEnds_[size_t(index)]->favorite();
+    f.autoPick = true;
+    // Keep the current receiver until the Audition finds a better one.
+    frontEnds_[size_t(index)]->setStation(f);
+    if (!f.host.isEmpty() && !frontEnds_[size_t(index)]->poweredOn()) frontEnds_[size_t(index)]->powerOn();
+    config_.frontEnds[index] = f;
+    saveConfig();
+    const int band = int(vfo_.tuning().centerHz / 1e6);
+    const QDateTime last = lastAuditionByBand_.value(band);
+    if (last.isValid() && last.secsTo(QDateTime::currentDateTimeUtc()) < 15 * 60) assignAutoFrontEnds();
+    else if (!audition_.running()) runAudition();
+    emit stationsChanged();
+}
+
+QJsonArray Rack::stationList(int index) const {
+    const double hz = vfo_.tuning().centerHz;
+    QHash<QString, const kr::audition::Result *> aud;
+    if (int(audition_.frequencyHz() / 1e6) == int(hz / 1e6))
+        for (const auto &r : audition_.results()) aud.insert(r.station.key(), &r);
+    QHash<QString, int> holder;
+    for (int i = 0; i < int(frontEnds_.size()); ++i) {
+        const FavoriteConfig &f = frontEnds_[size_t(i)]->favorite();
+        if (!f.host.isEmpty()) holder.insert(keyOf(f.host, f.port), i);
+    }
+    struct Row { const kr::directory::Station *s; double miles; double aud; bool hasAud; };
+    std::vector<Row> rows;
+    for (const auto &s : directory_->stations()) {
+        if (s.offline || !s.covers(hz)) continue;
+        Row r{&s, -1.0, 0.0, false};
+        if (config_.hasHome && s.hasGps)
+            r.miles = kr::directory::milesBetween(config_.homeLatitude, config_.homeLongitude, s.latitude, s.longitude);
+        if (const auto *a = aud.value(s.key()); a && a->measured) { r.aud = a->scoreDb; r.hasAud = true; }
+        rows.push_back(r);
+    }
+    // Auditioned stations first, by measured signal; then nearest (or best directory SNR).
+    std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
+        if (a.hasAud != b.hasAud) return a.hasAud;
+        if (a.hasAud) return a.aud > b.aud;
+        if ((a.miles >= 0) != (b.miles >= 0)) return a.miles >= 0;
+        if (a.miles >= 0 && std::abs(a.miles - b.miles) > 1.0) return a.miles < b.miles;
+        return a.s->snrDb > b.s->snrDb;
+    });
+    QJsonArray out;
+    for (const Row &r : rows) {
+        if (out.size() >= 60) break;
+        QJsonObject o;
+        o[u"name"] = r.s->name;
+        o[u"host"] = r.s->host;
+        o[u"port"] = r.s->port;
+        o[u"location"] = r.s->location;
+        o[u"antenna"] = r.s->antenna;
+        o[u"snrDb"] = r.s->snrDb;
+        o[u"users"] = r.s->users;
+        o[u"usersMax"] = r.s->usersMax;
+        if (r.miles >= 0) o[u"miles"] = qRound(r.miles);
+        if (r.hasAud) o[u"auditionDb"] = std::round(r.aud * 10.0) / 10.0;
+        const int h = holder.value(r.s->key(), -1);
+        if (h >= 0) o[u"heldBy"] = h;
+        o[u"available"] = h == index || (r.s->freeChannels() >= 1 && (h < 0));
+        out.append(o);
+    }
+    Q_UNUSED(lcStations);
+    return out;
+}
+
+void Rack::saveConfig() {
+    if (configPath_.isEmpty()) return;
+    QString err;
+    if (!saveRackConfig(configPath_, config_, &err))
+        qCWarning(lcStations) << "cannot save" << configPath_ << err;
+}
+
+}  // namespace kr::rack

@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
     if (args.isSet(arm)) cfg->armed = true;
 
     kr::rack::Rack rack(*cfg);
+    rack.setConfigPath(args.value(config));
     QObject::connect(&rack, &kr::rack::Rack::overSaved, [](const kr::rack::OverSummary &s) {
         qInfo("Over saved in %s: %lld heard, %lld not heard", qPrintable(s.folder),
               qlonglong(s.heard.size()), qlonglong(s.notHeard.size()));

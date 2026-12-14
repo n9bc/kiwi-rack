@@ -29,6 +29,7 @@ private:
     void onNewConnection();
     void onText(const QString &text);
     void sendState();
+    void sendError(QWebSocket *client, const QString &message);
     void broadcast(const QByteArray &binary);
 
     Rack &rack_;

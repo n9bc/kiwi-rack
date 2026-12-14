@@ -59,7 +59,8 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
 }
 }  // namespace
 
-Rack::Rack(RackConfig config, QObject *parent) : QObject(parent), config_(std::move(config)) {
+Rack::Rack(RackConfig config, QObject *parent)
+    : QObject(parent), config_(std::move(config)), audition_(config_.clientName) {
     root_ = config_.recordingsRoot.isEmpty() ? kr::record::defaultRoot()
                                              : kr::record::expandHome(config_.recordingsRoot);
     for (const FavoriteConfig &f : config_.frontEnds) {
@@ -80,6 +81,39 @@ Rack::Rack(RackConfig config, QObject *parent) : QObject(parent), config_(std::m
         else qCInfo(lcRack) << "Master VFO" << qlonglong(t.centerHz) << "Hz" << t.modeName;
         for (auto &fe : frontEnds_) fe->setTuning(t);
     });
+    directory_ = std::make_unique<kr::directory::StationDirectory>(
+        config_.directoryUrl.isEmpty() ? QUrl(QString::fromLatin1(kr::directory::StationDirectory::kDefaultUrl))
+                                       : QUrl(config_.directoryUrl),
+        QDir(root_).filePath(QStringLiteral(".directory-cache.js")));
+    connect(directory_.get(), &kr::directory::StationDirectory::updated, this, &Rack::stationsChanged);
+    connect(&audition_, &kr::audition::Audition::progress, this, &Rack::stationsChanged);
+    connect(&audition_, &kr::audition::Audition::finished, this, [this] {
+        lastAuditionByBand_[int(audition_.frequencyHz() / 1e6)] = QDateTime::currentDateTimeUtc();
+        assignAutoFrontEnds();
+        emit stationsChanged();
+    });
+    // Automatic Audition on a band change, at most once per 15 minutes per band.
+    bandWatch_.setSingleShot(true);
+    bandWatch_.setInterval(3000);
+    connect(&bandWatch_, &QTimer::timeout, this, [this] {
+        const bool anyAuto = std::any_of(frontEnds_.begin(), frontEnds_.end(),
+                                         [](const auto &fe) { return fe->favorite().autoPick; });
+        if (!anyAuto || audition_.running()) return;
+        const int band = int(vfo_.tuning().centerHz / 1e6);
+        const QDateTime last = lastAuditionByBand_.value(band);
+        if (last.isValid() && last.secsTo(QDateTime::currentDateTimeUtc()) < 15 * 60) {
+            assignAutoFrontEnds();
+            return;
+        }
+        runAudition();
+    });
+    connect(&vfo_, &MasterVfo::tuningChanged, this, [this](const Tuning &t) {
+        const int band = int(t.centerHz / 1e6);
+        if (t.supported && band != lastBand_) {
+            lastBand_ = band;
+            bandWatch_.start();
+        }
+    });
     connect(&vfo_, &MasterVfo::overStarted, this, &Rack::onOverStarted);
     connect(&vfo_, &MasterVfo::overEnded, this, &Rack::onOverEnded);
 
@@ -98,6 +132,7 @@ Rack::~Rack() = default;
 void Rack::start() {
     kr::record::purgeNotHeard(root_, QDateTime::currentDateTimeUtc());
     purge_.start();
+    directory_->start();
     for (auto &fe : frontEnds_) {
         if (fe->favorite().poweredOn) fe->powerOn();
     }
@@ -139,6 +174,11 @@ void Rack::onOverStarted() {
         finishOver();
     }
     overActive_ = true;
+    // An Audition never runs during an Over (ADR 0012).
+    if (audition_.running()) {
+        audition_.cancel();
+        auditionAfterOver_ = true;
+    }
     keyUpUtc_ = QDateTime::currentDateTimeUtc();
     overFrequencyHz_ = vfo_.tuning().centerHz;
     const double now = steadySeconds();
@@ -157,6 +197,15 @@ void Rack::onOverEnded() {
 
 void Rack::finishOver() {
     tailPending_ = false;
+    // Station changes and Auditions wait until the Over has ended.
+    QTimer::singleShot(0, this, [this] {
+        if (overActive_ || tailPending_) return;
+        if (assignPending_) assignAutoFrontEnds();
+        if (auditionAfterOver_) {
+            auditionAfterOver_ = false;
+            runAudition();
+        }
+    });
     std::vector<OverRecording> recs;
     for (auto &fe : frontEnds_) {
         if (auto r = fe->finishOver(config_.hearingThresholdDb)) recs.push_back(std::move(*r));

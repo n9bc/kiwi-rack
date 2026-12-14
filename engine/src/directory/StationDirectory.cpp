@@ -1,0 +1,138 @@
+#include "directory/StationDirectory.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLoggingCategory>
+#include <QNetworkReply>
+#include <QRegularExpression>
+
+#include <cmath>
+
+namespace kr::directory {
+
+namespace {
+Q_LOGGING_CATEGORY(lcDir, "rack.directory")
+
+int toInt(const QJsonValue &v, int fallback = 0) {
+    if (v.isDouble()) return v.toInt();
+    bool ok = false;
+    const int n = v.toString().trimmed().toInt(&ok);
+    return ok ? n : fallback;
+}
+}  // namespace
+
+bool parseGps(const QString &text, double *lat, double *lon) {
+    static const QRegularExpression re(QStringLiteral(R"(\(?\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)?)"));
+    const auto m = re.match(text);
+    if (!m.hasMatch()) return false;
+    bool a = false, b = false;
+    *lat = m.captured(1).toDouble(&a);
+    *lon = m.captured(2).toDouble(&b);
+    return a && b && !(*lat == 0.0 && *lon == 0.0);
+}
+
+double milesBetween(double lat1, double lon1, double lat2, double lon2) {
+    constexpr double kEarthMiles = 3958.8;
+    const double r = M_PI / 180.0;
+    const double dlat = (lat2 - lat1) * r, dlon = (lon2 - lon1) * r;
+    const double h = std::sin(dlat / 2) * std::sin(dlat / 2)
+                     + std::cos(lat1 * r) * std::cos(lat2 * r) * std::sin(dlon / 2) * std::sin(dlon / 2);
+    return 2 * kEarthMiles * std::asin(std::min(1.0, std::sqrt(h)));
+}
+
+QList<Station> parseDirectory(const QByteArray &text) {
+    const qsizetype a = text.indexOf('['), b = text.lastIndexOf(']');
+    if (a < 0 || b <= a) return {};
+    QByteArray json = text.mid(a, b - a + 1);
+    QJsonParseError pe;
+    QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
+    if (!doc.isArray()) {
+        // Tolerate JavaScript trailing commas.
+        static const QRegularExpression trailing(QStringLiteral(R"(,\s*([\]}]))"));
+        json = QString::fromUtf8(json).replace(trailing, QStringLiteral("\\1")).toUtf8();
+        doc = QJsonDocument::fromJson(json, &pe);
+        if (!doc.isArray()) {
+            qCWarning(lcDir) << "cannot parse the directory:" << pe.errorString();
+            return {};
+        }
+    }
+    QList<Station> out;
+    for (const QJsonValue &v : doc.array()) {
+        const QJsonObject o = v.toObject();
+        const QUrl url(o.value(u"url").toString());
+        if (url.host().isEmpty()) continue;
+        Station s;
+        s.host = url.host();
+        s.port = url.port(url.scheme() == u"https" ? 443 : 8073);
+        s.name = o.value(u"name").toString(s.host).trimmed();
+        s.hasGps = parseGps(o.value(u"gps").toString(), &s.latitude, &s.longitude);
+        // "snr" is "all,hf" in dB; use the HF figure when there is one.
+        const QStringList snr = o.value(u"snr").toString().split(u',');
+        if (!snr.isEmpty()) s.snrDb = snr.last().trimmed().toDouble();
+        s.users = toInt(o.value(u"users"));
+        s.usersMax = toInt(o.value(u"users_max"));
+        const QJsonValue off = o.value(u"offline");
+        s.offline = off.isBool() ? off.toBool() : off.toString().compare(u"yes", Qt::CaseInsensitive) == 0;
+        const QStringList bands = o.value(u"bands").toString().split(u'-');
+        if (bands.size() == 2) {
+            bool lo = false, hi = false;
+            const double l = bands[0].toDouble(&lo), h = bands[1].toDouble(&hi);
+            if (lo && hi && h > l) { s.minHz = l; s.maxHz = h; }
+        }
+        s.location = o.value(u"loc").toString();
+        s.antenna = o.value(u"antenna").toString();
+        out.append(s);
+    }
+    return out;
+}
+
+StationDirectory::StationDirectory(QUrl url, QString cacheFile, QObject *parent)
+    : QObject(parent), url_(std::move(url)), cacheFile_(std::move(cacheFile)) {
+    timer_.setInterval(30 * 60 * 1000);
+    connect(&timer_, &QTimer::timeout, this, &StationDirectory::refresh);
+}
+
+void StationDirectory::start() {
+    if (!cacheFile_.isEmpty()) {
+        QFile f(cacheFile_);
+        if (f.open(QIODevice::ReadOnly)) {
+            stations_ = parseDirectory(f.readAll());
+            if (!stations_.isEmpty()) emit updated();
+        }
+    }
+    refresh();
+    timer_.start();
+}
+
+void StationDirectory::setStations(QList<Station> stations) {
+    stations_ = std::move(stations);
+    fetched_ = QDateTime::currentDateTimeUtc();
+    emit updated();
+}
+
+void StationDirectory::refresh() {
+    QNetworkRequest req(url_);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("NiceRack"));
+    req.setTransferTimeout(30000);
+    QNetworkReply *reply = net_.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            qCWarning(lcDir) << "directory fetch failed:" << reply->errorString();
+            return;
+        }
+        const QByteArray body = reply->readAll();
+        QList<Station> list = parseDirectory(body);
+        if (list.isEmpty()) return;
+        if (!cacheFile_.isEmpty()) {
+            QFile f(cacheFile_);
+            if (f.open(QIODevice::WriteOnly)) f.write(body);
+        }
+        qCInfo(lcDir) << list.size() << "stations in the directory";
+        setStations(std::move(list));
+    });
+}
+
+}  // namespace kr::directory
