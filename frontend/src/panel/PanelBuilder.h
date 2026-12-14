@@ -102,6 +102,7 @@ private:
     void cabinet(QPointF p, float w, float h, float lid, float faceH);
     void outboardEars(float headW, float earW);
     void rackPlate(float headW, float headH);
+    void earLogo(std::optional<float> outboardEar);
     void handle(float x, float barLen, float standoff, float r, bool base);
     void screwSlot(float slotX, float sy, float slotW, float headX);
     std::vector<PanelBox> ticks(QPointF p, float r) const;

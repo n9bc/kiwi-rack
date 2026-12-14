@@ -26,7 +26,7 @@ int main(int argc, char **argv)
         return 2;
     }
     const int w = args.size() > 4 ? args[3].toInt() : 1600, h = args.size() > 4 ? args[4].toInt() : 600;
-    auto *face = new rack::RadioFace(args[1], {}, &app);
+    auto *face = new rack::RadioFace(args[1], QStringLiteral(":/logos/hermanati-seal.png"), &app);
     auto *studio = new panel::PanelTexture();
     studio->setImage(panel::textures::studio());
 

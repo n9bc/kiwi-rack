@@ -12,6 +12,9 @@ target_compile_options(nicerack_panel PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wa
 
 file(GLOB RACK_SOURCES CONFIGURE_DEPENDS src/rack/*.cpp src/rack/*.h src/screens/*.cpp src/screens/*.h)
 target_sources(nicerack_panel PRIVATE ${RACK_SOURCES})
+# Brent's logos: the Hermanati seal printed on each tuning knob, and Six Ears on the rack ear.
+qt_add_resources(nicerack_panel "logos" PREFIX "/logos" BASE assets/logos
+    FILES assets/logos/hermanati-seal.png assets/logos/six-ears.png)
 
 qt_add_executable(nicerack-snapshot src/app/snapshot.cpp)
 target_link_libraries(nicerack-snapshot PRIVATE nicerack_panel)

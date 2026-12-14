@@ -456,6 +456,49 @@ void PanelBuilder::rackPlate(float headW, float headH)
     }
 }
 
+/// The Six Ears logo (antenna ring and name) printed in silver on the right rack ear. A wide rack
+/// plate (the 7760) carries it across the top, between the face and the screw and level with the
+/// screw, as in Brent's 7760 mockup. A narrow ear has no room across, so there it runs up the ear,
+/// reading from the bottom as on the Six Ears rack-ear designs: between the face and the handle,
+/// or where that is too tight (the 7851), outside the handle, clear of where the bar can hide it
+/// when seen from the side.
+void PanelBuilder::earLogo(std::optional<float> outboardEar)
+{
+    constexpr float aspect = 985.f / 200.f;  // assets/logos/six-ears.png
+    const float half = m_headW / 2;
+    QMatrix4x4 place;
+    float w = 0;
+    if (!outboardEar) {
+        const float x0 = half + 0.003f, x1 = rackWidth / 2 - 0.0085f - 0.0055f - 0.002f;
+        if (x1 - x0 >= 0.03f) {
+            w = std::min(x1 - x0, 0.05f);
+            place = at(x0 + w / 2, rackHeight / 2 - 0.00635f - 0.003f, -0.0003f);
+        }
+    }
+    if (w == 0) {
+        const float handleX = outboardEar ? half + *outboardEar * 0.45f : rackWidth / 2 - 0.024f;
+        const float barR = outboardEar ? 0.0042f : 0.0038f, barLen = outboardEar ? 0.1f : 0.088f;
+        float x0 = half, gap = handleX - barR - half;
+        if (gap < 0.008f) {
+            const float outer = outboardEar ? half + *outboardEar : rackWidth / 2;
+            x0 = handleX + barR + 0.011f;
+            gap = outer - 0.0015f - x0;
+        }
+        w = std::min(gap * 0.7f * aspect, barLen * 0.8f);
+        place = at(x0 + gap / 2, 0, -0.0003f);
+        place.rotate(90, 0, 0, 1);
+    }
+    if (w < 0.012f) return;
+    Material m = Material::pbr(Qt::white, 0.1f, 0.55f);
+    m.baseTex = "file::/logos/six-ears.png";
+    m.alphaCut = 0.4f;
+    m.castsShadow = false;
+    Part part;
+    part.mesh.append(mesh::plane(w, w / aspect), place);
+    part.mat = m;
+    m_parts.push_back(std::move(part));
+}
+
 // MARK: Printing
 
 std::vector<PanelBox> PanelBuilder::ticks(QPointF p, float r) const
@@ -531,6 +574,7 @@ void PanelBuilder::build(const QString &dialPicture)
     for (const auto &s : L.sections) slab(m_style.sectionFinish, mm(s.x, s.y), mm(s.w), mm(s.h), 0, 0.0012f, 0.0012f);
     if (L.outboardEarWidth) outboardEars(m_headW, mm(*L.outboardEarWidth));
     else rackPlate(m_headW, m_headH);
+    earLogo(L.outboardEarWidth ? std::optional<float>(mm(*L.outboardEarWidth)) : std::nullopt);
 
     for (const auto &spec : L.screens) {
         const QString name = spec.id == ScreenID::Main ? "main" : spec.id == ScreenID::Sub ? "sub" : "meters";
@@ -759,9 +803,11 @@ void PanelBuilder::buildControl(const Control &c, std::vector<PanelBox> &tickBox
         if (!m_style.pointerKnobs && !m_style.turnedKnobs) dialBezel(p, r);
         knob(id, r, 0.02f, p, KnobStyle::Vfo);
         hit(id, p, 2 * r, 2 * r, 4, true);
-        // The dial picture (the Hermanati logo): on the spun face, turning with the dial.
+        // The dial picture (the Hermanati seal): on the spun face, turning with the dial, 95% of the
+        // face across (FrontPanelPrefs.vfoDecalFraction on the Mac). A pointer knob has no flat face
+        // to print on, and a turned one keeps its bare metal, as on the Mac.
         if (!m_dialPicture.isEmpty() && !m_style.pointerKnobs && !m_style.turnedKnobs) {
-            const float face = m_style.knobRing ? 0.84f : 0.88f, dd = 2 * r * face * 0.72f;
+            const float face = m_style.knobRing ? 0.84f : 0.88f, dd = 2 * r * face * 0.95f;
             Material m = Material::pbr(gray(0.68), 0.25f, 0.38f, 0.6f);
             m.clearcoatRough = 0.18f;
             m.baseTex = "file:" + m_dialPicture;

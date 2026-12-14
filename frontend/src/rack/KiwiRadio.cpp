@@ -21,7 +21,7 @@ QString screenName(ScreenID id)
 } // namespace
 
 KiwiRadio::KiwiRadio(int index, const QString &styleId, EngineLink *engine, SoloAudio *audio, QObject *parent)
-    : QObject(parent), m_index(index), m_engine(engine), m_audio(audio), m_face(new RadioFace(styleId, {}, this)),
+    : QObject(parent), m_index(index), m_engine(engine), m_audio(audio), m_face(new RadioFace(styleId, QStringLiteral(":/logos/hermanati-seal.png"), this)),
       m_prefs("NiceRack", "NiceRack")
 {
     m_clock.start();
