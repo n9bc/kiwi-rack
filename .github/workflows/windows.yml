@@ -67,12 +67,15 @@ jobs:
 
           # With no engine running, the window starts its own and must stop it when it closes.
           $env:NICERACK_SCREENSHOT = "$PWD\smoke\own-engine.png:10"
-          Start-Process "$d\nicerack.exe" -Wait -RedirectStandardError smoke\own-engine-window.err | Out-Null
+          $w2 = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\own-engine-window.err
+          Write-Host "second window exit code $($w2.ExitCode)"
+          Get-Content smoke\own-engine-window.err | Select-Object -Last 40
           Start-Sleep 1
           Stop-Process -Id $demo.Id -ErrorAction SilentlyContinue
           $log = "$env:LOCALAPPDATA\nice-rack\engine.log"
           if (Test-Path $log) { Copy-Item $log smoke\own-engine.log; Get-Content $log | Select-Object -Last 20 }
           if (Get-Process kiwi-rack-engine -ErrorAction SilentlyContinue) { throw 'the engine the window started is still running' }
+          if (-not (Test-Path $log)) { throw "the window did not start an engine ($log is missing)" }
           if (-not (Select-String -Quiet -Path $log -Pattern 'Engine stopped')) { throw 'the engine did not stop cleanly' }
       - name: Make the zip
         run: |
