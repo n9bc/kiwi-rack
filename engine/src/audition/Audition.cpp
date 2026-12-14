@@ -155,6 +155,8 @@ void Audition::finishProbe(Probe *p, const QString &reason) {
     } else {
         r.reason = reason.isEmpty() ? QStringLiteral("no answer") : reason;
     }
+    if (!r.measured) qCInfo(lcAud) << r.station.name << "not scored:" << r.reason;
+    else qCInfo(lcAud) << r.station.name << r.scoreDb << "dB";
     partial_.append(r);
     p->deadline.stop();
     p->kiwi->disconnect(this);

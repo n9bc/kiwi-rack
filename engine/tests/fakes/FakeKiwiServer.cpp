@@ -12,6 +12,8 @@ namespace kr::test {
 
 FakeKiwiServer::FakeKiwiServer(QObject *parent)
     : QObject(parent), server_(QStringLiteral("fake-kiwi"), QWebSocketServer::NonSecureMode) {
+    // Every address (IPv4 and IPv6), so tests can name one fake Kiwi
+    // "localhost" and another "127.0.0.1" as two separate sites.
     server_.listen(QHostAddress::LocalHost, 0);
     connect(&server_, &QWebSocketServer::newConnection, this, &FakeKiwiServer::onNewConnection);
     timer_.setInterval(10);
@@ -52,8 +54,8 @@ void FakeKiwiServer::onText(const QString &text) {
             sendMsg(refusal_);
             return;
         }
-        sendMsg(QStringLiteral("audio_rate=%1").arg(kRate));
-        sendMsg(QStringLiteral("sample_rate=%1").arg(double(kRate) + 1.188, 0, 'f', 3));
+        sendMsg(QStringLiteral("audio_rate=%1").arg(rate_));
+        sendMsg(QStringLiteral("sample_rate=%1").arg(double(rate_) + 1.188, 0, 'f', 3));
     } else if (text.startsWith(u"SET mod=iq")) {
         const qsizetype at = text.indexOf(u"freq=");
         tunedKHz_ = text.mid(at + 5).toDouble();
@@ -77,8 +79,8 @@ void FakeKiwiServer::stream() {
     if (!client_) return;
     std::normal_distribution<double> gauss(0.0, noiseRms_ / std::sqrt(2.0));
     const double offset = toneHz_ - tunedKHz_ * 1000.0;
-    const double dphi = 2.0 * M_PI * offset / kRate;
-    while (samplesSent_ + kBlock <= clock_.elapsed() * kRate / 1000) {
+    const double dphi = 2.0 * M_PI * offset / rate_;
+    while (samplesSent_ + kBlock <= clock_.elapsed() * rate_ / 1000) {
         std::vector<std::complex<float>> iq(kBlock);
         for (auto &s : iq) {
             std::complex<double> v(gauss(rng_), gauss(rng_));
@@ -91,7 +93,7 @@ void FakeKiwiServer::stream() {
             // GPS time of week of the first sample, as if it was sent 0.5 s ago.
             static const QDateTime epoch(QDate(1980, 1, 6), QTime(0, 0), QTimeZone::utc());
             const double t = epoch.msecsTo(QDateTime::currentDateTimeUtc()) / 1000.0 + 18.0 -
-                             0.5 - double(kBlock) / kRate;
+                             0.5 - double(kBlock) / rate_;
             const double tow = std::fmod(t, 604800.0);
             gpsSec = quint32(tow);
             gpsNsec = quint32((tow - gpsSec) * 1e9);

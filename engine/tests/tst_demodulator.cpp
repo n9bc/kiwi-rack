@@ -48,6 +48,15 @@ std::pair<double, double> run(Demodulator &d, double toneHz, double seconds = 2.
 class TestDemodulator : public QObject {
     Q_OBJECT
 private slots:
+    void channelsAreReused() {
+        // Far more than WDSP's 32 channels, one after another.
+        for (int i = 0; i < 40; ++i) kr::dsp::Demodulator d(12000);
+    }
+
+    void refusesRatesWdspCannotTake() {
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, kr::dsp::Demodulator(20250));
+    }
+
     void demodulatesUsb() {
         Demodulator d(12000);
         d.setMode(DemodMode::USB);

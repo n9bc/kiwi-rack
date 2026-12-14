@@ -18,14 +18,14 @@ using kr::test::FakeKiwiServer;
 using kr::test::FakeTciServer;
 
 namespace {
-Station fakeStation(const QString &name, quint16 port, double lat = 40.0, double lon = -90.0) {
+Station fakeStation(const QString &name, quint16 port, const QString &host = QStringLiteral("127.0.0.1")) {
     Station s;
     s.name = name;
-    s.host = QStringLiteral("127.0.0.1");
+    s.host = host;
     s.port = port;
     s.hasGps = true;
-    s.latitude = lat;
-    s.longitude = lon;
+    s.latitude = 40.0;
+    s.longitude = -90.0;
     s.users = 0;
     s.usersMax = 4;
     return s;
@@ -91,7 +91,7 @@ private slots:
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");   // never fetched successfully
         FavoriteConfig p;
         p.name = QStringLiteral("Pinned");
-        p.host = QStringLiteral("127.0.0.1");
+        p.host = QStringLiteral("localhost");    // a different site from the others
         p.port = pinned.port();
         c.frontEnds.append(p);
         FavoriteConfig a;
@@ -101,7 +101,7 @@ private slots:
         Rack rack(c);
         rack.setConfigPath(cfgPath);
         rack.audition().setTimes(300, 1500);
-        rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port()),
+        rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port(), QStringLiteral("localhost")),
                                       fakeStation(QStringLiteral("Quiet"), quiet.port()),
                                       fakeStation(QStringLiteral("Loud"), loud.port()),
                                       fakeStation(QStringLiteral("Silent"), silent.port())});
@@ -143,7 +143,7 @@ private slots:
         // Pinning moves the Front End and turns Auto off; two Front Ends can't share.
         QString err;
         QVERIFY(!rack.pin(1, QStringLiteral("evil.example.com"), 8073, QString(), &err));   // not in the directory
-        QVERIFY(!rack.pin(1, QStringLiteral("127.0.0.1"), pinned.port(), QStringLiteral("Pinned"), &err));
+        QVERIFY(!rack.pin(1, QStringLiteral("localhost"), pinned.port(), QStringLiteral("Pinned"), &err));
         QVERIFY(rack.pin(1, QStringLiteral("127.0.0.1"), quiet.port(), QStringLiteral("Quiet"), &err));
         QVERIFY(!rack.frontEnds()[1]->favorite().autoPick);
         QTRY_VERIFY_WITH_TIMEOUT(quiet.clientConnected(), 5000);

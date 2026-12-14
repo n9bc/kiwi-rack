@@ -87,10 +87,12 @@ void Rack::assignAutoFrontEnds() {
     QHash<QString, double> score;
     for (const auto &r : results)
         if (r.measured) score.insert(r.station.key(), r.scoreDb);
+    // One receiver site (host) per Front End: two channels on one owner's
+    // Kiwis would hear the same thing.
     QSet<QString> taken;
     for (const auto &fe : frontEnds_)
         if (!fe->favorite().autoPick && !fe->favorite().host.isEmpty())
-            taken.insert(keyOf(fe->favorite().host, fe->favorite().port));
+            taken.insert(fe->favorite().host.toLower());
     constexpr double kHysteresisDb = 3.0;
     bool changed = false;
     for (int i = 0; i < int(frontEnds_.size()); ++i) {
@@ -99,16 +101,16 @@ void Rack::assignAutoFrontEnds() {
         const QString current = keyOf(fe.favorite().host, fe.favorite().port);
         const kr::audition::Result *best = nullptr;
         for (const auto &r : results) {
-            if (!r.measured || taken.contains(r.station.key()) || refusedRecently(r.station.key())) continue;
+            if (!r.measured || taken.contains(r.station.host.toLower()) || refusedRecently(r.station.key())) continue;
             best = &r;
             break;
         }
         const bool keep = !fe.favorite().host.isEmpty() && score.contains(current) &&
-                          !taken.contains(current) && !refusedRecently(current) &&
+                          !taken.contains(fe.favorite().host.toLower()) && !refusedRecently(current) &&
                           (!best || best->scoreDb < score.value(current) + kHysteresisDb ||
                            best->station.key() == current);
         if (keep) {
-            taken.insert(current);
+            taken.insert(fe.favorite().host.toLower());
             continue;
         }
         if (!best) continue;
@@ -118,7 +120,7 @@ void Rack::assignAutoFrontEnds() {
         f.name = best->station.name;
         f.poweredOn = true;
         qCInfo(lcStations) << "Auto Front End" << i << "->" << f.name << best->scoreDb << "dB";
-        taken.insert(best->station.key());
+        taken.insert(best->station.host.toLower());
         fe.setStation(f);
         if (!fe.poweredOn()) fe.powerOn();
         config_.frontEnds[i] = f;

@@ -1,6 +1,7 @@
 #include "rack/FrontEnd.h"
 
 #include "dsp/Fft.h"
+#include "dsp/Resampler.h"
 
 #include <QDateTime>
 #include <QTimeZone>
@@ -128,9 +129,13 @@ void FrontEnd::onSampleRate(double rate) {
     nextRetryMs_ = firstRetryMs_;
     // WDSP and the meter run at the nominal rate. The true rate differs by
     // about 0.01 %; drift correction is a later task.
-    const int nominal = rate > 16000 ? 20250 : 12000;
-    demod_ = std::make_unique<kr::dsp::Demodulator>(nominal);
-    meter_ = std::make_unique<kr::hearing::HearingMeter>(nominal);
+    // The 20.25 kHz three channel mode is brought down to 12 kHz first: WDSP
+    // cannot take 20.25 kHz.
+    kiwiRate_ = rate > 16000 ? 20250 : 12000;
+    resampler_.reset();
+    if (kiwiRate_ != 12000) resampler_ = std::make_unique<kr::dsp::IqResampler>(kiwiRate_, 12000);
+    demod_ = std::make_unique<kr::dsp::Demodulator>(12000);
+    meter_ = std::make_unique<kr::hearing::HearingMeter>(12000);
     kiwiCenterHz_ = 0.0;
     setStatus(Status::Receiving);
     applyTuning();
@@ -170,10 +175,16 @@ void FrontEnd::applyTuning() {
     if (meter_) meter_->setBand(offsetHz_ + tuning_.filterLowHz, offsetHz_ + tuning_.filterHighHz);
 }
 
-void FrontEnd::onFrame(const kr::kiwi::SndFrame &frame) {
+void FrontEnd::onFrame(const kr::kiwi::SndFrame &original) {
     if (!demod_ || !meter_) return;
+    kr::kiwi::SndFrame resampled;
+    if (resampler_) {
+        resampled = original;
+        resampled.iq = resampler_->process(original.iq);
+    }
+    const kr::kiwi::SndFrame &frame = resampler_ ? resampled : original;
     const double now = steadySeconds();
-    const double packetSeconds = double(frame.iq.size()) / demod_->inputRate();
+    const double packetSeconds = double(original.iq.size()) / kiwiRate_;
     if (frame.lastGpsSolution < 253) {
         const double d = delayFromGps(frame.gpsSeconds, frame.gpsNanoseconds, packetSeconds,
                                       QDateTime::currentDateTimeUtc());

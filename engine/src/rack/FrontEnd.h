@@ -3,6 +3,7 @@
 #pragma once
 
 #include "dsp/Demodulator.h"
+#include "dsp/Resampler.h"
 #include "hearing/HearingMeter.h"
 #include "kiwi/KiwiClient.h"
 #include "rack/MasterVfo.h"
@@ -116,6 +117,8 @@ private:
     double assumedDelay_;
     std::unique_ptr<kr::kiwi::KiwiClient> kiwi_;
     std::unique_ptr<kr::dsp::Demodulator> demod_;
+    std::unique_ptr<kr::dsp::IqResampler> resampler_;
+    int kiwiRate_ = 12000;
     std::unique_ptr<kr::hearing::HearingMeter> meter_;
     Status status_ = Status::Off;
     QString detail_;
