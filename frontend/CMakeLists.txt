@@ -1,5 +1,5 @@
 # Nice Rack, the Linux and Windows Front End: the six radio faces in Qt Quick 3D, fed by the engine.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Quick3D WebSockets Multimedia Concurrent)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Quick3D QuickControls2 WebSockets Multimedia Concurrent)
 
 qt_standard_project_setup()
 
@@ -21,3 +21,19 @@ qt_add_qml_module(nicerack-snapshot
     QML_FILES qml/FaceNode.qml qml/FaceSnapshot.qml
     NO_RESOURCE_TARGET_PATH
 )
+
+# The Nice Rack window.
+qt_add_executable(nicerack WIN32 src/app/main.cpp src/app/EngineStarter.cpp src/app/EngineStarter.h)
+target_link_libraries(nicerack PRIVATE nicerack_panel Qt6::QuickControls2)
+qt_add_qml_module(nicerack
+    URI NiceRackApp
+    VERSION 1.0
+    QML_FILES qml/Main.qml qml/FaceNode.qml qml/StationPicker.qml qml/Lamp.qml qml/RecordButton.qml
+    NO_RESOURCE_TARGET_PATH
+)
+include(GNUInstallDirs)
+install(TARGETS nicerack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(UNIX AND NOT APPLE)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/nicerack.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/nicerack.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+endif()

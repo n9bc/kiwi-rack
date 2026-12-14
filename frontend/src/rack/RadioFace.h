@@ -44,6 +44,8 @@ public:
     void setLit(const QSet<QString> &lit, const QSet<QString> &heldLit);
     /// Power LED, TX/RX LEDs and lamps.
     void setLeds(bool powered, bool rxMain, bool rxSub, bool keyed);
+    /// The screens' backlight glow on the face round them, cyan or amber.
+    void setGlow(bool cyan, bool amber);
     /// Turns a knob, 0...1 of its travel.
     void setKnob(const QString &controlId, double position);
     /// Spins a free-turning knob (the dial) by an angle, radians.

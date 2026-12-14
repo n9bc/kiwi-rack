@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// nicerack: the Nice Rack window. Six radio faces, each live on its own Kiwi, fed by the engine.
+//   nicerack [--engine ws://127.0.0.1:40110]
+#include "EngineStarter.h"
+#include "panel/QuickBridge.h"
+#include "panel/Textures.h"
+#include "rack/NiceRack.h"
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QPalette>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QtQuick3D/qquick3d.h>
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    QSurfaceFormat::setDefaultFormat(QQuick3D::idealSurfaceFormat(4));
+    QGuiApplication::setApplicationName("Nice Rack");
+    QGuiApplication::setOrganizationName("NiceRack");
+    QGuiApplication::setDesktopFileName("nicerack");
+    QGuiApplication::setWindowIcon(QIcon::fromTheme("nicerack"));
+
+    QCommandLineParser args;
+    args.setApplicationDescription("Nice Rack: six KiwiSDR radios on one rack, following your radio program.");
+    args.addHelpOption();
+    QCommandLineOption engineUrl("engine", "The engine's WebSocket.", "url", "ws://127.0.0.1:40110");
+    args.addOption(engineUrl);
+    QCommandLineOption noEngine("no-engine", "Never start the engine; wait for one started some other way.");
+    args.addOption(noEngine);
+    args.process(app);
+
+    QQuickStyle::setStyle("Fusion");
+    QPalette dark;
+    dark.setColor(QPalette::Window, QColor(23, 23, 23));
+    dark.setColor(QPalette::WindowText, Qt::white);
+    dark.setColor(QPalette::Base, QColor(16, 16, 16));
+    dark.setColor(QPalette::AlternateBase, QColor(30, 30, 30));
+    dark.setColor(QPalette::Text, Qt::white);
+    dark.setColor(QPalette::Button, QColor(40, 40, 40));
+    dark.setColor(QPalette::ButtonText, Qt::white);
+    dark.setColor(QPalette::Highlight, QColor(0, 170, 200));
+    dark.setColor(QPalette::HighlightedText, Qt::black);
+    dark.setColor(QPalette::PlaceholderText, QColor(140, 140, 140));
+    dark.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(110, 110, 110));
+    dark.setColor(QPalette::Disabled, QPalette::Text, QColor(110, 110, 110));
+    dark.setColor(QPalette::Disabled, QPalette::WindowText, QColor(110, 110, 110));
+    QGuiApplication::setPalette(dark);
+
+    rack::NiceRack rack(QUrl(args.value(engineUrl)));
+    auto *studio = new panel::PanelTexture();
+    studio->setImage(panel::textures::studio());
+
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("nicerack", &rack);
+    engine.rootContext()->setContextProperty("studio", studio);
+    engine.load(QUrl("qrc:/qml/Main.qml"));
+    if (engine.rootObjects().isEmpty()) return 1;
+    rack.start();
+    // No engine answering after a moment: start one (see EngineStarter).
+    EngineStarter starter;
+    if (!args.isSet(noEngine))
+        QTimer::singleShot(1500, &app, [&] { starter.startIfNeeded(rack.engineRunning()); });
+    // NICERACK_DUMP_CONTROLS=1 lists where the controls that work a Kiwi are in the window (for checks).
+    if (qEnvironmentVariableIsSet("NICERACK_DUMP_CONTROLS")) {
+        QTimer::singleShot(3000, &app, [&rack] {
+            for (int i = 0; i < rack::NiceRack::faces.size(); ++i) {
+                auto *r = static_cast<rack::KiwiRadio *>(rack.radios()[i]);
+                for (const auto &c : r->face()->layout().controls) {
+                    if (!r->works(c.id)) continue;
+                    const QPointF p = rack.controlPoint(i, c.id);
+                    qInfo("control %d %s hit=%s %.0f %.0f", i, qPrintable(c.id), qPrintable(rack.hitAtView(p)), p.x(), p.y());
+                }
+            }
+        });
+    }
+    // NICERACK_SCREENSHOT=<file.png>[:seconds] saves the window after a while and quits (for checks).
+    if (qEnvironmentVariableIsSet("NICERACK_SCREENSHOT")) {
+        const QStringList shot = qEnvironmentVariable("NICERACK_SCREENSHOT").split(':');
+        const int ms = shot.size() > 1 ? int(shot[1].toDouble() * 1000) : 8000;
+        QTimer::singleShot(ms, &app, [&engine, file = shot[0]] {
+            if (auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) w->grabWindow().save(file);
+            QCoreApplication::quit();
+        });
+    }
+    return app.exec();
+}

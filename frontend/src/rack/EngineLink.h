@@ -54,12 +54,15 @@ struct RackState {
 struct Spectrum {
     double centreHz = 0, spanHz = 0;
     QVector<float> bins;
+    /// Moves on with every new spectrum.
+    quint64 serial = 0;
 };
 
 class EngineLink : public QObject {
     Q_OBJECT
 public:
     explicit EngineLink(const QUrl &url, QObject *parent = nullptr);
+    ~EngineLink() override;
 
     void start();
     bool connected() const { return m_state.has_value(); }
@@ -97,6 +100,7 @@ private:
     QTimer m_retry;
     std::optional<RackState> m_state;
     QHash<int, Spectrum> m_spectra;
+    quint64 m_serial = 0;
 };
 
 } // namespace rack

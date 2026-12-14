@@ -1,0 +1,62 @@
+# Nice Rack on Linux (CachyOS and other Arch-based systems)
+
+Nice Rack on Linux is two programs that install together:
+
+- `nicerack`, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
+- `kiwi-rack-engine`, the engine: it holds the Kiwi connections, follows your radio over TCI, and records each Over.
+
+You only start `nicerack`. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded.
+
+## Install
+
+```sh
+git clone https://github.com/n9bc/kiwi-rack.git
+cd kiwi-rack/packaging/arch
+makepkg -si
+```
+
+`makepkg` installs what the build needs (Qt 6 with Quick 3D, WebSockets and Multimedia, plus FFTW), builds both programs, runs the engine's tests, and installs the `nice-rack` package. Nice Rack then shows in your application menu. To remove it, run `sudo pacman -R nice-rack`.
+
+Two optional packages make the screens match the Mac: `sudo pacman -S inter-font ttf-jetbrains-mono`.
+
+## First start
+
+1. In your SDR program, turn TCI on. ArcturusSDR, Lyra and other TCI programs listen on port 40001 by default.
+2. Start Nice Rack from the menu, or run `nicerack` in a terminal.
+3. The first time, Nice Rack writes its settings to `~/.config/nice-rack/rack.json` with six radios set to Auto, and none of them has a station yet. Press **AUDITION** to fill them, or click a radio's name above its face to pick a station by hand.
+4. To see distances in the station picker, add your grid square to `rack.json`, for example `"homeGrid": "EN52"`.
+
+Recordings go to `~/Lyra/Rack`, one folder per Over.
+
+## Using the rack
+
+- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Click it again to hear none.
+- The knobs, keys and soft keys that work on a Kiwi are mapped as on the Mac: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.
+- Band, mode, filter and tuning follow your radio, so those controls only select the radio.
+- **Mute on TX** silences the rack while you transmit. Recording carries on.
+
+## Run from a build folder
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+build/bin/nicerack
+```
+
+With no Kiwis and no radio, you can try everything on fake ones:
+
+```sh
+build/bin/kiwi-rack-demo-radios /tmp/demo/rack.json &
+build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &
+build/bin/nicerack --no-engine
+```
+
+## Options
+
+- `nicerack --engine ws://host:port` connects to an engine somewhere else (the default is `ws://127.0.0.1:40110`).
+- `nicerack --no-engine` never starts an engine of its own.
+
+## Not on Linux yet
+
+- The 9000D's world clock pages. Its DISP key steps past them.
+- The Hermanati logo on the VFO displays. It will be added when the logo file arrives.

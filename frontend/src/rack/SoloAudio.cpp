@@ -51,7 +51,7 @@ SoloAudio::~SoloAudio()
 void SoloAudio::start()
 {
     if (m_sink) return;
-    open(QIODevice::ReadOnly);
+    open(QIODevice::ReadOnly | QIODevice::Unbuffered);
     m_thread.setObjectName("Nice Rack audio");
     m_thread.start(QThread::TimeCriticalPriority);
     // Made on the audio thread, so its timers and reads run there.

@@ -9,6 +9,34 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 
+#ifdef Q_OS_UNIX
+#include <QSocketNotifier>
+#include <csignal>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace {
+int quitPipe[2] = {-1, -1};
+
+// SIGTERM (a Front End closing, systemd, logout) and Ctrl-C end the engine the normal way, so an
+// Over being recorded is closed and saved rather than cut off.
+void quitOnSignals(QCoreApplication &app) {
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, quitPipe) != 0) return;
+    auto *n = new QSocketNotifier(quitPipe[1], QSocketNotifier::Read, &app);
+    QObject::connect(n, &QSocketNotifier::activated, &app, [] { QCoreApplication::quit(); });
+    struct sigaction sa = {};
+    sa.sa_handler = [](int) {
+        const char c = 1;
+        [[maybe_unused]] const auto r = ::write(quitPipe[0], &c, 1);
+    };
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    sigaction(SIGTERM, &sa, nullptr);
+    sigaction(SIGINT, &sa, nullptr);
+}
+}  // namespace
+#endif
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("kiwi-rack-engine"));
@@ -30,6 +58,9 @@ int main(int argc, char **argv) {
     args.addOption(port);
     args.process(app);
 
+#ifdef Q_OS_UNIX
+    quitOnSignals(app);
+#endif
     if (!args.isSet(config)) {
         qCritical("--config is required");
         return 2;

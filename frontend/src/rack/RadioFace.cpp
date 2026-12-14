@@ -130,6 +130,12 @@ void RadioFace::setLeds(bool powered, bool rxMain, bool rxSub, bool keyed)
     m_model->setVisible("lamp:tx", powered && keyed);
 }
 
+void RadioFace::setGlow(bool cyan, bool amber)
+{
+    m_model->setVisible("glow:cyan", cyan);
+    m_model->setVisible("glow:amber", amber);
+}
+
 void RadioFace::setKnob(const QString &controlId, double position)
 {
     m_model->setSpin(controlId, float(std::clamp(position, 0.0, 1.0) * 5 - 2.5));

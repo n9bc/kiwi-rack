@@ -83,6 +83,13 @@ EngineLink::EngineLink(const QUrl &url, QObject *parent) : QObject(parent), m_ur
     // A refused connection comes as an error followed by disconnected; nothing more to do here.
 }
 
+EngineLink::~EngineLink()
+{
+    // The socket outlives the state it reports into: nothing it says on closing is heard.
+    m_socket.disconnect(this);
+    m_retry.stop();
+}
+
 void EngineLink::start()
 {
     m_socket.open(m_url);
@@ -137,7 +144,7 @@ void EngineLink::binary(const QByteArray &b)
         std::memcpy(&centre, &c, 8);
         std::memcpy(&span, &w, 8);
         if (!std::isfinite(centre) || !std::isfinite(span) || span <= 0) return;
-        m_spectra[index] = Spectrum{centre, span, floats(24, int(n))};
+        m_spectra[index] = Spectrum{centre, span, floats(24, int(n)), ++m_serial};
     } else if (p[0] == 2) {
         emit audio(index, int(n), floats(8, int((b.size() - 8) / 4)));
     }
