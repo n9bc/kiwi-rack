@@ -291,8 +291,12 @@ std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb, double tai
     r.tuning = tuning_;
     r.dropped = dropped_;
     if (meter_) {
-        r.hearing = meter_->evaluate(keyUp_, keyDown_ > 0 ? keyDown_ : steadySeconds(),
-                                     r.delaySeconds, thresholdDb);
+        const double down = keyDown_ > 0 ? keyDown_ : steadySeconds();
+        // Without GPS timestamps the delay is not known, only its range.
+        r.hearing = r.delayMeasured
+            ? meter_->evaluate(keyUp_, down, r.delaySeconds, thresholdDb)
+            : meter_->evaluate(keyUp_, down, kr::hearing::HearingMeter::kUnknownMinDelay,
+                               kr::hearing::HearingMeter::kUnknownMaxDelay, thresholdDb);
     }
     if (demod_) demod_->setCleanup(savedCleanup_);
     dropped_ = false;

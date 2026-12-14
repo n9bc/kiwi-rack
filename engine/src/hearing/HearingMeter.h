@@ -61,7 +61,19 @@ public:
     // Evaluates an Over that ran from keyUp to keyDown (same clock), for a Kiwi
     // whose audio lags by delaySeconds.
     Result evaluate(double keyUpSeconds, double keyDownSeconds, double delaySeconds,
-                    double thresholdDb) const;
+                    double thresholdDb) const {
+        return evaluate(keyUpSeconds, keyDownSeconds, delaySeconds, delaySeconds, thresholdDb);
+    }
+    // For a Kiwi whose delay is not measured: only somewhere between minDelay
+    // and maxDelay. Each window is placed where it is right for any delay in
+    // that range: the noise ends before the earliest arrival, the Over starts
+    // after the latest arrival and ends at the earliest end, and the
+    // after-unkey check starts after the latest end.
+    Result evaluate(double keyUpSeconds, double keyDownSeconds, double minDelaySeconds,
+                    double maxDelaySeconds, double thresholdDb) const;
+    // The delay range assumed for a Kiwi without GPS timestamps.
+    static constexpr double kUnknownMinDelay = 0.1;
+    static constexpr double kUnknownMaxDelay = 2.0;
 
     // Drops frames older than this (keeps memory bounded between Overs).
     void forgetBefore(double seconds);

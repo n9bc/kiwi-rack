@@ -217,7 +217,9 @@ void Rack::onOverEnded() {
     double wait = config_.tailSeconds;
     for (auto &fe : frontEnds_)
         if (fe->recording())
-            wait = std::max(wait, fe->delaySeconds() + kr::hearing::HearingMeter::kAfterEnd + 0.15);
+            wait = std::max(wait, (fe->delayMeasured() ? fe->delaySeconds()
+                                                       : kr::hearing::HearingMeter::kUnknownMaxDelay) +
+                                      kr::hearing::HearingMeter::kAfterEnd + 0.15);
     tail_.start(int(wait * 1000));
 }
 

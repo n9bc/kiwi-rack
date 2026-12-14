@@ -146,6 +146,24 @@ private slots:
         QVERIFY(r.onFraction < 0.3);
     }
 
+    void unknownDelayStillFindsTheSignal() {
+        // The real delay is 0.4 s but unknown; a fixed 1.5 s guess would have
+        // put the start of the Over into the noise window.
+        std::mt19937 rng(10);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t - 0.4;          // arrives 0.4 s after key-up
+        feed(m, t, 4.0, 100, 1500, 2000, rng);
+        const double keyDown = t - 0.4;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const auto r = m.evaluate(keyUp, keyDown, HearingMeter::kUnknownMinDelay,
+                                  HearingMeter::kUnknownMaxDelay, 15.0);
+        QVERIFY2(r.heard, qPrintable(r.reason + QStringLiteral(" %1").arg(r.snrDb)));
+        QVERIFY(!r.noiseUnreliable);
+    }
+
     void flagsNoisyNoiseWindowAndClipping() {
         std::mt19937 rng(6);
         HearingMeter m(kRate);

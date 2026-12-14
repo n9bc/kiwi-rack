@@ -24,3 +24,7 @@ Energy above the noise cannot tell the user's signal from another station that h
 - **Busy frequency:** when the noise window was unreliable and there is nothing after unkey to check, the Receiver is not counted as Heard.
 
 The Rack waits long enough after unkey for every Kiwi's check, but each Recording still ends at unkey plus the fixed tail. The info file records `notHeardBecause`, `onFraction` and the after-unkey level.
+
+## Kiwis without GPS timestamps
+
+Most Kiwis send no GPS timestamps, so their delay is unknown (measured ones are 0.1 to 0.25 s). A single guess (it was 1.5 s) put the start of the user's own signal into the noise window and made real signals look like noise. Instead, for an unknown delay anywhere from 0.1 to 2 s, each window sits where it is right for any delay in that range: the noise window ends 0.1 s after key-up, the Over window runs from 2 s after key-up to 0.1 s after unkey, and the after-unkey check starts 2.25 s after unkey.

@@ -80,18 +80,24 @@ void HearingMeter::finishFrame(double arrivalSeconds) {
     bufferClipped_ = false;
 }
 
-Result HearingMeter::evaluate(double keyUp, double keyDown, double delay, double thresholdDb) const {
+Result HearingMeter::evaluate(double keyUp, double keyDown, double minDelay, double maxDelay,
+                              double thresholdDb) const {
     std::vector<double> noise, signal, after;
     Result r;
-    const double heardUp = keyUp + delay;
-    const double heardDown = keyDown + delay;
+    const double noiseEnd = keyUp + minDelay;
+    const double overStart = keyUp + maxDelay + kFrameSeconds;
+    double overEnd = keyDown + minDelay;
+    // A very short Over with an unknown delay: keep at least a little of it.
+    if (overEnd - overStart < 0.5) overEnd = std::max(overEnd, overStart + 0.5);
+    const double afterStart = keyDown + maxDelay + kAfterStart;
+    const double afterEnd = afterStart + (kAfterEnd - kAfterStart);
     for (const Frame &f : frames_) {
-        if (f.time > heardUp - kNoiseWindowSeconds && f.time <= heardUp) {
+        if (f.time > noiseEnd - kNoiseWindowSeconds && f.time <= noiseEnd) {
             noise.push_back(f.powerDb);
-        } else if (f.time > heardUp + kFrameSeconds && f.time <= heardDown) {
+        } else if (f.time > overStart && f.time <= overEnd) {
             signal.push_back(f.powerDb);
             r.clipped = r.clipped || f.clipped;
-        } else if (f.time > heardDown + kAfterStart && f.time <= heardDown + kAfterEnd) {
+        } else if (f.time > afterStart && f.time <= afterEnd) {
             after.push_back(f.powerDb);
         }
     }
