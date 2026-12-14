@@ -5,6 +5,7 @@
 #include <fftw3.h>
 
 #include <cmath>
+#include <complex>
 
 using kr::dsp::Demodulator;
 using kr::rack::DemodMode;
@@ -28,14 +29,16 @@ std::pair<double, double> run(Demodulator &d, double toneHz, double seconds = 2.
         in[size_t(i)] = audio[skip + size_t(i)];
         rms += in[size_t(i)] * in[size_t(i)];
     }
-    std::vector<fftw_complex> out(n / 2 + 1);
-    fftw_plan p = fftw_plan_dft_r2c_1d(n, in.data(), out.data(), FFTW_ESTIMATE);
+    // std::complex, not fftw_complex: libc++ (macOS) has no vectors of arrays.
+    // FFTW documents the two as layout-compatible.
+    std::vector<std::complex<double>> out(n / 2 + 1);
+    fftw_plan p = fftw_plan_dft_r2c_1d(n, in.data(), reinterpret_cast<fftw_complex *>(out.data()), FFTW_ESTIMATE);
     fftw_execute(p);
     fftw_destroy_plan(p);
     int best = 1;
     double bestMag = 0;
     for (int k = 1; k <= n / 2; ++k) {
-        const double mag = out[size_t(k)][0] * out[size_t(k)][0] + out[size_t(k)][1] * out[size_t(k)][1];
+        const double mag = std::norm(out[size_t(k)]);
         if (mag > bestMag) { bestMag = mag; best = k; }
     }
     return {best * double(Demodulator::kOutputRate) / n, std::sqrt(rms / n)};
