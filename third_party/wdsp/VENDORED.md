@@ -7,4 +7,12 @@ WDSP by Warren Pratt, NR0V, with the Linux and macOS port by John Melton, G0ORX/
 - Built as a static library by `CMakeLists.txt` in this folder. The upstream `Makefile` and the Java bindings are not used.
 - Needs FFTW3 (double precision).
 
-This port is older than WDSP 2.11, which Lyra bundles on Windows. The Windows build of Kiwi-Rack will need either this port with a Windows threading layer or TAPR's OpenHPSDR-wdsp source; that is a later task.
+This port is older than WDSP 2.11, which Lyra bundles on Windows.
+
+## Local changes
+
+On Windows the library is built from WDSP's own Windows code path (critical sections, events, `_beginthread`, MMCSS through `avrt`), and `linux_port.c` is left out. To build that path with MinGW-w64 (MSYS2 UCRT64):
+
+- `comm.h` includes `<windows.h>` in lower case, and on compilers other than MSVC defines `_int64` and makes `__forceinline` plain `inline`, so `mlog10` is still emitted out of line as MSVC does.
+- `iobuffs.h` names its struct `_wdsp_iob`, because `_iob` is a macro in the MinGW C library.
+- `analyzer.c` writes the 64-bit constant `1i64` as `1LL`.

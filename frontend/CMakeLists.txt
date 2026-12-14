@@ -24,6 +24,10 @@ qt_add_qml_module(nicerack-snapshot
 
 # The Nice Rack window.
 qt_add_executable(nicerack WIN32 src/app/main.cpp src/app/EngineStarter.cpp src/app/EngineStarter.h)
+if(WIN32)
+    # The window and taskbar icon (Qt takes the first icon resource of the program).
+    target_sources(nicerack PRIVATE ${CMAKE_SOURCE_DIR}/packaging/windows/nicerack.rc)
+endif()
 target_link_libraries(nicerack PRIVATE nicerack_panel Qt6::QuickControls2)
 qt_add_qml_module(nicerack
     URI NiceRackApp

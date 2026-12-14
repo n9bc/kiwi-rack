@@ -81,9 +81,17 @@ int main(int argc, char **argv)
     }
     // NICERACK_SCREENSHOT=<file.png>[:seconds] saves the window after a while and quits (for checks).
     if (qEnvironmentVariableIsSet("NICERACK_SCREENSHOT")) {
-        const QStringList shot = qEnvironmentVariable("NICERACK_SCREENSHOT").split(':');
-        const int ms = shot.size() > 1 ? int(shot[1].toDouble() * 1000) : 8000;
-        QTimer::singleShot(ms, &app, [&engine, file = shot[0]] {
+        // The seconds follow the last colon, so a Windows path (C:\shot.png) still works.
+        QString file = qEnvironmentVariable("NICERACK_SCREENSHOT");
+        int ms = 8000;
+        bool timed = false;
+        const qsizetype colon = file.lastIndexOf(':');
+        const double secs = colon > 0 ? file.mid(colon + 1).toDouble(&timed) : 0.0;
+        if (timed) {
+            ms = int(secs * 1000);
+            file.truncate(colon);
+        }
+        QTimer::singleShot(ms, &app, [&engine, file] {
             if (auto *w = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0))) w->grabWindow().save(file);
             QCoreApplication::quit();
         });

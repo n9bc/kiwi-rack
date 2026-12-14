@@ -10,15 +10,31 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 EngineStarter::EngineStarter(QObject *parent) : QObject(parent)
 {
+#ifdef Q_OS_WIN
+    // The window has no console to share, so the engine runs without one and writes a log.
+    m_engine.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {
+        a->flags |= CREATE_NO_WINDOW;
+    });
+    m_engine.setProcessChannelMode(QProcess::MergedChannels);
+#else
     m_engine.setProcessChannelMode(QProcess::ForwardedChannels);
+#endif
 }
 
 EngineStarter::~EngineStarter()
 {
     if (m_engine.state() == QProcess::NotRunning) return;
+#ifdef Q_OS_WIN
+    m_engine.closeWriteChannel();  // the engine stops when its input closes (no SIGTERM here)
+#else
     m_engine.terminate();
+#endif
     if (!m_engine.waitForFinished(5000)) m_engine.kill();
 }
 
@@ -49,6 +65,11 @@ void EngineStarter::startIfNeeded(bool connected)
         if (f.open(QIODevice::WriteOnly))
             f.write(QJsonDocument(QJsonObject{{"tci", "ws://127.0.0.1:40001"}, {"frontEnds", fronts}}).toJson());
     }
-    qInfo("Nice Rack: starting %s --config %s", qPrintable(exe), qPrintable(config));
-    m_engine.start(exe, {"--config", config});
+    QStringList args{"--config", config};
+#ifdef Q_OS_WIN
+    args << "--quit-when-stdin-closes";
+    m_engine.setStandardOutputFile(QFileInfo(config).absolutePath() + "/engine.log", QIODevice::Truncate);
+#endif
+    qInfo("Nice Rack: starting %s %s", qPrintable(exe), qPrintable(args.join(' ')));
+    m_engine.start(exe, args);
 }
