@@ -23,6 +23,7 @@ Nice Rack is a companion app: a Rack of six Front Ends that runs beside the user
 - **SDR program disconnected:** if the SDR program closes or TCI drops, the Rack keeps running and receiving on the last Master VFO, shows a "Radio disconnected" indicator, and resumes following when TCI returns.
 - **Platform:** the Rack runs beside the SDR program on the same computer, on macOS and Windows (ADR 0008). It relies only on standard TCI. Extras from the user's custom Lyra are optional and detected by probing, never required.
 - **Front End graphics (ADR 0011):** each Front End looks exactly like the user's Lyra today. On the Mac they reuse the Observatory console's SwiftUI and Metal code from the `macos-port` branch of n9bc/Lyra-SDR-cpp (spectrum, waterfall, S-meter, controls, theme), fed with Kiwi data through its `SpectrumSource` interface. On Windows they come later and reuse upstream Lyra's Qt spectrum and waterfall code.
+- **Record button:** every Front End shows a clear, prominent record button that arms the Rack. Its state is obvious at a glance: distinct looks for disarmed, Armed, and recording an Over.
 - **VFO logo:** every Front End's VFO display carries the Hermanati logo. The logo file is still to be supplied; it is not in the Lyra repository.
 - **Architecture (ADR 0010):** one engine process does the Kiwi connections, WDSP, TCI and recording, and offers a local connection that the Front Ends plug into.
 - **Licence:** GPL-3.0-or-later (see `LICENSE`).
