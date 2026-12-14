@@ -9,6 +9,70 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 
+#ifdef Q_OS_UNIX
+#include <QSocketNotifier>
+#include <csignal>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace {
+int quitPipe[2] = {-1, -1};
+
+// SIGTERM (a Front End closing, systemd, logout) and Ctrl-C end the engine the normal way, so an
+// Over being recorded is closed and saved rather than cut off.
+void quitOnSignals(QCoreApplication &app) {
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, quitPipe) != 0) return;
+    auto *n = new QSocketNotifier(quitPipe[1], QSocketNotifier::Read, &app);
+    QObject::connect(n, &QSocketNotifier::activated, &app, [] { QCoreApplication::quit(); });
+    struct sigaction sa = {};
+    sa.sa_handler = [](int) {
+        const char c = 1;
+        [[maybe_unused]] const auto r = ::write(quitPipe[0], &c, 1);
+    };
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+    sigaction(SIGTERM, &sa, nullptr);
+    sigaction(SIGINT, &sa, nullptr);
+}
+}  // namespace
+#endif
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <thread>
+
+namespace {
+void quitSoon() {
+    QMetaObject::invokeMethod(QCoreApplication::instance(), &QCoreApplication::quit, Qt::QueuedConnection);
+}
+
+// Ctrl-C, Ctrl-Break and closing the console window end the engine the normal way, as signals
+// do on Linux. Windows ends the process when the handler returns from a close, so wait for it.
+BOOL WINAPI onConsoleControl(DWORD event) {
+    quitSoon();
+    if (event == CTRL_CLOSE_EVENT || event == CTRL_LOGOFF_EVENT || event == CTRL_SHUTDOWN_EVENT)
+        Sleep(4000);
+    return TRUE;
+}
+
+// Windows has no SIGTERM to send a windowless process, so the Front End that started the engine
+// asks it to stop by closing its standard input.
+void quitWhenStdinCloses() {
+    std::thread([] {
+        HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
+        char buffer[256];
+        DWORD n = 0;
+        while (ReadFile(in, buffer, sizeof buffer, &n, nullptr) && n > 0) {
+        }
+        quitSoon();
+    }).detach();
+}
+}  // namespace
+#endif
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("kiwi-rack-engine"));
@@ -25,11 +89,21 @@ int main(int argc, char **argv) {
     const QCommandLineOption port(QStringLiteral("port"),
                                   QStringLiteral("Port for the Front End screens (default 40110)."),
                                   QStringLiteral("port"), QString::number(kr::rack::RackServer::kDefaultPort));
+    const QCommandLineOption stdinStop(QStringLiteral("quit-when-stdin-closes"),
+                                       QStringLiteral("Stop when standard input closes (used by the Front End)."));
     args.addOption(config);
     args.addOption(arm);
     args.addOption(port);
+    args.addOption(stdinStop);
     args.process(app);
 
+#ifdef Q_OS_UNIX
+    quitOnSignals(app);
+#endif
+#ifdef Q_OS_WIN
+    SetConsoleCtrlHandler(onConsoleControl, TRUE);
+    if (args.isSet(stdinStop)) quitWhenStdinCloses();
+#endif
     if (!args.isSet(config)) {
         qCritical("--config is required");
         return 2;
@@ -53,5 +127,7 @@ int main(int argc, char **argv) {
     rack.start();
     qInfo("Recordings go to %s%s", qPrintable(rack.recordingsRoot()),
           rack.armed() ? " (Armed)" : "");
-    return app.exec();
+    const int code = app.exec();
+    qInfo("Engine stopped");
+    return code;
 }

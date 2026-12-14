@@ -1,0 +1,117 @@
+# Builds and tests Nice Rack (engine and window) for 64-bit Windows with MSYS2's UCRT64 MinGW and Qt,
+# gathers it into one folder, checks that folder runs on its own (demo Kiwis, the real window, a
+# screenshot), and makes a zip and an installer.
+name: Windows
+
+on:
+  push:
+    branches: ['claude/**', 'main']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git zip
+          pacboy: >-
+            toolchain:p cmake:p ninja:p pkgconf:p fftw:p
+            qt6-base:p qt6-declarative:p qt6-quick3d:p qt6-websockets:p qt6-multimedia:p
+            qt6-shadertools:p qt6-tools:p
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          echo "VERSION=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+      - name: Test
+        # A failure is run again verbosely to show what it said; the step still fails.
+        run: |
+          export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
+          ctest --test-dir build --output-on-failure || { ctest --test-dir build --rerun-failed -V; exit 1; }
+      - name: Render the six faces
+        continue-on-error: true
+        run: |
+          mkdir -p faces
+          for s in blackTouch ts990 panel7851 panel9000d walnut5000 compactBlue; do
+            ./build/bin/nicerack-snapshot "$s" "faces/$s.png"
+          done
+      - name: Gather the program and what it needs
+        run: packaging/windows/bundle.sh build dist/NiceRack
+      - name: Run the gathered folder on its own
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $d = Resolve-Path dist\NiceRack
+          # Only Windows itself on the path, so a missing DLL shows up here and not on Brent's PC.
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          $demo = Start-Process "$d\kiwi-rack-demo-radios.exe" -ArgumentList "$PWD\smoke\rack.json" -PassThru `
+                    -RedirectStandardOutput smoke\demo.out -RedirectStandardError smoke\demo.err
+          Start-Sleep 4
+          $engine = Start-Process "$d\kiwi-rack-engine.exe" -ArgumentList '--config', "$PWD\smoke\rack.json" -PassThru `
+                    -RedirectStandardOutput smoke\engine.out -RedirectStandardError smoke\engine.err
+          Start-Sleep 5
+          $env:QT_FORCE_STDERR_LOGGING = '1'
+          $env:NICERACK_NO_VSYNC = '1'
+          $env:QT_MESSAGE_PATTERN = '%{time process} %{category}: %{message}'
+          $env:QSG_INFO = '1'
+          $env:QSG_RENDER_TIMING = '1'
+          $env:NICERACK_SCREENSHOT = "$PWD\smoke\nice-rack-windows.png:15"
+          $w = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\window.err
+          Write-Host "window exit code $($w.ExitCode)"
+          Get-Content smoke\window.err | Select-Object -First 30
+          Get-Content smoke\window.err | Select-Object -Last 30
+          Remove-Item Env:QSG_INFO, Env:QSG_RENDER_TIMING
+          Stop-Process -Id $engine.Id -ErrorAction SilentlyContinue
+          Get-Content smoke\engine.err | Select-Object -Last 20
+          if (-not (Test-Path smoke\nice-rack-windows.png)) { throw 'the window did not save its screenshot' }
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Image]::FromFile("$PWD\smoke\nice-rack-windows.png")
+          $small = New-Object System.Drawing.Bitmap $img, 800, ([int](800 * $img.Height / $img.Width))
+          $small.Save("$PWD\smoke\small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $img.Dispose(); $small.Dispose()
+          Write-Host "SCREENSHOT-BASE64 $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\smoke\small.jpg")))"
+
+          # With no engine running, the window starts its own and must stop it when it closes.
+          Wait-Process -Id $engine.Id -Timeout 10 -ErrorAction SilentlyContinue
+          Get-Process kiwi-rack-* -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime
+          # The runner draws in software and slowly, so give the window time to see the refusal.
+          $env:NICERACK_SCREENSHOT = "$PWD\smoke\own-engine.png:60"
+          $w2 = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\own-engine-window.err
+          Write-Host "second window exit code $($w2.ExitCode)"
+          Get-Content smoke\own-engine-window.err | Select-Object -Last 40
+          Start-Sleep 1
+          Stop-Process -Id $demo.Id -ErrorAction SilentlyContinue
+          $log = "$env:LOCALAPPDATA\nice-rack\engine.log"
+          if (Test-Path $log) { Copy-Item $log smoke\own-engine.log; Get-Content $log | Select-Object -Last 20 }
+          if (Get-Process kiwi-rack-engine -ErrorAction SilentlyContinue) { throw 'the engine the window started is still running' }
+          if (-not (Test-Path $log)) { throw "the window did not start an engine ($log is missing)" }
+          if (-not (Select-String -Quiet -Path $log -Pattern 'Engine stopped')) { throw 'the engine did not stop cleanly' }
+      - name: Make the zip
+        run: |
+          cd dist
+          zip -qr "NiceRack-$VERSION-windows-x64.zip" NiceRack
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q "/DAppVersion=$env:VERSION" "/DSource=$PWD\dist\NiceRack" packaging\windows\NiceRack.iss
+          if ($LASTEXITCODE) { throw "ISCC failed ($LASTEXITCODE)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nice-rack-windows
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
+            faces/*.png
+            smoke/*

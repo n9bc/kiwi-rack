@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+// One Kiwi as its radio face sees it: the snapshot its screens draw, built from the engine's state
+// for that Front End, and what its face's controls do. Frequency, mode and filter follow the radio
+// program and cannot be changed here; a control either works this Kiwi (power, RF gain, local
+// volume and mute, record, the screens' layout) or is only a place to click the radio. Ported from
+// KiwiRadioBackend.swift and the parts of FrontPanelModel.swift that Nice Rack uses.
+
+#include "EngineLink.h"
+#include "RadioFace.h"
+#include "screens/ScreenPainter.h"
+
+#include <QElapsedTimer>
+#include <QObject>
+#include <QSettings>
+#include <QTimer>
+#include <memory>
+
+namespace rack {
+
+class SoloAudio;
+
+class KiwiRadio : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QObject *face READ faceObject CONSTANT)
+
+public:
+    KiwiRadio(int index, const QString &styleId, EngineLink *engine, SoloAudio *audio, QObject *parent = nullptr);
+
+    int index() const { return m_index; }
+    RadioFace *face() const { return m_face; }
+    QObject *faceObject() const { return m_face; }
+    const screens::Snapshot &snapshot() const { return m_snap; }
+    double volume() const { return m_snap.audio.volume; }
+    bool muted() const { return m_snap.audio.muted; }
+
+    /// The engine's state for this radio (none: the engine is away).
+    void update(const RackState *state);
+    /// Takes a new spectrum, repaints the screens and brings lamps and knobs up to date.
+    void tick();
+
+    /// Whether a control does anything on a Kiwi (otherwise a click on it solos the radio).
+    bool works(const QString &controlId) const;
+    bool isKnob(const QString &controlId) const;
+
+    // A press on a control that works: it moves (turns a knob), is held (a key's hold), or is a click.
+    void pointerDown(const QString &controlId);
+    void pointerMoved(double dx, double dy);
+    void pointerEnded();
+    void pointerCancelled();
+    /// Scroll-wheel detents on a knob.
+    void turn(const QString &controlId, int detents);
+
+private:
+    static bool worksAction(const panel::Action &a);
+    void press(const panel::Action &a);
+    void tap();
+    void hold();
+    void turnControl(const panel::Control &c, int detents);
+    panel::Action encoderAction(const panel::Action &a) const;
+    void tellVolume();
+    void refreshFace();
+    void paintScreens();
+    screens::ScreenInput screenInput() const;
+    bool lit(const panel::Action &a) const;
+    std::optional<QString> setting(const panel::Action &a) const;
+    std::optional<QString> tabValue(const panel::Action &a) const;
+    panel::ScreenView view(panel::ScreenID screen) const;
+    void nextView(panel::ScreenID screen);
+    int encoderJob(int e) const;
+
+    int m_index;
+    EngineLink *m_engine;
+    SoloAudio *m_audio;
+    RadioFace *m_face;
+    screens::Snapshot m_snap;
+    screens::SpectrumFeed m_feed;
+    std::unique_ptr<screens::ScreenPainter> m_painter;
+    QSettings m_prefs;
+    bool m_armed = false;
+    bool m_poweredOn = false;
+    /// The RF gain just asked for, held until the engine has had time to confirm it.
+    std::optional<std::pair<int, qint64>> m_asked;
+    quint64 m_spectrumSerial = 0;
+    int m_frame = 0;
+    QElapsedTimer m_clock;
+
+    // The press in progress.
+    QString m_pressId;
+    bool m_pressMoved = false, m_holdFired = false;
+    int m_dragSent = 0;
+    QTimer m_holdTimer;
+    /// The control worked last, the action it ran and when; its setting shows on a screen.
+    struct Worked {
+        const panel::Control *control;
+        panel::Action action;
+        qint64 at;
+    };
+    std::optional<Worked> m_worked;
+    QHash<QString, double> m_spins;
+};
+
+} // namespace rack

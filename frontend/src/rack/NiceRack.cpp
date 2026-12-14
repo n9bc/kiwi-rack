@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "NiceRack.h"
+
+#include <QDesktopServices>
+#include <QDir>
+#include <QJsonObject>
+#include <QUrl>
+#include <cmath>
+
+namespace rack {
+
+/// Which face each Front End wears, in the engine's order.
+const QStringList NiceRack::faces = {"blackTouch", "ts990", "panel7851", "panel9000d", "walnut5000", "compactBlue"};
+
+NiceRack::NiceRack(const QUrl &engine, QObject *parent)
+    : QObject(parent), m_engine(engine), m_frame(new RackFrame(this))
+{
+    for (int i = 0; i < faces.size(); ++i) m_radios.push_back(new KiwiRadio(i, faces[i], &m_engine, &m_audio, this));
+    connect(&m_engine, &EngineLink::stateChanged, this, &NiceRack::takeState);
+    connect(&m_engine, &EngineLink::refused, this, &NiceRack::refuse);
+    connect(&m_engine, &EngineLink::unreachable, this, &NiceRack::engineUnreachable);
+    connect(&m_engine, &EngineLink::audio, this,
+            [this](int index, int rate, const QVector<float> &samples) { m_audio.add(index, rate, samples); });
+    connect(&m_engine, &EngineLink::stationsArrived, this, [this](int index, const QJsonArray &list) {
+        if (index != m_picking) return;
+        m_stations = list.toVariantList();
+        m_stationsLoaded = true;
+        emit stationsChanged();
+    });
+    m_refusalTimer.setSingleShot(true);
+    m_refusalTimer.setInterval(6000);
+    connect(&m_refusalTimer, &QTimer::timeout, this, [this] {
+        m_refusal.clear();
+        emit refusalChanged();
+    });
+    // One radio's screens (three of them a turn) redraw each 50 ms, not the whole rack.
+    m_timer.setInterval(50);
+    connect(&m_timer, &QTimer::timeout, this, &NiceRack::tick);
+    fit(1600, 900);
+}
+
+void NiceRack::start()
+{
+    m_audio.start();
+    m_engine.start();
+    m_timer.start();
+}
+
+QList<QObject *> NiceRack::radios() const
+{
+    QList<QObject *> out;
+    for (auto *r : m_radios) out << r;
+    return out;
+}
+
+void NiceRack::tick()
+{
+    const int n = int(m_radios.size());
+    for (int k = 0; k < std::min(3, n); ++k) {
+        m_turn = (m_turn + 1) % n;
+        m_radios[m_turn]->tick();
+    }
+}
+
+// MARK: Layout
+
+void NiceRack::fit(double width, double height)
+{
+    if (width < 10 || height < 10) return;
+    m_view = QSizeF(width, height);
+    std::vector<RackUnit> units;
+    for (auto *r : m_radios) {
+        const QSizeF fit = r->face()->fitSizeMm(), head = r->face()->headSizeMm();
+        units.push_back({r->face()->styleId(), float(fit.width() / 1000), float(std::max(fit.height(), head.height()) / 1000)});
+    }
+    const Arrangement next = Arrangement::best(units, width / height, m_gap);
+    if (!(next == m_arr) || !m_frame->parts()) {
+        m_arr = next;
+        m_frame->build(m_arr);
+    }
+    emit layoutChanged();
+}
+
+QVariantList NiceRack::placements() const
+{
+    QVariantList out;
+    for (int i = 0; i < int(m_radios.size()); ++i) {
+        const auto it = std::find_if(m_arr.placed.begin(), m_arr.placed.end(), [&](const auto &s) { return s.id == faces[i]; });
+        if (it == m_arr.placed.end()) {
+            out << QVariantMap{{"x", 0}, {"y", 0}, {"scale", 0}};
+            continue;
+        }
+        out << QVariantMap{{"x", it->x * 1000}, {"y", it->y * 1000}, {"scale", it->scale}};
+    }
+    return out;
+}
+
+QRectF NiceRack::radioRect(int i) const
+{
+    if (i < 0 || i >= faces.size()) return {};
+    for (const auto &s : m_arr.placed)
+        if (s.id == faces[i]) return m_arr.rect(s, m_view);
+    return {};
+}
+
+QPointF NiceRack::controlPoint(int i, const QString &controlId) const
+{
+    const panel::Control *c = m_radios[i]->face()->layout().control(controlId);
+    if (!c) return {};
+    const double k = m_arr.pointsPerMetre(m_view);
+    for (const auto &s : m_arr.placed) {
+        if (s.id != faces[i]) continue;
+        const double x = (s.x + c->x / 1000 * s.scale) * k + m_view.width() / 2;
+        const double y = m_view.height() / 2 - (s.y + c->y / 1000 * s.scale) * k;
+        return {x, y};
+    }
+    return {};
+}
+
+QString NiceRack::hitAtView(QPointF p) const
+{
+    const auto at = faceAt(p);
+    return at ? QString("%1:%2").arg(at->first).arg(m_radios[at->first]->face()->hitAt(at->second.x(), at->second.y())) : QString();
+}
+
+double NiceRack::cameraDistance() const
+{
+    // Square to the rack, so a radio's place on screen is exactly its rectangle.
+    const double t = std::tan(fov() / 2 * M_PI / 180);
+    return m_view.height() / m_arr.pointsPerMetre(m_view) / 2 / t * 1000;
+}
+
+// MARK: Engine state
+
+void NiceRack::takeState()
+{
+    const RackState *s = state();
+    // Who holds what, and the measured signals, may have changed.
+    QStringList names;
+    if (s)
+        for (const auto &fe : s->frontEnds) names << fe.name;
+    std::optional<RackState::Audition> a = s ? s->audition : std::nullopt;
+    auto same = [](const std::optional<RackState::Audition> &x, const std::optional<RackState::Audition> &y) {
+        if (x.has_value() != y.has_value()) return false;
+        return !x || (x->running == y->running && x->done == y->done && x->total == y->total && x->results == y->results);
+    };
+    const bool stale = (!same(a, m_lastAudition) && !(a && a->running)) || names != m_lastNames;
+    m_lastAudition = a;
+    m_lastNames = names;
+    if (stale) askStations();
+    for (auto *r : m_radios) r->update(s);
+    emit stateChanged();
+    emit radioInfoChanged();
+}
+
+void NiceRack::refuse(const QString &why)
+{
+    m_refusal = why.isEmpty() ? why : why.left(1).toUpper() + why.mid(1);
+    emit refusalChanged();
+    m_refusalTimer.start();
+}
+
+void NiceRack::setPicking(int i)
+{
+    if (i == m_picking) return;
+    m_picking = i;
+    m_stations.clear();
+    m_stationsLoaded = false;
+    emit pickingChanged();
+    emit stationsChanged();
+    askStations();
+}
+
+void NiceRack::askStations()
+{
+    if (m_picking >= 0) m_engine.stations(m_picking);
+}
+
+bool NiceRack::recording() const
+{
+    if (!state()) return false;
+    for (const auto &fe : state()->frontEnds)
+        if (fe.recording) return true;
+    return false;
+}
+
+QString NiceRack::vfoText() const
+{
+    if (!state() || !state()->vfo || state()->vfo->displayHz <= 0) return {};
+    const qint64 n = std::llround(state()->vfo->displayHz);
+    return QString::asprintf("%lld.%03lld.%03lld", n / 1000000, n / 1000 % 1000, n % 1000);
+}
+
+QString NiceRack::modeText() const
+{
+    if (!state() || !state()->vfo) return {};
+    const auto &v = *state()->vfo;
+    return v.supported ? v.mode : v.mode + ": not supported, holding the last setting";
+}
+
+bool NiceRack::modeSupported() const { return !state() || !state()->vfo || state()->vfo->supported; }
+
+int NiceRack::lastOverHeard() const
+{
+    return state() && state()->lastOver ? int(state()->lastOver->heard.size()) : -1;
+}
+
+QVariantList NiceRack::radioInfo() const
+{
+    QVariantList out;
+    const RackState *s = state();
+    for (int i = 0; i < int(m_radios.size()); ++i) {
+        const FrontEndState *fe = s ? s->frontEnd(i) : nullptr;
+        const bool receiving = fe && fe->status == "receiving";
+        QString note;
+        if (receiving) {
+            // The Kiwis hold their last frequency in a mode they can't follow, so the dial alone would mislead.
+            if (s->vfo && !s->vfo->supported) note = "Not following: Kiwis can't do " + s->vfo->mode;
+        } else if (!fe) {
+            note = "Waiting for the engine";
+        } else {
+            const QString &st = fe->status;
+            const QString what = st == "off" ? "Off" : st == "connecting" ? "Connecting" : st == "outOfCoverage" ? "Out of coverage"
+                               : st == "unavailable"                   ? "Unavailable"
+                                                                       : st;
+            note = fe->detail.isEmpty() ? what : what + ": " + fe->detail;
+        }
+        out << QVariantMap{{"present", fe != nullptr},
+                           {"name", fe ? fe->name : QString("Kiwi %1").arg(i + 1)},
+                           {"auto", fe && fe->autoPick},
+                           {"solo", s && s->solo == i},
+                           {"muted", m_radios[i]->muted()},
+                           {"recording", fe && fe->recording},
+                           {"dbm", receiving && fe->sMeterDbm ? QString::asprintf("%.0f dBm", *fe->sMeterDbm) : QString()},
+                           {"volume", QString::asprintf("Vol %.0f", m_radios[i]->volume() * 100)},
+                           {"note", note}};
+    }
+    return out;
+}
+
+void NiceRack::toggleArm() { m_engine.arm(!armed()); }
+
+void NiceRack::openLastOver()
+{
+    if (!state() || !state()->lastOver) return;
+    // The folder only: the path comes from the engine's connection, and nothing in it is run.
+    const QString folder = state()->lastOver->folder;
+    if (QDir(folder).exists()) QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+}
+
+void NiceRack::solo(int i)
+{
+    const int now = state() ? state()->solo : -1;
+    m_engine.solo(now == i ? -1 : i);
+}
+
+// MARK: Pointer
+
+std::optional<std::pair<int, QPointF>> NiceRack::faceAt(QPointF p) const
+{
+    const double k = m_arr.pointsPerMetre(m_view);
+    for (const auto &s : m_arr.placed) {
+        if (!m_arr.rect(s, m_view).contains(p)) continue;
+        const int i = int(faces.indexOf(s.id));
+        if (i < 0) return std::nullopt;
+        const double x = ((p.x() - m_view.width() / 2) / k - s.x) / s.scale, y = ((m_view.height() / 2 - p.y()) / k - s.y) / s.scale;
+        return std::pair{i, QPointF(x * 1000, y * 1000)};
+    }
+    return std::nullopt;
+}
+
+QString NiceRack::workingControl(int radio, QPointF mm) const
+{
+    const QString id = m_radios[radio]->face()->hitAt(mm.x(), mm.y());
+    return m_radios[radio]->works(id) ? id : QString();
+}
+
+void NiceRack::pointerPressed(double x, double y)
+{
+    m_press.reset();
+    const auto at = faceAt({x, y});
+    if (!at) return;
+    const QString id = workingControl(at->first, at->second);
+    m_press = Press{at->first, id, !id.isEmpty(), {x, y}};
+    if (m_press->works) m_radios[at->first]->pointerDown(id);
+}
+
+void NiceRack::pointerMoved(double x, double y)
+{
+    if (!m_press || !m_press->works) return;
+    m_radios[m_press->radio]->pointerMoved(x - m_press->start.x(), y - m_press->start.y());
+    emit radioInfoChanged();
+}
+
+void NiceRack::pointerReleased(double x, double y)
+{
+    if (!m_press) return;
+    const Press p = *m_press;
+    m_press.reset();
+    if (p.works) {
+        m_radios[p.radio]->pointerEnded();
+        emit radioInfoChanged();
+        return;
+    }
+    // A click anywhere else on a radio makes it the Solo radio (or none, if it was).
+    if (std::hypot(x - p.start.x(), y - p.start.y()) < 14) solo(p.radio);
+}
+
+void NiceRack::pointerCancelled()
+{
+    if (m_press && m_press->works) m_radios[m_press->radio]->pointerCancelled();
+    m_press.reset();
+}
+
+void NiceRack::wheel(double x, double y, int angle)
+{
+    // A notch is 120 (15 degrees); finer wheels and touchpads send less, a detent when it adds up.
+    m_wheelAccum += angle;
+    const int ticks = m_wheelAccum / 120;
+    if (ticks == 0) return;
+    m_wheelAccum -= ticks * 120;
+    const auto at = faceAt({x, y});
+    if (!at) return;
+    const QString id = workingControl(at->first, at->second);
+    if (id.isEmpty() || !m_radios[at->first]->isKnob(id)) return;
+    m_radios[at->first]->turn(id, ticks);
+    emit radioInfoChanged();
+}
+
+} // namespace rack

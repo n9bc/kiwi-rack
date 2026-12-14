@@ -1,0 +1,359 @@
+// Nice Rack's window: rack-wide controls over six radios, each live on its own Kiwi.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick3D
+
+ApplicationWindow {
+    id: win
+    width: 1600
+    height: 1000
+    minimumWidth: 900
+    minimumHeight: 560
+    visible: true
+    title: "Nice Rack"
+    color: "black"
+    palette.window: "#171717"
+    palette.windowText: "white"
+    palette.base: "#101010"
+    palette.text: "white"
+    palette.button: "#2a2a2a"
+    palette.buttonText: "white"
+    palette.highlight: "#00aac8"
+    palette.placeholderText: "#8c8c8c"
+
+    header: Rectangle {
+        height: 64
+        color: "#171717"
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 18
+            anchors.rightMargin: 18
+            spacing: 22
+
+            RecordButton {
+                armed: nicerack.armed
+                recording: nicerack.recording
+                enabled: nicerack.engineRunning
+                onClicked: nicerack.toggleArm()
+            }
+            AbstractButton {
+                id: audition
+                enabled: nicerack.engineRunning && !nicerack.auditionRunning
+                hoverEnabled: true
+                ToolTip.visible: hovered
+                ToolTip.text: "Listen to up to 50 Kiwis on your frequency and rank them by signal. Radios set to Auto get the best ones; pinned radios stay as they are."
+                implicitHeight: 38
+                implicitWidth: auditionRow.implicitWidth + 28
+                background: Rectangle {
+                    radius: 8
+                    color: Qt.rgba(0.2, 0.78, 0.9, nicerack.auditionRunning ? 0.15 : 0.25)
+                    border.color: "#32c8e6"
+                    border.width: 1.5
+                    opacity: nicerack.engineRunning ? 1 : 0.5
+                }
+                contentItem: Row {
+                    id: auditionRow
+                    spacing: 8
+                    leftPadding: 14
+                    ProgressBar {
+                        visible: nicerack.auditionRunning
+                        width: 60
+                        anchors.verticalCenter: parent.verticalCenter
+                        from: 0
+                        to: Math.max(nicerack.auditionTotal, 1)
+                        value: nicerack.auditionDone
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: nicerack.auditionRunning ? "Audition " + nicerack.auditionDone + "/" + nicerack.auditionTotal : "AUDITION"
+                        color: "white"
+                        font.pixelSize: 15
+                        font.bold: true
+                    }
+                }
+                onClicked: nicerack.audition()
+            }
+            Switch {
+                text: "Mute on TX"
+                enabled: nicerack.engineRunning
+                checked: nicerack.muteOnTx
+                onToggled: {
+                    nicerack.setMuteOnTx(checked)
+                    checked = Qt.binding(() => nicerack.muteOnTx)
+                }
+                hoverEnabled: true
+                ToolTip.visible: hovered
+                ToolTip.text: "Silence the rack while you transmit"
+            }
+            Item { Layout.fillWidth: true }
+            Column {
+                visible: nicerack.vfoText.length > 0
+                spacing: 1
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: nicerack.vfoText
+                    color: "white"
+                    font.pixelSize: 26
+                    font.weight: Font.DemiBold
+                    font.family: "monospace"
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: nicerack.modeText
+                    color: nicerack.modeSupported ? "#9a9a9a" : "#ff9f0a"
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                visible: nicerack.lastOverHeard >= 0
+                text: "Last Over: " + nicerack.lastOverHeard + " heard"
+                onClicked: nicerack.openLastOver()
+                hoverEnabled: true
+                ToolTip.visible: hovered
+                ToolTip.text: "Open this Over's recordings"
+            }
+            Column {
+                spacing: 4
+                Lamp { on: nicerack.radioConnected; text: on ? "Radio connected" : "Radio disconnected" }
+                Lamp { on: nicerack.engineRunning; text: on ? "Engine running" : "Engine not running" }
+            }
+        }
+    }
+
+    Item {
+        id: rackArea
+        anchors.fill: parent
+        onWidthChanged: nicerack.fit(width, height)
+        onHeightChanged: nicerack.fit(width, height)
+        Component.onCompleted: nicerack.fit(width, height)
+
+        View3D {
+            id: view
+            anchors.fill: parent
+            environment: SceneEnvironment {
+                backgroundMode: SceneEnvironment.Color
+                clearColor: "black"
+                antialiasingMode: SceneEnvironment.MSAA
+                antialiasingQuality: SceneEnvironment.High
+                lightProbe: Texture { textureData: studio }
+                probeExposure: 0.8
+            }
+
+            PerspectiveCamera {
+                fieldOfView: nicerack.fov
+                clipNear: 10
+                clipFar: nicerack.cameraDistance * 2 + 1000
+                position: Qt.vector3d(0, 0, nicerack.cameraDistance)
+            }
+
+            // Key light high and left, rim light behind, fill from the right: the Mac's rig.
+            DirectionalLight {
+                brightness: 1.4
+                eulerRotation: Qt.vector3d(-53, -22, 0)
+                castsShadow: true
+                shadowMapQuality: Light.ShadowMapQualityHigh
+                shadowMapFar: nicerack.cameraDistance * 2 + 1000
+                shadowFactor: 35
+            }
+            DirectionalLight {
+                brightness: 0.6
+                eulerRotation: Qt.vector3d(-45, 172, 0)
+            }
+            PointLight {
+                position: Qt.vector3d(450, 350, nicerack.cameraDistance * 0.4)
+                brightness: 0.9
+                quadraticFade: 0
+                linearFade: 0
+            }
+
+            FaceNode { face: nicerack.frame }
+
+            Repeater3D {
+                model: nicerack.radios
+                delegate: Node {
+                    required property QtObject modelData
+                    required property int index
+                    readonly property var place: nicerack.placements[index]
+                    position: Qt.vector3d(place.x, place.y, 0)
+                    scale: Qt.vector3d(place.scale, place.scale, place.scale)
+                    FaceNode { face: modelData.face }
+                }
+            }
+        }
+
+        // The Solo radio's bright edge, and the state of any that isn't receiving.
+        Repeater {
+            model: nicerack.radios.length
+            delegate: Item {
+                required property int index
+                readonly property rect r: { nicerack.placements; return nicerack.radioRect(index) }
+                readonly property var info: nicerack.radioInfo[index]
+                x: r.x
+                y: r.y
+                width: r.width
+                height: r.height
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 6
+                    color: "transparent"
+                    border.width: 3
+                    border.color: "#32d2ff"
+                    visible: info && info.solo
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: info && info.note.length > 0
+                    width: noteText.implicitWidth + 28
+                    height: noteText.implicitHeight + 16
+                    radius: height / 2
+                    color: Qt.rgba(0, 0, 0, 0.85)
+                    border.color: Qt.rgba(1, 0.62, 0.04, 0.8)
+                    Text {
+                        id: noteText
+                        anchors.centerIn: parent
+                        text: info ? info.note : ""
+                        color: "white"
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+            }
+        }
+
+        // One gesture for every press: the rack finds the radio and the control under it.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            preventStealing: true
+            onPressed: mouse => nicerack.pointerPressed(mouse.x, mouse.y)
+            onPositionChanged: mouse => nicerack.pointerMoved(mouse.x, mouse.y)
+            onReleased: mouse => nicerack.pointerReleased(mouse.x, mouse.y)
+            onCanceled: nicerack.pointerCancelled()
+            onWheel: wheel => nicerack.wheel(wheel.x, wheel.y, wheel.angleDelta.y)
+        }
+
+        // The strip over each radio: its station (a click picks another), signal and volume.
+        Repeater {
+            model: nicerack.radios.length
+            delegate: Item {
+                id: strip
+                required property int index
+                readonly property rect r: { nicerack.placements; return nicerack.radioRect(index) }
+                readonly property var info: nicerack.radioInfo[index]
+                readonly property real h: nicerack.stripHeight
+                readonly property real fontPx: Math.min(Math.max(h * 0.6, 9), 16)
+                x: r.x
+                y: r.y - h
+                width: r.width
+                height: h
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    spacing: 8
+                    AbstractButton {
+                        enabled: strip.info && strip.info.present
+                        Layout.fillHeight: true
+                        implicitWidth: stationRow.implicitWidth
+                        hoverEnabled: true
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Choose the station for this radio"
+                        onClicked: nicerack.picking = strip.index
+                        contentItem: Row {
+                            id: stationRow
+                            spacing: 6
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: strip.info ? strip.info.name : ""
+                                color: strip.info && strip.info.solo ? "#32d2ff" : "white"
+                                font.pixelSize: strip.fontPx
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: pill.implicitWidth + 10
+                                height: pill.implicitHeight + 2
+                                radius: height / 2
+                                color: strip.info && strip.info.auto ? Qt.rgba(0.2, 0.82, 1, 0.35) : Qt.rgba(0.6, 0.6, 0.6, 0.35)
+                                Text {
+                                    id: pill
+                                    anchors.centerIn: parent
+                                    text: strip.info && strip.info.auto ? "AUTO" : "PINNED"
+                                    color: "white"
+                                    font.pixelSize: Math.min(Math.max(strip.h * 0.42, 8), 11)
+                                    font.bold: true
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "▾"
+                                color: "#9a9a9a"
+                                font.pixelSize: Math.min(Math.max(strip.h * 0.55, 8), 13)
+                            }
+                        }
+                    }
+                    Text {
+                        visible: strip.info && strip.info.solo
+                        text: strip.info && strip.info.muted ? "SOLO, MUTED" : "SOLO"
+                        color: strip.info && strip.info.muted ? "#ff9f0a" : "#32d2ff"
+                        font.pixelSize: strip.fontPx
+                        font.bold: true
+                    }
+                    Text {
+                        visible: strip.info && strip.info.recording
+                        text: "REC"
+                        color: "#ff3b30"
+                        font.pixelSize: strip.fontPx
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        visible: text.length > 0
+                        text: strip.info ? strip.info.dbm : ""
+                        color: "white"
+                        font.pixelSize: strip.fontPx
+                    }
+                    Text {
+                        text: strip.info ? strip.info.volume : ""
+                        color: "#9a9a9a"
+                        font.pixelSize: strip.fontPx
+                    }
+                }
+            }
+        }
+
+        // Why the engine refused the last command, for a few seconds.
+        Rectangle {
+            visible: nicerack.refusal.length > 0 && nicerack.picking < 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            width: refusalText.implicitWidth + 32
+            height: refusalText.implicitHeight + 18
+            radius: height / 2
+            color: "#ff9f0a"
+            Text {
+                id: refusalText
+                anchors.centerIn: parent
+                text: nicerack.refusal
+                color: "black"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    Loader {
+        active: nicerack.picking >= 0
+        sourceComponent: StationPicker {
+            index: nicerack.picking
+            visible: true
+            onClosed: nicerack.picking = -1
+        }
+    }
+}

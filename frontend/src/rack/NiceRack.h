@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+// The six Kiwis, their faces, the rack they hang in and the engine connection: everything the Nice
+// Rack window shows and every press it takes. Ported from NiceRackModel.swift and RackModel.swift.
+
+#include "Arrangement.h"
+#include "EngineLink.h"
+#include "KiwiRadio.h"
+#include "RackFrame.h"
+#include "SoloAudio.h"
+
+#include <QJsonArray>
+#include <QObject>
+#include <QPointF>
+#include <QTimer>
+#include <QVariantList>
+
+namespace rack {
+
+class NiceRack : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QList<QObject *> radios READ radios CONSTANT)
+    Q_PROPERTY(QObject *frame READ frame CONSTANT)
+    Q_PROPERTY(QVariantList placements READ placements NOTIFY layoutChanged)
+    Q_PROPERTY(double cameraDistance READ cameraDistance NOTIFY layoutChanged)
+    Q_PROPERTY(double stripHeight READ stripHeight NOTIFY layoutChanged)
+    Q_PROPERTY(double fov READ fov CONSTANT)
+
+    Q_PROPERTY(bool engineRunning READ engineRunning NOTIFY stateChanged)
+    Q_PROPERTY(bool radioConnected READ radioConnected NOTIFY stateChanged)
+    Q_PROPERTY(bool armed READ armed NOTIFY stateChanged)
+    Q_PROPERTY(bool recording READ recording NOTIFY stateChanged)
+    Q_PROPERTY(bool muteOnTx READ muteOnTx NOTIFY stateChanged)
+    Q_PROPERTY(QString vfoText READ vfoText NOTIFY stateChanged)
+    Q_PROPERTY(QString modeText READ modeText NOTIFY stateChanged)
+    Q_PROPERTY(bool modeSupported READ modeSupported NOTIFY stateChanged)
+    Q_PROPERTY(int lastOverHeard READ lastOverHeard NOTIFY stateChanged)
+    Q_PROPERTY(bool auditionRunning READ auditionRunning NOTIFY stateChanged)
+    Q_PROPERTY(int auditionDone READ auditionDone NOTIFY stateChanged)
+    Q_PROPERTY(int auditionTotal READ auditionTotal NOTIFY stateChanged)
+    Q_PROPERTY(int directoryStations READ directoryStations NOTIFY stateChanged)
+    Q_PROPERTY(QVariantList radioInfo READ radioInfo NOTIFY radioInfoChanged)
+
+    Q_PROPERTY(QString refusal READ refusal NOTIFY refusalChanged)
+    Q_PROPERTY(int picking READ picking WRITE setPicking NOTIFY pickingChanged)
+    Q_PROPERTY(QVariantList stations READ stations NOTIFY stationsChanged)
+    Q_PROPERTY(bool stationsLoaded READ stationsLoaded NOTIFY stationsChanged)
+
+public:
+    static const QStringList faces;
+
+    explicit NiceRack(const QUrl &engine, QObject *parent = nullptr);
+
+    void start();
+
+    QList<QObject *> radios() const;
+    QObject *frame() const { return m_frame; }
+    QVariantList placements() const;
+    double cameraDistance() const;
+    double stripHeight() const { return m_gap * m_arr.pointsPerMetre(m_view); }
+    double fov() const { return 22; }
+
+    bool engineRunning() const { return m_engine.state().has_value(); }
+    bool radioConnected() const { return state() && state()->radioConnected; }
+    bool armed() const { return state() && state()->armed; }
+    bool recording() const;
+    bool muteOnTx() const { return state() && state()->muteOnTx; }
+    QString vfoText() const;
+    QString modeText() const;
+    bool modeSupported() const;
+    int lastOverHeard() const;
+    bool auditionRunning() const { return state() && state()->audition && state()->audition->running; }
+    int auditionDone() const { return state() && state()->audition ? state()->audition->done : 0; }
+    int auditionTotal() const { return state() && state()->audition ? state()->audition->total : 0; }
+    int directoryStations() const { return state() ? state()->directoryStations : 0; }
+    QVariantList radioInfo() const;
+
+    QString refusal() const { return m_refusal; }
+    int picking() const { return m_picking; }
+    void setPicking(int i);
+    QVariantList stations() const { return m_stations; }
+    bool stationsLoaded() const { return m_stationsLoaded; }
+
+    /// The view the rack is drawn in, points.
+    Q_INVOKABLE void fit(double width, double height);
+    /// Where a control of radio i is in the view (for checks).
+    QPointF controlPoint(int i, const QString &controlId) const;
+    /// The control a click at a view point lands on, as "radio:control" (for checks).
+    QString hitAtView(QPointF p) const;
+    /// The rack's rectangle for radio i in the view.
+    Q_INVOKABLE QRectF radioRect(int i) const;
+
+    Q_INVOKABLE void toggleArm();
+    Q_INVOKABLE void audition() { m_engine.audition(); }
+    Q_INVOKABLE void setMuteOnTx(bool on) { m_engine.muteOnTx(on); }
+    Q_INVOKABLE void openLastOver();
+    Q_INVOKABLE void pin(int index, const QString &host, int port, const QString &name) { m_engine.pin(index, host, port, name); }
+    Q_INVOKABLE void autoPick(int index) { m_engine.autoPick(index); }
+
+    // Pointer, in view points from the top left.
+    Q_INVOKABLE void pointerPressed(double x, double y);
+    Q_INVOKABLE void pointerMoved(double x, double y);
+    Q_INVOKABLE void pointerReleased(double x, double y);
+    Q_INVOKABLE void pointerCancelled();
+    /// The wheel turns the knob under the pointer, when it is one that works. `angle`: eighths of a degree.
+    Q_INVOKABLE void wheel(double x, double y, int angle);
+
+signals:
+    void layoutChanged();
+    void stateChanged();
+    void radioInfoChanged();
+    void refusalChanged();
+    void pickingChanged();
+    void stationsChanged();
+    /// No engine answered (see EngineLink::unreachable).
+    void engineUnreachable(const QString &why);
+
+private:
+    const RackState *state() const { return m_engine.state() ? &*m_engine.state() : nullptr; }
+    void takeState();
+    void refuse(const QString &why);
+    void askStations();
+    void tick();
+    /// The radio under a view point, and where on its face, mm from its centre, y up.
+    std::optional<std::pair<int, QPointF>> faceAt(QPointF p) const;
+    QString workingControl(int radio, QPointF faceMm) const;
+    void solo(int i);
+
+    EngineLink m_engine;
+    SoloAudio m_audio;
+    std::vector<KiwiRadio *> m_radios;
+    RackFrame *m_frame;
+    Arrangement m_arr;
+    QSizeF m_view;
+    const float m_gap = 0.016f;
+    QTimer m_timer;
+    int m_turn = 0;
+
+    QString m_refusal;
+    QTimer m_refusalTimer;
+    int m_picking = -1;
+    QVariantList m_stations;
+    bool m_stationsLoaded = false;
+    std::optional<RackState::Audition> m_lastAudition;
+    QStringList m_lastNames;
+
+    struct Press {
+        int radio;
+        QString control;
+        bool works;
+        QPointF start;
+    };
+    std::optional<Press> m_press;
+    int m_wheelAccum = 0;
+};
+
+} // namespace rack

@@ -119,7 +119,9 @@ private slots:
         const QString cfgPath = tmp.filePath(QStringLiteral("rack.json"));
         Rack rack(c);
         rack.setConfigPath(cfgPath);
-        rack.audition().setTimes(300, 1500);
+        // The real listening time: 1.5 s was too short on a busy Windows CI machine, where the loud
+        // Kiwi's frames came late and the quiet one won.
+        rack.audition().setTimes(300, 3000);
         rack.directory().setStations({fakeStation(QStringLiteral("Pinned"), pinned.port(), QStringLiteral("localhost")),
                                       fakeStation(QStringLiteral("Quiet"), quiet.port()),
                                       fakeStation(QStringLiteral("Loud"), loud.port()),
@@ -137,8 +139,11 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!rack.audition().running(), 15000);
         const auto &res = rack.audition().results();
         QCOMPARE(res.size(), 3);
-        QCOMPARE(res[0].station.name, QStringLiteral("Loud"));
-        QVERIFY(res[0].scoreDb > res[1].scoreDb);
+        QString ranking;
+        for (const auto &r : res)
+            ranking += QStringLiteral("%1 %2 dB%3; ").arg(r.station.name).arg(r.scoreDb).arg(r.measured ? "" : " (not measured)");
+        QVERIFY2(res[0].station.name == QStringLiteral("Loud"), qPrintable(ranking));
+        QVERIFY2(res[0].scoreDb > res[1].scoreDb, qPrintable(ranking));
 
         // The Auto Front End took the loudest, and the choice was saved.
         QTRY_COMPARE_WITH_TIMEOUT(rack.frontEnds()[1]->favorite().name, QStringLiteral("Loud"), 2000);

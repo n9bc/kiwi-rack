@@ -1,0 +1,45 @@
+# Maintainer: Brent Crier (N9BC)
+# Builds Nice Rack (the engine and the window) from the checkout this file sits in:
+#   cd packaging/arch && makepkg -si
+pkgname=nice-rack
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Six KiwiSDR receivers that follow your radio over TCI and record how far stations heard you"
+arch=('x86_64')
+url="https://github.com/n9bc/kiwi-rack"
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-declarative' 'qt6-quick3d' 'qt6-websockets' 'qt6-multimedia'
+         'qt6-multimedia-ffmpeg' 'qt6-shadertools' 'fftw' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja')
+optdepends=('inter-font: the screens are drawn in Inter, as on the Mac'
+            'ttf-jetbrains-mono: the screens'"'"' monospaced readouts'
+            'pipewire-pulse: sound for the Solo radio')
+options=('!lto')
+
+_src="$startdir/../.."
+
+pkgver() {
+    cd "$_src"
+    local base
+    base=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+    if git rev-parse --git-dir >/dev/null 2>&1; then
+        printf '%s.r%s.%s' "$base" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    else
+        printf '%s' "$base"
+    fi
+}
+
+build() {
+    cmake -S "$_src" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build
+}
+
+check() {
+    ctest --test-dir build --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}

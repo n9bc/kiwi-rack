@@ -40,10 +40,17 @@ warren@wpratt.com
 #define LOGE(LOG_TAG, ...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #endif
 #else
-#include <Windows.h>
+#include <windows.h>
 #include <process.h>
 #include <intrin.h>
 #include <avrt.h>
+#ifndef _MSC_VER
+// MinGW: the MSVC spellings the Windows path uses.
+#define _int64 long long
+// MSVC emits mlog10 out of line too; GCC's __forceinline is gnu_inline and would not.
+#undef __forceinline
+#define __forceinline inline
+#endif
 #endif
 #include <math.h>
 #include <time.h>
