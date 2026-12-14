@@ -1,6 +1,6 @@
-# Lyra Remote Receivers
+# Kiwi-Rack
 
-Tune public KiwiSDR receivers from the user's own Front Ends, with the sound produced by Lyra's receive DSP (WDSP), not by the station.
+Tune public KiwiSDR receivers from the user's own Front Ends, following the Home Radio over TCI, with the sound produced by WDSP on the user's machine, not by the station.
 
 ## Language
 
@@ -11,16 +11,24 @@ A KiwiSDR on the internet that is tuned and listened to from a Front End. It can
 _Avoid_: Web SDR, WebSDR (PA3FWM's separate system, out of scope), OpenWebRX (out of scope), node, station server
 
 **Favorite**:
-A Remote Receiver the user has assigned by hand to a Front End.
+A Remote Receiver the user has assigned by hand to a Front End, optionally with a name of the user's choosing. No two Front Ends may share a Favorite.
 _Avoid_: Preset, bookmark, pinned station
 
 **Stand-in**:
-A Remote Receiver picked automatically from the public KiwiSDR directory to fill a Front End while its Favorite is full, offline or has timed the user out. It is the free receiver with the best signal within a set distance of the Favorite (300 miles by default; distances are always shown in miles). It stays in place while its signal is good, and the Front End returns to the Favorite only when the Stand-in's signal degrades and the Favorite is free.
+A Remote Receiver picked automatically from the public KiwiSDR directory to fill a Front End while its Favorite is full, offline or has timed the user out. It is the free receiver with the best signal within a set distance of the Favorite (300 miles by default; distances are always shown in miles). It is never a Remote Receiver another Front End holds, nor one that needs a password. It stays in place while its signal is good, and the Front End returns to the Favorite only when the Stand-in's signal degrades and the Favorite is free (thresholds in ADR 0009).
 _Avoid_: Backup, fallback, substitute
 
 **Station**:
 The person or site that runs a Remote Receiver and sets its access rules (time limits, channel limits).
 _Avoid_: Host, operator's server
+
+**Client name**:
+The name every connection shows to the Station: `N9BC`.
+_Avoid_: User name, login
+
+**Out of coverage**:
+A Front End whose Remote Receiver cannot receive the Master VFO's frequency. It sits idle, gets no Stand-in, and is left out of the Hearing test.
+_Avoid_: Offline, unavailable
 
 ### Streams
 
@@ -35,7 +43,7 @@ _Avoid_: Spectrum, FFT, panadapter feed
 ### Processing
 
 **Local DSP**:
-The receive-audio processing (demodulation, filters, AGC, noise reduction, notch) that runs on the listener's machine using WDSP.
+The receive-audio processing (demodulation, filters, AGC, noise reduction, notch) that runs on the listener's machine using WDSP. AGC is fixed at medium on every Front End.
 _Avoid_: Lyra audio, Lyra processing
 
 **Station-side Control**:
@@ -61,7 +69,7 @@ The six Front Ends shown together and running at the same time, each possibly on
 _Avoid_: Layout, dashboard
 
 **Master VFO**:
-The single frequency that every Front End in the Rack follows, so all six monitor the same signal on different Remote Receivers. It carries the Home Radio's frequency, mode and filter width. Noise reduction and notch are not part of it: each Front End sets those for itself. While Lyra is unavailable, the Rack keeps the last Master VFO and goes on receiving.
+The single frequency that every Front End in the Rack follows, so all six monitor the same signal on different Remote Receivers. It carries the Home Radio's frequency, mode (USB, LSB, CW or AM) and filter width. It does not change during an Over. Noise reduction and notch are not part of it: each Front End sets those for itself. While the SDR program is unavailable, the Rack keeps the last Master VFO and goes on receiving.
 _Avoid_: Main VFO, sync frequency, VFO A
 
 **Kiwi Channel**:
@@ -71,7 +79,7 @@ _Avoid_: Slot, user, connection
 ### Listening
 
 **Home Radio**:
-The user's own radio as run by Lyra. It sets the Master VFO and is also an audio source the user can listen to.
+The user's own radio as run by their SDR program (Lyra first; any program with a TCI server). It sets the Master VFO and is also an audio source the user can listen to.
 _Avoid_: Local radio, my rig, HL2
 
 **Solo**:
@@ -89,11 +97,11 @@ A saved audio file of what a Front End heard during an Over, kept so the user ca
 _Avoid_: Capture, clip, log
 
 **Armed**:
-The state in which the next over will be recorded. The user arms it with the record button on any Front End (arming from Lyra is a later addition); nothing is recorded until they key up. It stays Armed across Overs until the user presses the button again.
+The state in which the next Over will be recorded. The user arms it with the record button on any Front End (arming from Lyra is a later addition); nothing is recorded until they key up. It stays Armed across Overs until the user presses the button again.
 _Avoid_: Recording mode, standby
 
 **Over**:
-One transmission, from key-up to unkey. Each over that happens while Armed produces one set of Recordings in its own folder. There is no recording of the user's own transmit audio.
+One transmission, from key-up to unkey. A key-up caused by TUNE is not an Over. Each Over that happens while Armed produces one set of Recordings in its own folder. There is no recording of the user's own transmit audio.
 _Avoid_: Transmission, TX session, take
 
 **Playback**:
@@ -101,8 +109,12 @@ Choosing a saved Recording from a past Over and listening to it inside the Rack.
 _Avoid_: Replay, review
 
 **Hearing Receiver**:
-A Front End whose Remote Receiver picks up the user's transmitted signal at readable strength during an over (15 dB above its noise level just before key-up by default, adjustable). Only Hearing Receivers produce Recordings.
+A Front End whose Remote Receiver picks up the user's transmitted signal at readable strength during an Over (15 dB above its noise level just before key-up by default, adjustable; measured as in ADR 0005). Every Front End records; only Hearing Receivers' Recordings are kept.
 _Avoid_: Active receiver, good receiver
+
+**Not heard**:
+The subfolder of an Over's folder that holds the Recordings of Front Ends that were not Hearing Receivers. They are deleted after 24 hours.
+_Avoid_: Rejected, discarded
 
 **Audio Check**:
 The use where the user transmits from the Home Radio and listens to how the Remote Receivers hear it, in order to tune their transmit audio.
