@@ -64,11 +64,10 @@ public:
                     double thresholdDb) const {
         return evaluate(keyUpSeconds, keyDownSeconds, delaySeconds, delaySeconds, thresholdDb);
     }
-    // For a Kiwi whose delay is not measured: only somewhere between minDelay
-    // and maxDelay. Each window is placed where it is right for any delay in
-    // that range: the noise ends before the earliest arrival, the Over starts
-    // after the latest arrival and ends at the earliest end, and the
-    // after-unkey check starts after the latest end.
+    // Note: with a measured delay the noise window ends at key-up + delay.
+    // For a Kiwi whose delay is not measured, only known to lie between
+    // minDelay and maxDelay: the noise window ends at the earliest possible
+    // arrival, and the Over is found by trying delays across the range.
     Result evaluate(double keyUpSeconds, double keyDownSeconds, double minDelaySeconds,
                     double maxDelaySeconds, double thresholdDb) const;
     // The delay range assumed for a Kiwi without GPS timestamps.

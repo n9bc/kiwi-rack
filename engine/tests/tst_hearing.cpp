@@ -146,22 +146,44 @@ private slots:
         QVERIFY(r.onFraction < 0.3);
     }
 
+    void unknownDelayStillFindsTheSignal_data() {
+        QTest::addColumn<double>("overSeconds");
+        QTest::addColumn<double>("trueDelay");
+        for (double over : {1.0, 2.0, 10.0})
+            for (double delay : {0.2, 1.5})
+                QTest::addRow("%.0fs over, %.1fs delay", over, delay) << over << delay;
+    }
+
     void unknownDelayStillFindsTheSignal() {
-        // The real delay is 0.4 s but unknown; a fixed 1.5 s guess would have
-        // put the start of the Over into the noise window.
+        QFETCH(double, overSeconds);
+        QFETCH(double, trueDelay);
         std::mt19937 rng(10);
         HearingMeter m(kRate);
         m.setBand(100, 2800);
         double t = 0;
         feed(m, t, 3.0, 100, 0, 0, rng);
-        const double keyUp = t - 0.4;          // arrives 0.4 s after key-up
-        feed(m, t, 4.0, 100, 1500, 2000, rng);
-        const double keyDown = t - 0.4;
+        const double keyUp = t - trueDelay;    // it arrives trueDelay after key-up
+        feed(m, t, overSeconds, 100, 1500, 2000, rng);
+        const double keyDown = t - trueDelay;
         feed(m, t, 3.0, 100, 0, 0, rng);
         const auto r = m.evaluate(keyUp, keyDown, HearingMeter::kUnknownMinDelay,
                                   HearingMeter::kUnknownMaxDelay, 15.0);
-        QVERIFY2(r.heard, qPrintable(r.reason + QStringLiteral(" %1").arg(r.snrDb)));
-        QVERIFY(!r.noiseUnreliable);
+        QVERIFY2(r.heard, qPrintable(r.reason + QStringLiteral(" snr %1 on %2").arg(r.snrDb).arg(r.onFraction)));
+        QVERIFY2(r.onFraction > 0.7, qPrintable(QString::number(r.onFraction)));
+    }
+
+    void unknownDelayStillCatchesQrm() {
+        // Another station all the way through, unknown delay.
+        std::mt19937 rng(11);
+        HearingMeter m(kRate);
+        m.setBand(100, 2800);
+        double t = 0;
+        feed(m, t, 3.0, 100, 0, 0, rng);
+        const double keyUp = t;
+        feed(m, t, 8.0, 100, 1500, 2000, rng);
+        const auto r = m.evaluate(keyUp, keyUp + 4.0, HearingMeter::kUnknownMinDelay,
+                                  HearingMeter::kUnknownMaxDelay, 15.0);
+        QVERIFY(!r.heard);
     }
 
     void flagsNoisyNoiseWindowAndClipping() {

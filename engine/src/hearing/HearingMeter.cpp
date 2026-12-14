@@ -82,15 +82,47 @@ void HearingMeter::finishFrame(double arrivalSeconds) {
 
 Result HearingMeter::evaluate(double keyUp, double keyDown, double minDelay, double maxDelay,
                               double thresholdDb) const {
+    // The noise window ends before the earliest possible arrival. The Over
+    // is found by trying each delay in the range and taking the one whose
+    // Over-length window is loudest; the after-unkey check follows it.
+    double delay = minDelay;
+    if (maxDelay > minDelay) {
+        // The right delay puts the signal inside the window and quiet just
+        // before it starts and just after it ends; too short a delay leaves
+        // signal after the window, too long leaves it before.
+        double best = -1e300;
+        for (double d = minDelay; d <= maxDelay + 1e-9; d += 0.1) {
+            std::vector<double> in, before, after;
+            for (const Frame &f : frames_) {
+                if (f.time > keyUp + d + kFrameSeconds && f.time <= keyDown + d) in.push_back(f.powerDb);
+                else if (f.time > keyUp + d - 0.6 && f.time <= keyUp + d) before.push_back(f.powerDb);
+                else if (f.time > keyDown + d + kAfterStart && f.time <= keyDown + d + kAfterEnd)
+                    after.push_back(f.powerDb);
+            }
+            if (in.empty()) continue;
+            // Means, not medians, so a window that covers more of the signal
+            // scores higher than one that only mostly covers it.
+            const auto mean = [](const std::vector<double> &v) {
+                double sum = 0.0;
+                for (double x : v) sum += x;
+                return sum / double(v.size());
+            };
+            double edge = before.empty() ? -1e300 : mean(before);
+            if (!after.empty()) edge = std::max(edge, mean(after));
+            const double contrast = mean(in) - (edge > -1e299 ? edge : 0.0);
+            if (contrast > best + 0.5) {     // near ties go to the shorter delay
+                best = contrast;
+                delay = d;
+            }
+        }
+    }
     std::vector<double> noise, signal, after;
     Result r;
     const double noiseEnd = keyUp + minDelay;
-    const double overStart = keyUp + maxDelay + kFrameSeconds;
-    double overEnd = keyDown + minDelay;
-    // A very short Over with an unknown delay: keep at least a little of it.
-    if (overEnd - overStart < 0.5) overEnd = std::max(overEnd, overStart + 0.5);
-    const double afterStart = keyDown + maxDelay + kAfterStart;
-    const double afterEnd = afterStart + (kAfterEnd - kAfterStart);
+    const double overStart = keyUp + delay + kFrameSeconds;
+    const double overEnd = keyDown + delay;
+    const double afterStart = keyDown + delay + kAfterStart;
+    const double afterEnd = keyDown + delay + kAfterEnd;
     for (const Frame &f : frames_) {
         if (f.time > noiseEnd - kNoiseWindowSeconds && f.time <= noiseEnd) {
             noise.push_back(f.powerDb);
