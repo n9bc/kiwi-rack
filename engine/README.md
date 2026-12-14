@@ -9,7 +9,7 @@ The engine does the Rack's work with no Front End attached: it follows the SDR p
     - Follows `vfo`, `dds`, `modulation`, `rx_filter_band`, `trx`, `tune` and `split_enable`.
     - Supports USB, LSB, CW and AM only. CW is centred on `dds`, with the sideband taken from the filter.
     - A key-up caused by TUNE is not an Over. The VFO is held during an Over, and in split the Kiwis follow VFO B while keyed.
-- **Local shift** (`src/rack/FrontEnd.cpp`): small VFO moves are shifted inside WDSP; the Kiwi is retuned only when the filter would leave its I/Q passband.
+- **Tuning** (`src/rack/FrontEnd.cpp`): every VFO move retunes each Kiwi, so its real frequency always matches the radio.
 - **Local DSP** (`src/dsp/Demodulator.cpp`): one WDSP receive channel per Front End, with AGC fixed at medium. Noise reduction and notch are off while recording and restored afterwards.
 - **Hearing test** (`src/hearing/HearingMeter.cpp`): measured as ADR 0005 describes. The Kiwi's delay is measured from its GPS timestamps when the station sends them; otherwise `assumedDelaySeconds` is used.
 - **Recordings** (`src/record/`):

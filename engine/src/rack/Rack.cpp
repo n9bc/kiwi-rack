@@ -77,6 +77,7 @@ Rack::Rack(RackConfig config, QObject *parent) : QObject(parent), config_(std::m
     }
     connect(&vfo_, &MasterVfo::tuningChanged, this, [this](const Tuning &t) {
         if (!t.supported) qCInfo(lcRack) << "mode not supported:" << t.modeName;
+        else qCInfo(lcRack) << "Master VFO" << qlonglong(t.centerHz) << "Hz" << t.modeName;
         for (auto &fe : frontEnds_) fe->setTuning(t);
     });
     connect(&vfo_, &MasterVfo::overStarted, this, &Rack::onOverStarted);

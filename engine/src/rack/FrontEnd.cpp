@@ -116,19 +116,13 @@ void FrontEnd::applyTuning() {
     if (status_ == Status::OutOfCoverage)
         setStatus(demod_ ? Status::Receiving : Status::Connecting);
 
-    // Shift locally while the whole filter still fits in the I/Q passband;
-    // retune the Kiwi only when it would not (HANDOFF Master VFO).
-    const double margin = 200.0;
-    const double half = kiwi_->halfWidthHz() - margin;
-    const double offset = target - kiwiCenterHz_;
-    const bool fits = kiwiCenterHz_ > 0 &&
-                      std::abs(offset + tuning_.filterLowHz) <= half &&
-                      std::abs(offset + tuning_.filterHighHz) <= half;
-    if (!fits) {
+    // Every VFO move retunes the Kiwi itself, so its real frequency always
+    // matches the Master VFO (HANDOFF Master VFO).
+    if (target != kiwiCenterHz_ || kiwi_->tunedFrequencyHz() != target) {
         kiwiCenterHz_ = target;
         kiwi_->tune(target);
     }
-    offsetHz_ = target - kiwiCenterHz_;
+    offsetHz_ = 0.0;
     if (demod_) {
         demod_->setMode(tuning_.mode);
         demod_->setFilter(tuning_.filterLowHz, tuning_.filterHighHz);
