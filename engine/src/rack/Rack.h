@@ -100,6 +100,12 @@ private:
     // Stations that turned an Auto Front End away; skipped for 6 hours.
     QHash<QString, QDateTime> refused_;
     bool refusedRecently(const QString &key) const;
+    // Timeouts, refusals and the last Audition survive a restart, so a restart
+    // neither reconnects to a Station that timed the user out nor re-runs an
+    // Audition that is still fresh.
+    QString statePath() const;
+    void saveState() const;
+    void loadState();
     QTimer bandWatch_;
     int lastBand_ = -1;
     bool overActive_ = false;

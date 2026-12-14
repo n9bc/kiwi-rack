@@ -132,6 +132,15 @@ private slots:
         QCOMPARE(fes[1].toObject().value(u"name").toString(), QStringLiteral("Loud"));
         QCOMPARE(fes[1].toObject().value(u"auto").toBool(), true);
 
+        // A restart reuses the fresh Audition instead of running another.
+        {
+            Rack again(c);
+            again.directory().setStations({});
+            again.start();
+            QCOMPARE(again.audition().results().size(), 3);
+            QCOMPARE(again.audition().results()[0].station.name, QStringLiteral("Loud"));
+        }
+
         // Every candidate was released.
         QTRY_VERIFY_WITH_TIMEOUT(!quiet.clientConnected() && !silent.clientConnected(), 3000);
 

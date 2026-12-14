@@ -69,6 +69,11 @@ public:
     double frequencyHz() const { return tuning_.centerHz; }
     // The latest ranking, best first.
     const QList<Result> &results() const { return results_; }
+    // Restores a saved ranking (from before a restart).
+    void restore(QList<Result> results, double frequencyHz) {
+        results_ = std::move(results);
+        tuning_.centerHz = frequencyHz;
+    }
 
 signals:
     void progress(int done, int total);

@@ -75,12 +75,14 @@ Rack::Rack(RackConfig config, QObject *parent)
                 refused_.insert(QStringLiteral("%1:%2").arg(raw->favorite().host.toLower())
                                     .arg(raw->favorite().port),
                                 QDateTime::currentDateTimeUtc());
+                saveState();
                 QTimer::singleShot(0, this, &Rack::assignAutoFrontEnds);
             }
         });
         // Never reconnect to a Station that timed the user out (ADR 0004).
         connect(raw, &FrontEnd::timedOut, this, [this](const QString &host, int port, auto reason) {
             timedOut_.insert(QStringLiteral("%1:%2").arg(host.toLower()).arg(port));
+            saveState();
             qCInfo(lcRack) << host << "timed us out:" << kr::kiwi::toString(reason);
         });
         frontEnds_.push_back(std::move(fe));
@@ -101,6 +103,7 @@ Rack::Rack(RackConfig config, QObject *parent)
         for (const auto &r : audition_.results())
             if (r.timedUserOut) timedOut_.insert(r.station.key());
         lastAuditionByBand_[int(audition_.frequencyHz() / 1e6)] = QDateTime::currentDateTimeUtc();
+        saveState();
         assignAutoFrontEnds();
         emit stationsChanged();
     });
@@ -144,6 +147,7 @@ Rack::~Rack() = default;
 void Rack::start() {
     kr::record::purgeNotHeard(root_, QDateTime::currentDateTimeUtc());
     purge_.start();
+    loadState();
     directory_->start();
     for (auto &fe : frontEnds_) {
         if (fe->favorite().poweredOn) fe->powerOn();

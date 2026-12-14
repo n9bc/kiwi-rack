@@ -1,6 +1,9 @@
 // Nice Rack: the station picker and Audition mode on the Rack (ADR 0009, 0012).
 #include "rack/Rack.h"
 
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
 
@@ -233,6 +236,71 @@ QJsonArray Rack::stationList(int index) const {
     }
     Q_UNUSED(lcStations);
     return out;
+}
+
+QString Rack::statePath() const { return QDir(root_).filePath(QStringLiteral(".rack-state.json")); }
+
+void Rack::saveState() const {
+    QJsonObject o;
+    o[u"timedOut"] = QJsonArray::fromStringList(QStringList(timedOut_.begin(), timedOut_.end()));
+    QJsonObject refused;
+    for (auto it = refused_.begin(); it != refused_.end(); ++it)
+        refused[it.key()] = it.value().toString(Qt::ISODate);
+    o[u"refused"] = refused;
+    const int band = int(audition_.frequencyHz() / 1e6);
+    if (!audition_.results().isEmpty() && lastAuditionByBand_.contains(band)) {
+        QJsonObject a;
+        a[u"frequencyHz"] = audition_.frequencyHz();
+        a[u"when"] = lastAuditionByBand_.value(band).toString(Qt::ISODate);
+        QJsonArray list;
+        for (const auto &r : audition_.results()) {
+            QJsonObject j;
+            j[u"name"] = r.station.name;
+            j[u"host"] = r.station.host;
+            j[u"port"] = r.station.port;
+            j[u"snrDb"] = r.station.snrDb;
+            j[u"measured"] = r.measured;
+            j[u"scoreDb"] = r.scoreDb;
+            j[u"reason"] = r.reason;
+            list.append(j);
+        }
+        a[u"results"] = list;
+        o[u"audition"] = a;
+    }
+    QDir().mkpath(root_);
+    QFile f(statePath());
+    if (f.open(QIODevice::WriteOnly)) f.write(QJsonDocument(o).toJson(QJsonDocument::Indented));
+}
+
+void Rack::loadState() {
+    QFile f(statePath());
+    if (!f.open(QIODevice::ReadOnly)) return;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    for (const QJsonValue &v : o.value(u"timedOut").toArray()) timedOut_.insert(v.toString());
+    const QJsonObject refused = o.value(u"refused").toObject();
+    for (auto it = refused.begin(); it != refused.end(); ++it)
+        refused_.insert(it.key(), QDateTime::fromString(it.value().toString(), Qt::ISODate));
+    const QJsonObject a = o.value(u"audition").toObject();
+    const QDateTime when = QDateTime::fromString(a.value(u"when").toString(), Qt::ISODate);
+    if (when.isValid() && when.secsTo(QDateTime::currentDateTimeUtc()) < 15 * 60) {
+        QList<kr::audition::Result> results;
+        for (const QJsonValue &v : a.value(u"results").toArray()) {
+            const QJsonObject j = v.toObject();
+            kr::audition::Result r;
+            r.station.name = j.value(u"name").toString();
+            r.station.host = j.value(u"host").toString();
+            r.station.port = j.value(u"port").toInt(8073);
+            r.station.snrDb = j.value(u"snrDb").toDouble();
+            r.measured = j.value(u"measured").toBool();
+            r.scoreDb = j.value(u"scoreDb").toDouble();
+            r.reason = j.value(u"reason").toString();
+            results.append(r);
+        }
+        const double hz = a.value(u"frequencyHz").toDouble();
+        audition_.restore(results, hz);
+        lastAuditionByBand_[int(hz / 1e6)] = when;
+        qCInfo(lcStations) << "reusing the Audition from" << when.toString(Qt::ISODate);
+    }
 }
 
 void Rack::saveConfig() {
