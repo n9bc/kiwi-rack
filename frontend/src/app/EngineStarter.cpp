@@ -45,7 +45,11 @@ QString EngineStarter::configPath()
 
 void EngineStarter::startIfNeeded(bool connected)
 {
-    if (connected || m_engine.state() != QProcess::NotRunning) return;
+    if (connected) {
+        qInfo("Nice Rack: an engine is already answering");
+        return;
+    }
+    if (m_engine.state() != QProcess::NotRunning) return;
     QString exe = QCoreApplication::applicationDirPath() + "/kiwi-rack-engine";
 #ifdef Q_OS_WIN
     exe += ".exe";
