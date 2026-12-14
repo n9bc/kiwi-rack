@@ -14,3 +14,13 @@ During an Over, every Front End records from key-up. When the Over ends, each Re
 
 - **Delete non-hearing Recordings at once.** Rejected: a wrong test result would lose a good Recording for good.
 - **Use the Kiwi's own per-packet RSSI.** Rejected: it covers the whole Kiwi passband, not the Home Radio's filter width.
+
+## Following the keying (added after the first live tests)
+
+Energy above the noise cannot tell the user's signal from another station that happens to be on the frequency, and during a two-tone test other SSB stations were being counted as Heard. A Heard Receiver must now also follow the keying:
+
+- **On:** at least 30 % of the Over's 100 ms frames are within 3 dB of the threshold. A short burst from someone else does not count.
+- **Off:** in the window 0.25 to 0.85 s after unkey (shifted by the Kiwi's delay), the signal is back within half the threshold of the noise. A station still there after unkey is someone else.
+- **Busy frequency:** when the noise window was unreliable and there is nothing after unkey to check, the Receiver is not counted as Heard.
+
+The Rack waits long enough after unkey for every Kiwi's check, but each Recording still ends at unkey plus the fixed tail. The info file records `notHeardBecause`, `onFraction` and the after-unkey level.

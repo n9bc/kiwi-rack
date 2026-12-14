@@ -81,7 +81,7 @@ void HearingMeter::finishFrame(double arrivalSeconds) {
 }
 
 Result HearingMeter::evaluate(double keyUp, double keyDown, double delay, double thresholdDb) const {
-    std::vector<double> noise, signal;
+    std::vector<double> noise, signal, after;
     Result r;
     const double heardUp = keyUp + delay;
     const double heardDown = keyDown + delay;
@@ -91,6 +91,8 @@ Result HearingMeter::evaluate(double keyUp, double keyDown, double delay, double
         } else if (f.time > heardUp + kFrameSeconds && f.time <= heardDown) {
             signal.push_back(f.powerDb);
             r.clipped = r.clipped || f.clipped;
+        } else if (f.time > heardDown + kAfterStart && f.time <= heardDown + kAfterEnd) {
+            after.push_back(f.powerDb);
         }
     }
     r.noiseFrames = int(noise.size());
@@ -103,7 +105,21 @@ Result HearingMeter::evaluate(double keyUp, double keyDown, double delay, double
     const int needed = int(kNoiseWindowSeconds / kFrameSeconds / 2);
     r.noiseUnreliable = r.noiseFrames < needed ||
                         percentile(noise, 0.9) - percentile(noise, 0.1) > 6.0;
-    r.heard = r.signalFrames > 0 && r.noiseFrames > 0 && r.snrDb >= thresholdDb;
+    int on = 0;
+    for (double p : signal) on += p >= r.noiseDb + thresholdDb - 3.0 ? 1 : 0;
+    r.onFraction = signal.empty() ? 0.0 : double(on) / double(signal.size());
+    r.afterFrames = int(after.size());
+    r.afterDb = percentile(after, 0.5);
+    // Gone after unkey: back within half the threshold of the noise.
+    r.goneAfterUnkey = r.afterFrames < 3 || r.afterDb <= r.noiseDb + thresholdDb / 2.0;
+
+    if (r.signalFrames == 0 || r.noiseFrames == 0) r.reason = QStringLiteral("no audio");
+    else if (r.snrDb < thresholdDb) r.reason = QStringLiteral("below the threshold");
+    else if (r.onFraction < kMinOnFraction) r.reason = QStringLiteral("only brief bursts, not the whole Over");
+    else if (!r.goneAfterUnkey) r.reason = QStringLiteral("still there after unkey: another station");
+    else if (r.noiseUnreliable && r.afterFrames < 3)
+        r.reason = QStringLiteral("busy frequency and nothing after unkey to confirm");
+    r.heard = r.reason.isEmpty();
     return r;
 }
 

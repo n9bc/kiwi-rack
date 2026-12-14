@@ -52,6 +52,10 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
         {"snrDb", h.snrDb},
         {"thresholdDb", threshold},
         {"heard", h.heard},
+        {"notHeardBecause", h.reason},
+        {"onFraction", h.onFraction},
+        {"afterUnkeyDb", h.afterDb},
+        {"afterUnkeyFrames", h.afterFrames},
         {"flags", flags},
         {"sampleRate", kr::dsp::Demodulator::kOutputRate},
         {"seconds", double(r.audio.size()) / kr::dsp::Demodulator::kOutputRate},
@@ -208,7 +212,14 @@ void Rack::onOverEnded() {
     tailPending_ = true;
     const double now = steadySeconds();
     for (auto &fe : frontEnds_) fe->endOver(now);
-    tail_.start(int(config_.tailSeconds * 1000));
+    // Wait at least the tail, and long enough for every Kiwi's after-unkey
+    // check in the Hearing test (its delay plus the check window). The
+    // Recordings themselves still end at unkey + tail.
+    double wait = config_.tailSeconds;
+    for (auto &fe : frontEnds_)
+        if (fe->recording())
+            wait = std::max(wait, fe->delaySeconds() + kr::hearing::HearingMeter::kAfterEnd + 0.15);
+    tail_.start(int(wait * 1000));
 }
 
 void Rack::finishOver() {
@@ -224,7 +235,7 @@ void Rack::finishOver() {
     });
     std::vector<OverRecording> recs;
     for (auto &fe : frontEnds_) {
-        if (auto r = fe->finishOver(config_.hearingThresholdDb)) recs.push_back(std::move(*r));
+        if (auto r = fe->finishOver(config_.hearingThresholdDb, config_.tailSeconds)) recs.push_back(std::move(*r));
     }
     if (recs.empty()) return;
 
@@ -253,7 +264,7 @@ void Rack::finishOver() {
                                        config_.hearingThresholdDb));
         (r.hearing.heard ? summary.heard : summary.notHeard).append(wav);
         qCInfo(lcRack) << r.frontEndName << (r.hearing.heard ? "heard" : "not heard")
-                       << "SNR" << r.hearing.snrDb << "dB";
+                       << "SNR" << r.hearing.snrDb << "dB" << r.hearing.reason;
     }
     lastOver_ = summary;
     emit overSaved(summary);

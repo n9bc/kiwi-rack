@@ -85,7 +85,9 @@ public:
     void endOver(double keyDownSeconds);
     // Stops capturing after the tail and returns the Recording; nothing when
     // this Front End did not record (off, unavailable, out of coverage).
-    std::optional<OverRecording> finishOver(double thresholdDb);
+    // The Recording is cut to unkey + tailSeconds, however long the Rack waited
+    // for the Hearing test's after-unkey check.
+    std::optional<OverRecording> finishOver(double thresholdDb, double tailSeconds = 2.0);
     bool recording() const { return recording_; }
 
     // For the Front End screens (ADR 0010).

@@ -269,7 +269,7 @@ void FrontEnd::startOver(double keyUpSeconds) {
 
 void FrontEnd::endOver(double keyDownSeconds) { keyDown_ = keyDownSeconds; }
 
-std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb) {
+std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb, double tailSeconds) {
     if (!recording_ && !dropped_) return std::nullopt;
     recording_ = false;
     OverRecording r;
@@ -278,6 +278,11 @@ std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb) {
     r.port = favorite_.port;
     r.audio = std::move(audio_);
     audio_.clear();
+    if (keyDown_ > 0) {
+        const auto keep = size_t(std::max(0.0, keyDown_ - keyUp_ + tailSeconds) *
+                                 kr::dsp::Demodulator::kOutputRate);
+        if (r.audio.size() > keep) r.audio.resize(keep);
+    }
     r.kiwiFrequencyHz = kiwiCenterHz_;
     r.offsetHz = offsetHz_;
     r.delaySeconds = delaySeconds();

@@ -6,7 +6,13 @@
 //  - signal: the 90th percentile of 100 ms frames during the Over;
 //  - both windows are shifted by the Kiwi's delay, so they line up with what
 //    the Kiwi actually heard.
+// Energy above the noise alone cannot tell the user's signal from someone
+// else's (QRM), so a Heard Receiver must also follow the keying:
+//  - on: the signal is up for a good part of the Over, not one burst;
+//  - off: it is gone again just after unkey, where the recording reaches that far.
 #pragma once
+
+#include <QString>
 
 #include <complex>
 #include <deque>
@@ -23,12 +29,22 @@ struct Result {
     bool clipped = false;           // the Kiwi clipped during the Over
     int noiseFrames = 0;
     int signalFrames = 0;
+    double onFraction = 0.0;        // share of Over frames above noise + threshold - 3 dB
+    double afterDb = 0.0;           // median power just after unkey
+    int afterFrames = 0;
+    bool goneAfterUnkey = true;     // true too when there was nothing after unkey to check
+    QString reason;                 // why it was not Heard
 };
 
 class HearingMeter {
 public:
     static constexpr double kFrameSeconds = 0.1;
     static constexpr double kNoiseWindowSeconds = 2.0;
+    // The signal must be up for at least this share of the Over...
+    static constexpr double kMinOnFraction = 0.3;
+    // ...and gone in this window after unkey (seconds after unkey + delay).
+    static constexpr double kAfterStart = 0.25;
+    static constexpr double kAfterEnd = 0.85;
 
     explicit HearingMeter(double sampleRate);
     ~HearingMeter();
