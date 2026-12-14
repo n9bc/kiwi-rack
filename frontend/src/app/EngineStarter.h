@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QUrl>
 
 class EngineStarter : public QObject {
     Q_OBJECT
@@ -18,6 +19,8 @@ public:
     /// It gives up after three starts, so an engine that can't run isn't restarted forever.
     void startIfNeeded(bool connected);
     static QString configPath();
+    /// Whether something accepts connections at the engine's address, looking for half a second.
+    static bool answers(const QUrl &engine);
 
 private:
     QProcess m_engine;

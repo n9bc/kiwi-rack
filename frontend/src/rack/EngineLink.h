@@ -88,7 +88,7 @@ signals:
     /// The state changed, or the engine went away (state() is then empty).
     void stateChanged();
     /// An attempt to reach the engine failed: nothing is listening (it is tried again every 2 s).
-    void unreachable();
+    void unreachable(const QString &why);
     void stationsArrived(int index, const QJsonArray &list);
     void refused(const QString &why);
     void audio(int index, int rate, const QVector<float> &samples);
@@ -100,6 +100,7 @@ private:
     QUrl m_url;
     QWebSocket m_socket;
     QTimer m_retry;
+    bool m_opened = false;
     std::optional<RackState> m_state;
     QHash<int, Spectrum> m_spectra;
     quint64 m_serial = 0;

@@ -56,6 +56,11 @@ int main(int argc, char **argv)
     dark.setColor(QPalette::Disabled, QPalette::WindowText, QColor(110, 110, 110));
     QGuiApplication::setPalette(dark);
 
+    // Start the engine now if none answers, so it gets going while the window loads. If the quick
+    // look misses, a refused connection later starts it (see EngineStarter).
+    EngineStarter starter;
+    if (!args.isSet(noEngine)) starter.startIfNeeded(EngineStarter::answers(QUrl(args.value(engineUrl))));
+
     rack::NiceRack rack(QUrl(args.value(engineUrl)));
     auto *studio = new panel::PanelTexture();
     studio->setImage(panel::textures::studio());
@@ -66,11 +71,11 @@ int main(int argc, char **argv)
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     rack.start();
-    // No engine answering: start one (see EngineStarter). This follows the connection attempt
-    // itself rather than a timer, so a slow first frame can't make it miss.
-    EngineStarter starter;
     if (!args.isSet(noEngine))
-        QObject::connect(&rack, &rack::NiceRack::engineUnreachable, &starter, [&] { starter.startIfNeeded(false); });
+        QObject::connect(&rack, &rack::NiceRack::engineUnreachable, &starter, [&](const QString &why) {
+            qInfo("Nice Rack: no engine answers (%s)", qPrintable(why));
+            starter.startIfNeeded(false);
+        });
     // NICERACK_DUMP_CONTROLS=1 lists where the controls that work a Kiwi are in the window (for checks).
     if (qEnvironmentVariableIsSet("NICERACK_DUMP_CONTROLS")) {
         QTimer::singleShot(3000, &app, [&rack] {

@@ -9,6 +9,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QNetworkProxy>
+#include <QTcpSocket>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -36,6 +38,14 @@ EngineStarter::~EngineStarter()
     m_engine.terminate();
 #endif
     if (!m_engine.waitForFinished(5000)) m_engine.kill();
+}
+
+bool EngineStarter::answers(const QUrl &engine)
+{
+    QTcpSocket probe;
+    probe.setProxy(QNetworkProxy::NoProxy);
+    probe.connectToHost(engine.host(), quint16(engine.port(40110)));
+    return probe.waitForConnected(500);
 }
 
 QString EngineStarter::configPath()

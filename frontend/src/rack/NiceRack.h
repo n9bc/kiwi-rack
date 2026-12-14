@@ -114,7 +114,7 @@ signals:
     void pickingChanged();
     void stationsChanged();
     /// No engine answered (see EngineLink::unreachable).
-    void engineUnreachable();
+    void engineUnreachable(const QString &why);
 
 private:
     const RackState *state() const { return m_engine.state() ? &*m_engine.state() : nullptr; }
