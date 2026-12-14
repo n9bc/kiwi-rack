@@ -66,5 +66,4 @@ packaging/windows/bundle.sh build dist/NiceRack
 ## Not on Windows yet
 
 - The 9000D's world clock pages. Its DISP key steps past them.
-- The Hermanati logo on the VFO displays. It will be added when the logo file arrives.
 - A signed installer, so SmartScreen stops warning.
