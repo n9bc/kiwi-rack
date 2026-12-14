@@ -22,6 +22,7 @@ Kiwi-Rack is a companion app: a Rack of six Front Ends that runs beside the user
 - **Playback:** inside the Rack, one file by default; optionally a second file in the other ear.
 - **SDR program disconnected:** if the SDR program closes or TCI drops, the Rack keeps running and receiving on the last Master VFO, shows a "Radio disconnected" indicator, and resumes following when TCI returns.
 - **Platform:** the Rack runs beside the SDR program on the same computer, on macOS and Windows (ADR 0008). It relies only on standard TCI. Extras from the user's custom Lyra are optional and detected by probing, never required.
+- **Front End graphics (ADR 0011):** each Front End looks exactly like the user's Lyra today. On the Mac they reuse the Observatory console's SwiftUI and Metal code from the `macos-port` branch of n9bc/Lyra-SDR-cpp (spectrum, waterfall, S-meter, controls, theme), fed with Kiwi data through its `SpectrumSource` interface. On Windows they come later and reuse upstream Lyra's Qt spectrum and waterfall code.
 - **Architecture (ADR 0010):** one engine process does the Kiwi connections, WDSP, TCI and recording, and offers a local connection that the Front Ends plug into.
 - **Licence:** GPL-3.0-or-later (see `LICENSE`).
 
@@ -50,8 +51,8 @@ JSON beside each WAV: Remote Receiver name, Kiwi address, Favorite or Stand-in, 
 
 ## Open
 
-- **Front Ends' technology is unknown.** They are being built in another session on the user's Mac. They plug into the engine's local connection (ADR 0010), so the engine does not wait on them.
-- **Engine language.** Recommended: C++ with Qt 6 (Qt Quick, QRhi for the panafalls), which runs on Metal and Direct3D, links WDSP directly, and matches Lyra's own stack. Not yet decided.
+- **Engine language.** Recommended: C++, shared by Mac and Windows, linking WDSP directly, the same as Lyra's core. Not yet decided.
+- **Windows Front Ends.** Timing and scope to be decided after the Mac Front Ends work.
 
 ## Verified facts
 
