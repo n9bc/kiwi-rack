@@ -14,10 +14,12 @@ class EngineStarter : public QObject {
 public:
     explicit EngineStarter(QObject *parent = nullptr);
     ~EngineStarter() override;
-    /// Starts the engine unless `connected` says one already answers.
+    /// Starts the engine unless `connected` says one already answers, or it started one already.
+    /// It gives up after three starts, so an engine that can't run isn't restarted forever.
     void startIfNeeded(bool connected);
     static QString configPath();
 
 private:
     QProcess m_engine;
+    int m_starts = 0;
 };

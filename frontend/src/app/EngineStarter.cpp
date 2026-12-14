@@ -45,11 +45,7 @@ QString EngineStarter::configPath()
 
 void EngineStarter::startIfNeeded(bool connected)
 {
-    if (connected) {
-        qInfo("Nice Rack: an engine is already answering");
-        return;
-    }
-    if (m_engine.state() != QProcess::NotRunning) return;
+    if (connected || m_engine.state() != QProcess::NotRunning || m_starts >= 3) return;
     QString exe = QCoreApplication::applicationDirPath() + "/kiwi-rack-engine";
 #ifdef Q_OS_WIN
     exe += ".exe";
@@ -75,5 +71,6 @@ void EngineStarter::startIfNeeded(bool connected)
     m_engine.setStandardOutputFile(QFileInfo(config).absolutePath() + "/engine.log", QIODevice::Truncate);
 #endif
     qInfo("Nice Rack: starting %s %s", qPrintable(exe), qPrintable(args.join(' ')));
+    ++m_starts;
     m_engine.start(exe, args);
 }

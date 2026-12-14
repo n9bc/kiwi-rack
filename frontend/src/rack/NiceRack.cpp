@@ -18,6 +18,7 @@ NiceRack::NiceRack(const QUrl &engine, QObject *parent)
     for (int i = 0; i < faces.size(); ++i) m_radios.push_back(new KiwiRadio(i, faces[i], &m_engine, &m_audio, this));
     connect(&m_engine, &EngineLink::stateChanged, this, &NiceRack::takeState);
     connect(&m_engine, &EngineLink::refused, this, &NiceRack::refuse);
+    connect(&m_engine, &EngineLink::unreachable, this, &NiceRack::engineUnreachable);
     connect(&m_engine, &EngineLink::audio, this,
             [this](int index, int rate, const QVector<float> &samples) { m_audio.add(index, rate, samples); });
     connect(&m_engine, &EngineLink::stationsArrived, this, [this](int index, const QJsonArray &list) {

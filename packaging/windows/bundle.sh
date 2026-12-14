@@ -45,4 +45,5 @@ cp "$root/README.md" "$out/README.md"
 cp "$root/docs/windows.md" "$out/Nice Rack on Windows.md"
 [ -f "$root/LICENSE" ] && cp "$root/LICENSE" "$out/LICENSE.txt"
 cp "$root/third_party/wdsp/COPYING" "$out/WDSP-COPYING.txt"
+( cd "$out" && du -sh -- * | sort -rh | head -15 )
 echo "Bundled into $out: $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1)"

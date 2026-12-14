@@ -80,7 +80,16 @@ EngineLink::EngineLink(const QUrl &url, QObject *parent) : QObject(parent), m_ur
         }
         m_retry.start();
     });
-    // A refused connection comes as an error followed by disconnected; nothing more to do here.
+    // A refused connection comes as this error, then disconnected (which retries). Only a refusal
+    // means no engine: a connection closed while the window quits must not start one.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    const auto errorSignal = &QWebSocket::errorOccurred;
+#else
+    const auto errorSignal = qOverload<QAbstractSocket::SocketError>(&QWebSocket::error);
+#endif
+    connect(&m_socket, errorSignal, this, [this](QAbstractSocket::SocketError e) {
+        if (e == QAbstractSocket::ConnectionRefusedError) emit unreachable();
+    });
 }
 
 EngineLink::~EngineLink()

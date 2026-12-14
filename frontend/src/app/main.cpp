@@ -62,10 +62,11 @@ int main(int argc, char **argv)
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     rack.start();
-    // No engine answering after a moment: start one (see EngineStarter).
+    // No engine answering: start one (see EngineStarter). This follows the connection attempt
+    // itself rather than a timer, so a slow first frame can't make it miss.
     EngineStarter starter;
     if (!args.isSet(noEngine))
-        QTimer::singleShot(1500, &app, [&] { starter.startIfNeeded(rack.engineRunning()); });
+        QObject::connect(&rack, &rack::NiceRack::engineUnreachable, &starter, [&] { starter.startIfNeeded(false); });
     // NICERACK_DUMP_CONTROLS=1 lists where the controls that work a Kiwi are in the window (for checks).
     if (qEnvironmentVariableIsSet("NICERACK_DUMP_CONTROLS")) {
         QTimer::singleShot(3000, &app, [&rack] {

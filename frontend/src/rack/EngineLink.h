@@ -87,6 +87,8 @@ public:
 signals:
     /// The state changed, or the engine went away (state() is then empty).
     void stateChanged();
+    /// An attempt to reach the engine failed: nothing is listening (it is tried again every 2 s).
+    void unreachable();
     void stationsArrived(int index, const QJsonArray &list);
     void refused(const QString &why);
     void audio(int index, int rate, const QVector<float> &samples);
