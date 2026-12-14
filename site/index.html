@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nice Rack: hear your signal from six places at once</title>
+<meta name="description" content="Nice Rack runs six public KiwiSDR receivers at once, follows your radio over TCI, and records how each one heard you. For Linux (CachyOS) and Windows.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">Nice Rack</a>
+    <nav>
+      <a href="#radios">Radios</a>
+      <a href="howto.html">How-to</a>
+      <a href="docs.html">Documentation</a>
+      <a href="docs.html#install">Download</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap hero">
+  <div class="eyebrow">For Linux (CachyOS) and Windows</div>
+  <h1>Hear your own signal from six places at once.</h1>
+  <p class="lead">Nice Rack fills a rack with six receivers, each one a public KiwiSDR somewhere else in the world. All six follow your radio's frequency over TCI. When you key up, Nice Rack records how each of them heard you and keeps the recordings from the ones that heard you clearly.</p>
+  <div class="buttons">
+    <a class="button solid" href="howto.html">Get started in 10 minutes</a>
+    <a class="button" href="docs.html">Read the documentation</a>
+  </div>
+  <a class="shot" href="img/rack.jpg" style="display:block" title="Open the full-size picture">
+    <img src="img/rack-2400.jpg" srcset="img/rack-2400.jpg 2400w, img/rack.jpg 4800w" sizes="(max-width: 1180px) 100vw, 1132px" width="2400" height="1500" alt="The Nice Rack window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top">
+  </a>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>What it does</h2>
+    <div class="features">
+      <div class="card"><h3>Six receivers, one frequency</h3><p>Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio and all six retune with it, in USB, LSB, CW or AM.</p></div>
+      <div class="card"><h3>Sound made on your computer</h3><p>Each Kiwi sends raw I/Q, and WDSP demodulates it on your machine with the same AGC on all six, so the far stations sound like your own receiver.</p></div>
+      <div class="card"><h3>RECORD every Over</h3><p>Arm RECORD and each transmission is saved from all six at once, one folder per Over, as 48 kHz WAV files.</p></div>
+      <div class="card"><h3>The Hearing test</h3><p>Nice Rack measures whether each Kiwi really heard you. Recordings that didn't pass go to a Not heard folder that clears itself after a day.</p></div>
+      <div class="card"><h3>AUDITION</h3><p>One press tries up to 50 Kiwis on your frequency, ranks them by measured signal, and puts the best in the radios set to Auto.</p></div>
+      <div class="card"><h3>Mute on TX and Solo</h3><p>Click any radio to make it the one you hear. Mute on TX silences the rack while you transmit, and the recording carries on.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="radios">
+  <div class="wrap">
+    <h2>The six radios</h2>
+    <p class="lead">Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. Click a picture to open it full size.</p>
+
+    <div class="radio" data-radio>
+      <h3>HL2-7760</h3>
+      <p>Two receivers' worth of meters over a wide spectrum scope, with the Hermanati seal on the tuning knob.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-7760.jpg"><img src="img/hl2-7760.jpg" width="3188" height="939" loading="lazy" alt="HL2-7760 faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-7760-in-rack.jpg"><img src="img/hl2-7760-in-rack.jpg" width="2112" height="656" loading="lazy" alt="HL2-7760 in the rack, selected as the Solo radio"></a><figcaption>In the rack as the Solo radio, with its station name, signal and volume above it.</figcaption></figure>
+    </div>
+
+    <div class="radio" data-radio>
+      <h3>HL2-990</h3>
+      <p>A large touch-style screen with a bandscope and waterfall, a separate sub-receiver display and a full bank of keys.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-990.jpg"><img src="img/hl2-990.jpg" width="3192" height="1118" loading="lazy" alt="HL2-990 faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-990-in-rack.jpg"><img src="img/hl2-990-in-rack.jpg" width="2112" height="775" loading="lazy" alt="HL2-990 in the rack"></a></figure>
+    </div>
+
+    <div class="radio" data-radio>
+      <h3>HL2-7851</h3>
+      <p>A wide centre screen between two columns of paired knobs, with the seal on the main dial.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-7851.jpg"><img src="img/hl2-7851.jpg" width="3188" height="1004" loading="lazy" alt="HL2-7851 faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-7851-in-rack.jpg"><img src="img/hl2-7851-in-rack.jpg" width="2112" height="701" loading="lazy" alt="HL2-7851 in the rack"></a></figure>
+    </div>
+
+    <div class="radio" data-radio>
+      <h3>HL2-9000D</h3>
+      <p>Four displays across the top: two analogue meters, a fluorescent frequency readout and a scope.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-9000d.jpg"><img src="img/hl2-9000d.jpg" width="3194" height="1004" loading="lazy" alt="HL2-9000D faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-9000d-in-rack.jpg"><img src="img/hl2-9000d-in-rack.jpg" width="2112" height="699" loading="lazy" alt="HL2-9000D in the rack"></a></figure>
+    </div>
+
+    <div class="radio" data-radio>
+      <h3>HL2 Robyn</h3>
+      <p>A walnut front with a bar meter, a red LED readout and pointer knobs.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-robyn.jpg"><img src="img/hl2-robyn.jpg" width="3188" height="939" loading="lazy" alt="HL2 Robyn faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-robyn-in-rack.jpg"><img src="img/hl2-robyn-in-rack.jpg" width="2112" height="653" loading="lazy" alt="HL2 Robyn in the rack"></a></figure>
+    </div>
+
+    <div class="radio" data-radio>
+      <h3>HL2-DUO</h3>
+      <p>A compact direct-sampling front: a backlit LCD, two encoders and a big knurled tuning knob.</p>
+      <div class="tabs" role="group" aria-label="View"><button aria-pressed="true" data-view="alone">On its own</button><button aria-pressed="false" data-view="rack">In the rack</button></div>
+      <figure data-view="alone"><a href="img/hl2-duo.jpg"><img src="img/hl2-duo.jpg" width="3200" height="1242" loading="lazy" alt="HL2-DUO faceplate"></a></figure>
+      <figure data-view="rack" hidden><a href="img/hl2-duo-in-rack.jpg"><img src="img/hl2-duo-in-rack.jpg" width="2112" height="852" loading="lazy" alt="HL2-DUO in the rack"></a></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Get it</h2>
+    <div class="features">
+      <div class="card"><h3>CachyOS and Arch Linux</h3><p>Build and install the package with <code>makepkg -si</code>. <a href="docs.html#linux">Linux install steps</a></p></div>
+      <div class="card"><h3>Windows 10 and 11</h3><p>An installer and a zip come from every Windows build. <a href="docs.html#windows">Windows install steps</a></p></div>
+      <div class="card"><h3>Your radio</h3><p>Any SDR program with a TCI server: Lyra, ArcturusSDR and others. Turn TCI on and Nice Rack finds it on port 40001.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Nice Rack is GPL-3.0-or-later. It identifies itself to every KiwiSDR as N9BC.</span>
+    <img src="img/six-ears.png" alt="Six Ears">
+  </div>
+</footer>
+
+<script>
+for (const radio of document.querySelectorAll('[data-radio]')) {
+  const buttons = radio.querySelectorAll('.tabs button');
+  for (const b of buttons) b.addEventListener('click', () => {
+    for (const o of buttons) o.setAttribute('aria-pressed', String(o === b));
+    for (const f of radio.querySelectorAll('figure')) f.hidden = f.dataset.view !== b.dataset.view;
+  });
+}
+</script>
+</body>
+</html>

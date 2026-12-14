@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How-to: your first Overs with Nice Rack</title>
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">Nice Rack</a>
+    <nav>
+      <a href="index.html#radios">Radios</a>
+      <a href="howto.html" class="here">How-to</a>
+      <a href="docs.html">Documentation</a>
+      <a href="docs.html#install">Download</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap hero">
+  <div class="eyebrow">How-to</div>
+  <h1>Your first Overs with Nice Rack</h1>
+  <p class="lead">From a fresh install to six recordings of your own signal, in about ten minutes. You need Nice Rack installed (<a href="docs.html#install">see Install</a>) and an SDR program with TCI.</p>
+
+  <ol class="steps">
+    <li>
+      <h3>Turn on TCI in your SDR program</h3>
+      <p>In Lyra, ArcturusSDR or another TCI program, switch the TCI server on. It listens on port 40001 by default, which is where Nice Rack looks. In Lyra TCI is off until you turn it on.</p>
+    </li>
+    <li>
+      <h3>Start Nice Rack</h3>
+      <p>Open it from the application menu on Linux or the Start menu on Windows. You only start the window. It starts the engine behind it and stops it again when you close the window.</p>
+      <p>At the top right, <strong>Radio connected</strong> and <strong>Engine running</strong> should both turn green. If the radio light stays off, TCI isn't on yet.</p>
+    </li>
+    <li>
+      <h3>Fill the rack with AUDITION</h3>
+      <p>The first time, all six radios are empty and set to Auto. Tune your own radio to a quiet spot on the band you'll use, then press <strong>AUDITION</strong>. Nice Rack tries up to 50 Kiwis on that frequency, a few seconds each, and puts the best six in the rack. The button counts as it goes.</p>
+    </li>
+    <li>
+      <h3>Pin the stations you like</h3>
+      <p>Click a radio's name above its faceplate to open the station picker and choose a Kiwi by hand. A pinned radio keeps its station, and the next AUDITION only changes the ones still on Auto. Add <code>"homeGrid": "EN52"</code> (with your own grid square) to the settings file to see distances in the picker.</p>
+    </li>
+    <li>
+      <h3>Listen</h3>
+      <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. Click it again to hear none. The knobs and keys on each faceplate change only that radio's Kiwi.</p>
+    </li>
+    <li>
+      <h3>Arm RECORD and turn on Mute on TX</h3>
+      <p>Click <strong>RECORD</strong>. A red ring means it's armed. Turn on <strong>Mute on TX</strong> so you don't hear yourself coming back from six places while you talk.</p>
+    </li>
+    <li>
+      <h3>Transmit an Over</h3>
+      <p>Key up and talk as you normally would, then unkey. While you transmit, RECORD turns solid red and every radio records. A key-up from TUNE isn't counted as an Over.</p>
+    </li>
+    <li>
+      <h3>Listen back</h3>
+      <p>Each Over gets its own folder named for the time and frequency, with one WAV file per Kiwi that heard you and a small info file beside each.</p>
+      <table>
+        <tr><th>Linux</th><td><code>~/Lyra/Rack</code></td></tr>
+        <tr><th>Windows</th><td><code>C:\Users\&lt;you&gt;\Lyra\Rack</code></td></tr>
+      </table>
+      <p>Recordings from Kiwis that didn't really hear you go into <code>Not heard</code>, which empties itself after 24 hours.</p>
+    </li>
+  </ol>
+
+  <p class="note">No Kiwis or radio handy? You can try the whole window on fake ones. See <a href="docs.html#demo">Try it without a radio</a>.</p>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Next: <a href="docs.html">the full documentation</a>.</span>
+    <img src="img/six-ears.png" alt="Six Ears">
+  </div>
+</footer>
+</body>
+</html>
