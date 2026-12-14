@@ -168,6 +168,7 @@ private slots:
     void passwordStationsAreUnavailable() {
         QTemporaryDir tmp;
         FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
         FakeKiwiServer kiwi;
         kiwi.setRefusal(QStringLiteral("badp=1"));
         Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));

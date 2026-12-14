@@ -106,9 +106,23 @@ void Rack::start() {
     connect(tci_.get(), &kr::tci::TciClient::connectedChanged, this, [this](bool c) {
         // The Rack keeps receiving on the last Master VFO while the radio is gone.
         qCInfo(lcRack) << (c ? "radio connected" : "radio disconnected");
+        radioConnected_ = c;
         emit radioConnectedChanged(c);
     });
     tci_->open();
+}
+
+void Rack::setMuteOnTx(bool on) {
+    if (muteOnTx_ == on) return;
+    muteOnTx_ = on;
+    emit settingsChanged();
+}
+
+void Rack::setSolo(int index) {
+    if (index < -1 || index >= int(frontEnds_.size())) return;
+    if (solo_ == index) return;
+    solo_ = index;
+    emit settingsChanged();
 }
 
 void Rack::setArmed(bool armed) {
@@ -176,6 +190,7 @@ void Rack::finishOver() {
         qCInfo(lcRack) << r.frontEndName << (r.hearing.heard ? "heard" : "not heard")
                        << "SNR" << r.hearing.snrDb << "dB";
     }
+    lastOver_ = summary;
     emit overSaved(summary);
 }
 

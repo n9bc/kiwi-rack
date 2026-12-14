@@ -1,0 +1,111 @@
+// The Front End connection (ADR 0010): a screen connects, gets the state,
+// spectra and Solo audio, and can arm the Rack.
+#include "fakes/FakeKiwiServer.h"
+#include "fakes/FakeTciServer.h"
+#include "rack/Rack.h"
+#include "rack/RackServer.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QWebSocket>
+#include <QtEndian>
+
+using namespace kr::rack;
+using kr::test::FakeKiwiServer;
+using kr::test::FakeTciServer;
+
+class TestRackServer : public QObject {
+    Q_OBJECT
+private slots:
+    void screenSeesStateSpectrumAndAudio() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        kiwi.setTone(14231000.0, 3000.0);     // 1 kHz above the VFO
+        kiwi.setToneOn(true);
+        RackConfig c;
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        FavoriteConfig f;
+        f.name = QStringLiteral("Test Kiwi");
+        f.host = QStringLiteral("127.0.0.1");
+        f.port = kiwi.port();
+        c.frontEnds.append(f);
+        Rack rack(c);
+        RackServer server(rack);
+        QVERIFY(server.listen(0));
+        rack.start();
+
+        QWebSocket screen;
+        QJsonObject state;
+        int spectra = 0, audioSamples = 0;
+        QByteArray lastSpectrum;
+        connect(&screen, &QWebSocket::textMessageReceived, this, [&](const QString &t) {
+            state = QJsonDocument::fromJson(t.toUtf8()).object();
+        });
+        connect(&screen, &QWebSocket::binaryMessageReceived, this, [&](const QByteArray &b) {
+            if (b.at(0) == 1) { ++spectra; lastSpectrum = b; }
+            if (b.at(0) == 2) audioSamples += int((b.size() - 8) / 4);
+        });
+        screen.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"frontEnds").toArray().size(), 1, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"frontEnds").toArray()[0].toObject()
+                                      .value(u"status").toString(), QStringLiteral("receiving"), 8000);
+        QCOMPARE(state.value(u"frontEnds").toArray()[0].toObject().value(u"name").toString(),
+                 QStringLiteral("Test Kiwi"));
+        QCOMPARE(state.value(u"vfo").toObject().value(u"displayHz").toDouble(), 14230000.0);
+        QCOMPARE(state.value(u"armed").toBool(), false);
+
+        QTRY_VERIFY_WITH_TIMEOUT(spectra >= 5, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(audioSamples > 48000 / 4, 5000);
+
+        // The 1 kHz tone shows as the strongest bin, 1 kHz above the centre.
+        const quint32 bins = qFromLittleEndian<quint32>(lastSpectrum.constData() + 4);
+        const double span = qFromLittleEndian<double>(lastSpectrum.constData() + 16);
+        QCOMPARE(bins, 1024u);
+        const float *db = reinterpret_cast<const float *>(lastSpectrum.constData() + 24);
+        int peak = 0;
+        for (int i = 1; i < int(bins); ++i) if (db[i] > db[peak]) peak = i;
+        const double peakHz = (peak - int(bins) / 2) * span / bins;
+        QVERIFY2(std::abs(peakHz - 1000.0) < 30.0, qPrintable(QString::number(peakHz)));
+
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"arm","on":true})"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.armed(), 2000);
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"armed").toBool(), true, 2000);
+
+        // Solo off: no more audio.
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"solo","index":-1})"));
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"solo").toInt(), -1, 2000);
+        QTest::qWait(200);
+        const int before = audioSamples;
+        QTest::qWait(500);
+        QCOMPARE(audioSamples, before);
+    }
+
+    void waitsForTheRadioBeforeConnecting() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;                     // no frequency yet
+        FakeKiwiServer kiwi;
+        RackConfig c;
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        FavoriteConfig f;
+        f.host = QStringLiteral("127.0.0.1");
+        f.port = kiwi.port();
+        c.frontEnds.append(f);
+        Rack rack(c);
+        rack.start();
+        QTest::qWait(800);
+        QVERIFY(!kiwi.clientConnected());
+        tci.send(QStringLiteral("modulation:0,USB;vfo:0,0,7200000;"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestRackServer)
+#include "tst_rackserver.moc"

@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QVector>
 
 #include <deque>
 #include <memory>
@@ -63,7 +64,10 @@ public:
     double delaySeconds() const;
     bool delayMeasured() const { return !delays_.empty(); }
 
+    // Connects once the Master VFO is known; until then the Front End waits,
+    // so it never holds a Kiwi Channel without a frequency to tune it to.
     void powerOn();
+    bool poweredOn() const { return wantOn_ || kiwi_ != nullptr; }
     void powerOff();
     void setTuning(const Tuning &tuning);
     // How long to wait before trying a full, offline or dropped Favorite again.
@@ -81,9 +85,20 @@ public:
     std::optional<OverRecording> finishOver(double thresholdDb);
     bool recording() const { return recording_; }
 
+    // For the Front End screens (ADR 0010).
+    double kiwiFrequencyHz() const { return kiwiCenterHz_; }
+    double sMeterDbm() const { return sMeterDbm_; }
+    int manualGain() const { return favorite_.manualGain; }
+    void setManualGain(int gain);
+
 signals:
     void statusChanged(kr::rack::FrontEnd::Status status, const QString &detail);
     void timedOut(const QString &host, int port, kr::kiwi::EndReason reason);
+    // About 23 spectra a second across the Kiwi's I/Q passband, in dBm per
+    // bin (lowest frequency first), centred on centerHz.
+    void spectrum(const QVector<float> &dbm, double centerHz, double spanHz);
+    // Demodulated audio, mono, Demodulator::kOutputRate.
+    void audio(const QVector<float> &samples);
 
 private:
     void onSampleRate(double rate);
@@ -91,6 +106,7 @@ private:
     void onEnded(kr::kiwi::EndReason reason, const QString &detail);
     void applyTuning();
     void sendTune();
+    void feedSpectrum(const kr::kiwi::SndFrame &frame);
     void setStatus(Status s, const QString &detail = {});
 
     FavoriteConfig favorite_;
@@ -119,6 +135,10 @@ private:
     int nextRetryMs_ = 60 * 1000;
     // Limits retunes while the VFO knob spins (HANDOFF Master VFO).
     QTimer tuneGap_;
+    bool wantOn_ = false;
+    double sMeterDbm_ = -127.0;
+    std::vector<std::complex<float>> fftIn_;
+    std::vector<double> window_;
 };
 
 }  // namespace kr::rack

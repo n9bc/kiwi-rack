@@ -39,6 +39,8 @@ public:
     Tuning tuning() const { return current_; }
     bool keyed() const { return overActive_; }
     bool known() const { return rxHz_ > 0; }
+    // The frequency the SDR program shows (TCI vfo:0,0).
+    double displayHz() const { return rxHz_; }
 
 signals:
     void tuningChanged(const kr::rack::Tuning &tuning);

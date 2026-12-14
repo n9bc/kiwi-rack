@@ -35,12 +35,22 @@ public:
     QString recordingsRoot() const { return root_; }
     const std::vector<std::unique_ptr<FrontEnd>> &frontEnds() const { return frontEnds_; }
     MasterVfo &masterVfo() { return vfo_; }
+    bool radioConnected() const { return radioConnected_; }
+    bool keyed() const { return vfo_.keyed(); }
+    // Mute on TX: silence Front End audio while transmitting (recording carries on).
+    bool muteOnTx() const { return muteOnTx_; }
+    void setMuteOnTx(bool on);
+    // The Front End heard live (Solo); -1 for none.
+    int solo() const { return solo_; }
+    void setSolo(int index);
+    const OverSummary &lastOver() const { return lastOver_; }
 
 signals:
     void armedChanged(bool armed);
     void overStarted();
     void overSaved(const kr::rack::OverSummary &summary);
     void radioConnectedChanged(bool connected);
+    void settingsChanged();
 
 private:
     void onOverStarted();
@@ -54,6 +64,10 @@ private:
     std::vector<std::unique_ptr<FrontEnd>> frontEnds_;
     QSet<QString> timedOut_;        // host:port of Stations that timed us out
     bool armed_ = false;
+    bool radioConnected_ = false;
+    bool muteOnTx_ = false;
+    int solo_ = 0;
+    OverSummary lastOver_;
     bool overActive_ = false;
     bool tailPending_ = false;
     QDateTime keyUpUtc_;

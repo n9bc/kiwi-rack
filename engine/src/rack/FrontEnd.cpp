@@ -6,10 +6,35 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <complex>
 
 namespace kr::rack {
 
 namespace {
+// In-place radix-2 FFT (size a power of two).
+void fft(std::vector<std::complex<double>> &a) {
+    const size_t n = a.size();
+    for (size_t i = 1, j = 0; i < n; ++i) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap(a[i], a[j]);
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        const double ang = -2.0 * M_PI / double(len);
+        const std::complex<double> wl(std::cos(ang), std::sin(ang));
+        for (size_t i = 0; i < n; i += len) {
+            std::complex<double> w(1.0);
+            for (size_t k = 0; k < len / 2; ++k) {
+                const auto u = a[i + k], v = a[i + k + len / 2] * w;
+                a[i + k] = u + v;
+                a[i + k + len / 2] = u - v;
+                w *= wl;
+            }
+        }
+    }
+}
+
 constexpr int kFirstRetryMs = 60 * 1000;
 // At most 20 retunes a second per Kiwi while the VFO knob spins.
 constexpr int kTuneGapMs = 50;
@@ -65,6 +90,12 @@ double FrontEnd::delaySeconds() const {
 
 void FrontEnd::powerOn() {
     if (kiwi_) return;
+    if (!haveTuning_) {
+        wantOn_ = true;
+        setStatus(Status::Connecting, QStringLiteral("waiting for the radio's frequency"));
+        return;
+    }
+    wantOn_ = false;
     kiwi_ = std::make_unique<KiwiClient>(favorite_.host, favorite_.port, clientName_);
     kiwi_->setManualGain(favorite_.manualGain);
     connect(kiwi_.get(), &KiwiClient::sampleRateKnown, this, &FrontEnd::onSampleRate);
@@ -79,6 +110,7 @@ void FrontEnd::powerOff() {
     // Powered Off releases the Kiwi Channel at once (HANDOFF Connections).
     retry_.stop();
     tuneGap_.stop();
+    wantOn_ = false;
     if (kiwi_) {
         kiwi_->disconnect(this);
         kiwi_->close();
@@ -94,6 +126,10 @@ void FrontEnd::powerOff() {
 void FrontEnd::setTuning(const Tuning &tuning) {
     tuning_ = tuning;
     haveTuning_ = true;
+    if (wantOn_ && !kiwi_) {
+        powerOn();
+        return;
+    }
     applyTuning();
 }
 
@@ -158,9 +194,51 @@ void FrontEnd::onFrame(const kr::kiwi::SndFrame &frame) {
     meter_->feed(frame.iq, now, frame.clipped);
     if (!recording_) meter_->forgetBefore(now - 10.0);
 
-    std::vector<float> audio = demod_->process(frame.iq);
-    if (recording_) audio_.insert(audio_.end(), audio.begin(), audio.end());
-    // Live audio output to the sound card comes with the Front Ends.
+    feedSpectrum(frame);
+
+    std::vector<float> out = demod_->process(frame.iq);
+    if (recording_) audio_.insert(audio_.end(), out.begin(), out.end());
+    if (!out.empty()) emit audio(QVector<float>(out.begin(), out.end()));
+}
+
+void FrontEnd::setManualGain(int gain) {
+    favorite_.manualGain = std::clamp(gain, 0, 120);
+    if (kiwi_) kiwi_->setManualGain(favorite_.manualGain);
+}
+
+void FrontEnd::feedSpectrum(const kr::kiwi::SndFrame &frame) {
+    // The S-meter follows the Kiwi's own reading, smoothed a little.
+    sMeterDbm_ = 0.7 * sMeterDbm_ + 0.3 * frame.rssiDbm;
+    constexpr int kSize = 1024;
+    constexpr int kHop = kSize / 2;
+    if (window_.empty()) {
+        window_.resize(kSize);
+        for (int i = 0; i < kSize; ++i) {
+            const double x = 2.0 * M_PI * i / (kSize - 1);
+            window_[i] = 0.35875 - 0.48829 * std::cos(x) + 0.14128 * std::cos(2 * x)
+                         - 0.01168 * std::cos(3 * x);      // Blackman-Harris
+        }
+    }
+    fftIn_.insert(fftIn_.end(), frame.iq.begin(), frame.iq.end());
+    while (int(fftIn_.size()) >= kSize) {
+        std::vector<std::complex<double>> x(kSize);
+        for (int i = 0; i < kSize; ++i) x[i] = std::complex<double>(fftIn_[i]) * window_[i];
+        fft(x);
+        // Power per bin, FFT-shifted so the lowest frequency comes first.
+        QVector<float> db(kSize);
+        double total = 0.0;
+        std::vector<double> p(kSize);
+        for (int i = 0; i < kSize; ++i) {
+            p[i] = std::norm(x[(i + kSize / 2) % kSize]);
+            total += p[i];
+        }
+        // Calibrated so the bins add up to the Kiwi's own passband reading.
+        const double offset = sMeterDbm_ - 10.0 * std::log10(std::max(total, 1e-30));
+        for (int i = 0; i < kSize; ++i)
+            db[i] = float(10.0 * std::log10(std::max(p[i], 1e-30)) + offset);
+        emit spectrum(db, kiwiCenterHz_, demod_ ? double(demod_->inputRate()) : 12000.0);
+        fftIn_.erase(fftIn_.begin(), fftIn_.begin() + kHop);
+    }
 }
 
 void FrontEnd::onEnded(EndReason reason, const QString &detail) {

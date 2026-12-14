@@ -13,6 +13,7 @@ add_library(kiwirack_core STATIC
     src/rack/FrontEnd.h           src/rack/FrontEnd.cpp
     src/rack/Rack.h               src/rack/Rack.cpp
     src/rack/RackConfig.h         src/rack/RackConfig.cpp
+    src/rack/RackServer.h         src/rack/RackServer.cpp
 )
 target_include_directories(kiwirack_core PUBLIC src)
 target_link_libraries(kiwirack_core PUBLIC Qt6::Core Qt6::Network Qt6::WebSockets wdsp)
@@ -29,7 +30,7 @@ add_library(kiwirack_fakes STATIC
 target_include_directories(kiwirack_fakes PUBLIC tests)
 target_link_libraries(kiwirack_fakes PUBLIC kiwirack_core)
 
-foreach(t tst_kiwiprotocol tst_tciparser tst_mastervfo tst_hearing tst_overfiles tst_demodulator tst_rack)
+foreach(t tst_kiwiprotocol tst_tciparser tst_mastervfo tst_hearing tst_overfiles tst_demodulator tst_rack tst_rackserver)
     add_executable(${t} tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE kiwirack_core kiwirack_fakes Qt6::Test)
     add_test(NAME ${t} COMMAND ${t})
