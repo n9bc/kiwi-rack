@@ -33,6 +33,26 @@ bool parseGps(const QString &text, double *lat, double *lon) {
     return a && b && !(*lat == 0.0 && *lon == 0.0);
 }
 
+bool gridToLatLon(const QString &grid, double *lat, double *lon) {
+    const QString g = grid.trimmed().toUpper();
+    if (g.size() != 4 && g.size() != 6) return false;
+    const auto in = [](QChar c, char a, char z) { return c.toLatin1() >= a && c.toLatin1() <= z; };
+    if (!in(g[0], 'A', 'R') || !in(g[1], 'A', 'R') || !in(g[2], '0', '9') || !in(g[3], '0', '9')) return false;
+    double lo = (g[0].toLatin1() - 'A') * 20.0 - 180.0 + (g[2].toLatin1() - '0') * 2.0;
+    double la = (g[1].toLatin1() - 'A') * 10.0 - 90.0 + (g[3].toLatin1() - '0') * 1.0;
+    if (g.size() == 6) {
+        if (!in(g[4], 'A', 'X') || !in(g[5], 'A', 'X')) return false;
+        lo += (g[4].toLatin1() - 'A') * (2.0 / 24.0) + 1.0 / 24.0;
+        la += (g[5].toLatin1() - 'A') * (1.0 / 24.0) + 0.5 / 24.0;
+    } else {
+        lo += 1.0;
+        la += 0.5;
+    }
+    *lat = la;
+    *lon = lo;
+    return true;
+}
+
 double milesBetween(double lat1, double lon1, double lat2, double lon2) {
     constexpr double kEarthMiles = 3958.8;
     const double r = M_PI / 180.0;
@@ -83,6 +103,7 @@ QList<Station> parseDirectory(const QByteArray &text) {
         }
         s.location = o.value(u"loc").toString();
         s.antenna = o.value(u"antenna").toString();
+        if (o.contains(u"ext_api")) s.apiChannels = toInt(o.value(u"ext_api"), -1);
         out.append(s);
     }
     return out;

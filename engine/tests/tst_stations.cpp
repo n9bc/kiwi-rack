@@ -39,7 +39,7 @@ private slots:
         const QByteArray js =
             "var kiwisdr_com = [\n"
             "          {\"name\":\"Kiwi A\",\"url\":\"http://a.example.net:8073\",\"gps\":\"(41.5, -88.1)\",\"snr\":\"20,15\",\n"
-            "           \"users\":\"1\",\"users_max\":\"4\",\"offline\":\"no\",\"bands\":\"0-30000000\",\"loc\":\"Illinois\"},\n"
+            "           \"users\":\"1\",\"users_max\":\"4\",\"offline\":\"no\",\"bands\":\"0-30000000\",\"loc\":\"Illinois\",\"ext_api\":\"0\"},\n"
             "          {\"name\":\"Kiwi B\",\"url\":\"http://b.example.net:8074\",\"gps\":\"\",\"snr\":\"\",\"users\":\"4\",\n"
             "           \"users_max\":\"4\",\"offline\":\"yes\",\"bands\":\"0-30000000\"},\n"
             "        ];\n";
@@ -55,6 +55,17 @@ private slots:
         QVERIFY(list[1].offline);
         QVERIFY(!list[1].hasGps);
         QCOMPARE(list[1].port, 8074);
+        QCOMPARE(list[0].apiChannels, 0);
+        QCOMPARE(list[1].apiChannels, -1);
+    }
+
+    void gridLocators() {
+        double lat = 0, lon = 0;
+        QVERIFY(kr::directory::gridToLatLon(QStringLiteral("FN31pr"), &lat, &lon));
+        // FN31pr is around 41.7 N, 72.7 W.
+        QVERIFY2(std::abs(lat - 41.73) < 0.05 && std::abs(lon + 72.71) < 0.05,
+                 qPrintable(QStringLiteral("%1 %2").arg(lat).arg(lon)));
+        QVERIFY(!kr::directory::gridToLatLon(QStringLiteral("ZZ99"), &lat, &lon));
     }
 
     void distances() {

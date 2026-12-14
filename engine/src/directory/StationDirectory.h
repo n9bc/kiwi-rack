@@ -26,6 +26,8 @@ struct Station {
     double maxHz = 30e6;
     QString location;
     QString antenna;
+    // Channels open to non-browser clients like the Rack ("ext_api"); -1 when not listed.
+    int apiChannels = -1;
 
     QString key() const { return QStringLiteral("%1:%2").arg(host.toLower()).arg(port); }
     int freeChannels() const { return usersMax - users; }
@@ -39,13 +41,16 @@ QList<Station> parseDirectory(const QByteArray &text);
 // Great-circle distance in statute miles.
 double milesBetween(double lat1, double lon1, double lat2, double lon2);
 
+// Converts a Maidenhead locator (4 or 6 characters) to the centre of its square.
+bool gridToLatLon(const QString &grid, double *lat, double *lon);
+
 // Parses a "(lat, lon)" GPS string.
 bool parseGps(const QString &text, double *lat, double *lon);
 
 class StationDirectory : public QObject {
     Q_OBJECT
 public:
-    static constexpr const char *kDefaultUrl = "https://rx.linkfanel.net/kiwisdr_com.js";
+    static constexpr const char *kDefaultUrl = "http://rx.linkfanel.net/kiwisdr_com.js";
 
     explicit StationDirectory(QUrl url = QUrl(QString::fromLatin1(kDefaultUrl)),
                               QString cacheFile = {}, QObject *parent = nullptr);

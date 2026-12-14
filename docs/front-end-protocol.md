@@ -61,9 +61,9 @@ A refused command gets `{"type":"error","message":"…"}`.
 
 ## rack.json additions
 
-- `"home": {"lat": 41.9, "lon": -88.0}`: for distances in the picker.
+- `"home": {"lat": 41.9, "lon": -88.0}` or `"homeGrid": "FN31pr"`: for distances in the picker.
 - `"auto": true` on a Front End: filled by Audition. A Front End may be Auto with no host yet.
-- `"directoryUrl"`: the directory to read (default `https://rx.linkfanel.net/kiwisdr_com.js`).
+- `"directoryUrl"`: the directory to read (default `http://rx.linkfanel.net/kiwisdr_com.js`; HTTPS does not answer). Stations whose `ext_api` is 0 refuse non-browser clients and are never auditioned.
 - `"auditionRadiusMiles"`: limit Audition candidates to this distance from home (0: no limit).
 
 The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).

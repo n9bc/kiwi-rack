@@ -1,5 +1,7 @@
 #include "rack/RackConfig.h"
 
+#include "directory/StationDirectory.h"
+
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -30,6 +32,9 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
         c.homeLatitude = home.value(u"lat").toDouble();
         c.homeLongitude = home.value(u"lon").toDouble();
     }
+    if (!c.hasHome && o.contains(u"homeGrid"))
+        c.hasHome = kr::directory::gridToLatLon(o.value(u"homeGrid").toString(), &c.homeLatitude,
+                                                &c.homeLongitude);
     c.directoryUrl = o.value(u"directoryUrl").toString();
     c.auditionRadiusMiles = o.value(u"auditionRadiusMiles").toDouble(0.0);
 
