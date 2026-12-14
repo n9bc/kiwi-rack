@@ -1,4 +1,4 @@
-# Kiwi-Rack engine: Kiwi connections, WDSP, TCI, Hearing test and recording (ADR 0010).
+# Nice Rack engine: Kiwi connections, WDSP, TCI, Hearing test and recording (ADR 0010).
 
 add_library(kiwirack_core STATIC
     src/kiwi/KiwiProtocol.h       src/kiwi/KiwiProtocol.cpp

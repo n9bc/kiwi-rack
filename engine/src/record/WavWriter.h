@@ -1,4 +1,4 @@
-// Kiwi-Rack: writes mono 32-bit float WAV files.
+// Nice Rack: writes mono 32-bit float WAV files.
 #pragma once
 
 #include <QString>

@@ -1,4 +1,4 @@
-// Kiwi-Rack: the KiwiSDR client protocol, as pure functions (no sockets).
+// Nice Rack: the KiwiSDR client protocol, as pure functions (no sockets).
 //
 // Message shapes follow the KiwiSDR server (github.com/jks-prv/KiwiSDR) and the
 // reference client kiwiclient (github.com/jks-prv/kiwiclient, kiwi/client.py).

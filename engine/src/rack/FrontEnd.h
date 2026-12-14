@@ -1,4 +1,4 @@
-// Kiwi-Rack: one Front End's engine side: its Kiwi connection, Local DSP,
+// Nice Rack: one Front End's engine side: its Kiwi connection, Local DSP,
 // Hearing measurement and Recording.
 #pragma once
 

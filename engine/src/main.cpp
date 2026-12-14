@@ -1,4 +1,4 @@
-// Kiwi-Rack engine, run without a Front End: follows the SDR program over TCI
+// Nice Rack engine, run without a Front End: follows the SDR program over TCI
 // and records each Over while Armed.
 //
 //   kiwi-rack-engine --config rack.json [--arm]
@@ -14,7 +14,7 @@ int main(int argc, char **argv) {
     QCoreApplication::setApplicationVersion(QStringLiteral(PROJECT_VERSION));
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("Kiwi-Rack engine"));
+    args.setApplicationDescription(QStringLiteral("Nice Rack engine"));
     args.addHelpOption();
     args.addVersionOption();
     const QCommandLineOption config({QStringLiteral("c"), QStringLiteral("config")},

@@ -1,4 +1,4 @@
-// Kiwi-Rack: the Rack: up to six Front Ends following the Master VFO, and the
+// Nice Rack: the Rack: up to six Front Ends following the Master VFO, and the
 // Armed / Over / Recording cycle (HANDOFF Recording, ADR 0005, 0006).
 #pragma once
 

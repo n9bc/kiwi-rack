@@ -1,6 +1,6 @@
-# Kiwi-Rack
+# Nice Rack
 
-Kiwi-Rack is a companion app for checking how your transmitted audio sounds far away. It runs six receivers at once, each on a different public [KiwiSDR](http://kiwisdr.com/), and all six follow your own radio's frequency over TCI. When you key up, it records how each distant KiwiSDR heard you and keeps the recordings from the ones that heard you clearly.
+Nice Rack is a companion app for checking how your transmitted audio sounds far away. It runs six receivers at once, each on a different public [KiwiSDR](http://kiwisdr.com/), and all six follow your own radio's frequency over TCI. When you key up, it records how each distant KiwiSDR heard you and keeps the recordings from the ones that heard you clearly.
 
 It runs beside your SDR program (Lyra first; any program with a TCI server) on the same computer, on macOS and Windows. Receive audio is demodulated on your machine by WDSP, so every remote station sounds like your own radio.
 
@@ -14,7 +14,7 @@ Milestone 1 of the engine is in [`engine/`](engine/README.md): Kiwi connections,
 
 ## Station etiquette
 
-Kiwi-Rack identifies itself to every station as `N9BC`. It holds at most one channel on any one KiwiSDR, skips stations that need a password, and never reconnects to a station that has timed it out.
+Nice Rack identifies itself to every station as `N9BC`. It holds at most one channel on any one KiwiSDR, skips stations that need a password, and never reconnects to a station that has timed it out.
 
 ## Licence
 

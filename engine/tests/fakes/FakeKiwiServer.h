@@ -1,4 +1,4 @@
-// Kiwi-Rack tests: a fake KiwiSDR that speaks enough of the protocol for the
+// Nice Rack tests: a fake KiwiSDR that speaks enough of the protocol for the
 // Rack: auth, sample rate, I/Q streaming in real time, and end messages.
 #pragma once
 

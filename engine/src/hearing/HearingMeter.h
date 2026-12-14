@@ -1,4 +1,4 @@
-// Kiwi-Rack: the Hearing test (ADR 0005).
+// Nice Rack: the Hearing test (ADR 0005).
 //
 // Measured on the Kiwi's I/Q before any AGC, inside the Home Radio's filter
 // width, at the signal's offset from the Kiwi's centre:
