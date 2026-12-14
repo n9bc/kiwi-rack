@@ -32,7 +32,10 @@ jobs:
           cmake --build build
           echo "VERSION=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
       - name: Test
-        run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+        # A failure is run again verbosely to show what it said; the step still fails.
+        run: |
+          export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1
+          ctest --test-dir build --output-on-failure || { ctest --test-dir build --rerun-failed -V; exit 1; }
       - name: Render the six faces
         continue-on-error: true
         run: |
