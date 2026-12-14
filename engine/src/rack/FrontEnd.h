@@ -104,6 +104,8 @@ signals:
     void spectrum(const QVector<float> &dbm, double centerHz, double spanHz);
     // Demodulated audio, mono, Demodulator::kOutputRate.
     void audio(const QVector<float> &samples);
+    // Every I/Q frame as the Kiwi sent it, at the Kiwi's own sample rate.
+    void iqFrame(const kr::kiwi::SndFrame &frame, double sampleRate);
 
 private:
     void onSampleRate(double rate);

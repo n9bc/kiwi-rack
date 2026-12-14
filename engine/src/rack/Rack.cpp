@@ -89,6 +89,12 @@ Rack::Rack(RackConfig config, QObject *parent)
             saveState();
             qCInfo(lcRack) << host << "timed us out:" << kr::kiwi::toString(reason);
         });
+        // Audition scores a station the rack already holds from this stream.
+        connect(raw, &FrontEnd::iqFrame, this, [this, raw](const kr::kiwi::SndFrame &f, double rate) {
+            if (!audition_.running()) return;
+            const FavoriteConfig &fav = raw->favorite();
+            audition_.feedHeld(QStringLiteral("%1:%2").arg(fav.host.toLower()).arg(fav.port), f, rate);
+        });
         frontEnds_.push_back(std::move(fe));
     }
     connect(&vfo_, &MasterVfo::tuningChanged, this, [this](const Tuning &t) {

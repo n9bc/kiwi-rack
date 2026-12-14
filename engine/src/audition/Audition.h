@@ -8,6 +8,7 @@
 
 #include <QElapsedTimer>
 #include <QHash>
+#include <QSet>
 #include <QObject>
 #include <QTimer>
 
@@ -61,7 +62,13 @@ public:
     // Settling and measuring time per candidate (0.5 s + 3 s).
     void setTimes(int settleMs, int measureMs) { settleMs_ = settleMs; measureMs_ = measureMs; }
 
-    void start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning);
+    // held: keys ("host:port", lower case) of candidates the rack is already
+    // receiving. They are scored from that stream (feedHeld) instead of a
+    // second connection, which a Kiwi with no free seat would refuse.
+    void start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning,
+               QSet<QString> held = {});
+    // A frame from the rack's own connection to the station with this key.
+    void feedHeld(const QString &key, const kr::kiwi::SndFrame &frame, double sampleRate);
     void cancel();
     // Stops now and keeps what was scored so far, as if it had finished.
     // Returns how many stations were scored.
@@ -91,6 +98,7 @@ private:
         QTimer deadline;
         bool streaming = false;
         bool timedUserOut = false;
+        bool held = false;        // scored from the rack's own stream; no kiwi
     };
     void launchMore();
     void finishProbe(Probe *p, const QString &reason);
@@ -102,6 +110,7 @@ private:
     bool running_ = false;
     kr::rack::Tuning tuning_;
     QList<kr::directory::Station> queue_;
+    QSet<QString> held_;
     std::vector<std::unique_ptr<Probe>> probes_;
     QList<Result> partial_;
     QList<Result> results_;

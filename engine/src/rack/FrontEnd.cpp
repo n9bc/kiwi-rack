@@ -177,6 +177,7 @@ void FrontEnd::applyTuning() {
 
 void FrontEnd::onFrame(const kr::kiwi::SndFrame &original) {
     if (!demod_ || !meter_) return;
+    emit iqFrame(original, kiwiRate_);
     kr::kiwi::SndFrame resampled;
     if (resampler_) {
         resampled = original;

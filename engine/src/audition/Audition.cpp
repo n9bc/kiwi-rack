@@ -67,8 +67,10 @@ Audition::Audition(QString clientName, QObject *parent)
 
 Audition::~Audition() { cancel(); }
 
-void Audition::start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning) {
+void Audition::start(QList<kr::directory::Station> candidates, const kr::rack::Tuning &tuning,
+                     QSet<QString> held) {
     cancel();
+    held_ = std::move(held);
     if (candidates.size() > kMaxTries) candidates = candidates.mid(0, kMaxTries);
     tuning_ = tuning;
     queue_ = std::move(candidates);
@@ -94,6 +96,22 @@ void Audition::cancel() {
     running_ = false;
 }
 
+void Audition::feedHeld(const QString &key, const kr::kiwi::SndFrame &frame, double sampleRate) {
+    if (!running_) return;
+    for (auto &p : probes_) {
+        if (!p->held || p->station.key() != key) continue;
+        if (!p->scorer) {
+            p->scorer = std::make_unique<Scorer>(sampleRate > 16000 ? 20250 : 12000,
+                                                 tuning_.filterLowHz, tuning_.filterHighHz);
+            p->clock.start();
+            p->streaming = true;
+            p->deadline.start(settleMs_ + measureMs_);
+        }
+        if (p->clock.elapsed() >= settleMs_) p->scorer->feed(frame.iq, frame.rssiDbm);
+        return;
+    }
+}
+
 void Audition::launchMore() {
     int scored = 0;
     for (const Result &r : partial_) scored += r.measured ? 1 : 0;
@@ -103,6 +121,15 @@ void Audition::launchMore() {
         auto p = std::make_unique<Probe>();
         Probe *raw = p.get();
         raw->station = queue_.takeFirst();
+        if (held_.contains(raw->station.key())) {
+            // Scored from the rack's own connection: the scorer starts on its first frame.
+            raw->held = true;
+            raw->deadline.setSingleShot(true);
+            connect(&raw->deadline, &QTimer::timeout, this, [this, raw] { finishProbe(raw, {}); });
+            raw->deadline.start(6000);
+            probes_.push_back(std::move(p));
+            continue;
+        }
         raw->kiwi = std::make_unique<kr::kiwi::KiwiClient>(raw->station.host, raw->station.port, clientName_);
         raw->kiwi->tune(tuning_.centerHz);
         connect(raw->kiwi.get(), &kr::kiwi::KiwiClient::sampleRateKnown, this, [this, raw](double rate) {
@@ -187,10 +214,12 @@ void Audition::finishProbe(Probe *p, const QString &reason) {
     else qCInfo(lcAud) << r.station.name << r.scoreDb << "dB";
     partial_.append(r);
     p->deadline.stop();
-    p->kiwi->disconnect(this);
-    p->kiwi->close();             // release the channel at once
-    // The client may still be signalling; delete it later.
-    p->kiwi.release()->deleteLater();
+    if (p->kiwi) {
+        p->kiwi->disconnect(this);
+        p->kiwi->close();             // release the channel at once
+        // The client may still be signalling; delete it later.
+        p->kiwi.release()->deleteLater();
+    }
     probes_.erase(it);
     done_ = std::min(done_ + 1, total_);
     emit progress(done_, total_);

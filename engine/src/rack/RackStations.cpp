@@ -78,7 +78,15 @@ bool Rack::runAudition(QString *why) {
     const auto candidates = auditionCandidates();
     if (candidates.isEmpty()) return fail(QStringLiteral("no stations in the directory for this region yet"));
     lastAuditionStart_ = QDateTime::currentDateTimeUtc();
-    audition_.start(candidates, vfo_.tuning());
+    // Stations an Auto Front End is already receiving are scored from its own
+    // stream, so a Kiwi with no seat left is not marked full and dropped.
+    QSet<QString> held;
+    for (const auto &fe : frontEnds_) {
+        const FavoriteConfig &f = fe->favorite();
+        if (f.autoPick && !f.host.isEmpty() && fe->status() == FrontEnd::Status::Receiving)
+            held.insert(keyOf(f.host, f.port));
+    }
+    audition_.start(candidates, vfo_.tuning(), held);
     emit stationsChanged();
     return true;
 }

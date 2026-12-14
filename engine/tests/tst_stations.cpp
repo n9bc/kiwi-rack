@@ -170,6 +170,22 @@ private slots:
         QVERIFY(!rack.audition().running());
         QCOMPARE(rack.frontEnds()[1]->favorite().name, QStringLiteral("Loud"));
 
+        // Loud's only seat is held by Front End 1. A new Audition scores it from
+        // that stream instead of calling it full, so the Front End stays on it.
+        QVERIFY(rack.frontEnds()[1]->status() == FrontEnd::Status::Receiving);
+        QVERIFY2(rack.runAudition(&why), qPrintable(why));
+        QTRY_VERIFY_WITH_TIMEOUT(!rack.audition().running(), 15000);
+        {
+            const auto &again = rack.audition().results();
+            QString ranking;
+            for (const auto &r : again)
+                ranking += QStringLiteral("%1 %2 dB%3; ").arg(r.station.name).arg(r.scoreDb).arg(r.measured ? "" : " (" + r.reason + ")");
+            QVERIFY2(!again.isEmpty() && again[0].station.name == QStringLiteral("Loud") && again[0].measured,
+                     qPrintable(ranking));
+        }
+        QCOMPARE(rack.frontEnds()[1]->favorite().name, QStringLiteral("Loud"));
+        QVERIFY(rack.frontEnds()[1]->status() == FrontEnd::Status::Receiving);
+
         // A restart reuses the fresh Audition instead of running another.
         {
             Rack again(c);
