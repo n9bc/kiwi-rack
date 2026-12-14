@@ -57,6 +57,7 @@ jobs:
                     -RedirectStandardOutput smoke\engine.out -RedirectStandardError smoke\engine.err
           Start-Sleep 5
           $env:QT_FORCE_STDERR_LOGGING = '1'
+          $env:NICERACK_NO_VSYNC = '1'
           $env:QT_MESSAGE_PATTERN = '%{time process} %{category}: %{message}'
           $env:QSG_INFO = '1'
           $env:QSG_RENDER_TIMING = '1'

@@ -20,7 +20,11 @@
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
-    QSurfaceFormat::setDefaultFormat(QQuick3D::idealSurfaceFormat(4));
+    QSurfaceFormat format = QQuick3D::idealSurfaceFormat(4);
+    // NICERACK_NO_VSYNC=1 draws without waiting for the display, for machines with no real display
+    // (CI), where waiting for it can hold the window up for minutes.
+    if (qEnvironmentVariableIsSet("NICERACK_NO_VSYNC")) format.setSwapInterval(0);
+    QSurfaceFormat::setDefaultFormat(format);
     QGuiApplication::setApplicationName("Nice Rack");
     QGuiApplication::setOrganizationName("NiceRack");
     QGuiApplication::setDesktopFileName("nicerack");
