@@ -97,6 +97,9 @@ Rack::Rack(RackConfig config, QObject *parent)
     connect(directory_.get(), &kr::directory::StationDirectory::updated, this, &Rack::stationsChanged);
     connect(&audition_, &kr::audition::Audition::progress, this, &Rack::stationsChanged);
     connect(&audition_, &kr::audition::Audition::finished, this, [this] {
+        // Never connect again to a Station that timed the user out (ADR 0004).
+        for (const auto &r : audition_.results())
+            if (r.timedUserOut) timedOut_.insert(r.station.key());
         lastAuditionByBand_[int(audition_.frequencyHz() / 1e6)] = QDateTime::currentDateTimeUtc();
         assignAutoFrontEnds();
         emit stationsChanged();

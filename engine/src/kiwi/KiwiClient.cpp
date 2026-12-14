@@ -47,7 +47,9 @@ void KiwiClient::close() {
     keepalive_.stop();
     if (state_ == State::Ended || state_ == State::Idle) return;
     state_ = State::Ended;    // a deliberate close is not reported as an end
-    socket_.close();
+    // A socket that never connected is dropped; close() would try to write.
+    if (socket_.state() == QAbstractSocket::ConnectedState) socket_.close();
+    else socket_.abort();
     emit stateChanged(state_);
 }
 

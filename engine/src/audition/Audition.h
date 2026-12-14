@@ -22,6 +22,7 @@ struct Result {
     double scoreDb = -99.0;    // signal in the filter over the noise in the passband
     double noiseDbm = 0.0;
     QString reason;
+    bool timedUserOut = false; // inactivity / IP time limit / kicked: never connect again
 };
 
 // Scores one listening session from FFT power spectra: the 90th percentile,
@@ -54,7 +55,8 @@ public:
     ~Audition() override;
 
     static constexpr int kMaxParallel = 8;
-    static constexpr int kMaxCandidates = 50;
+    static constexpr int kMaxCandidates = 50;   // scored stations wanted
+    static constexpr int kMaxTries = 80;        // stations tried at most, to replace failures
 
     // Settling and measuring time per candidate (0.5 s + 3 s).
     void setTimes(int settleMs, int measureMs) { settleMs_ = settleMs; measureMs_ = measureMs; }
@@ -80,6 +82,7 @@ private:
         QElapsedTimer clock;
         QTimer deadline;
         bool streaming = false;
+        bool timedUserOut = false;
     };
     void launchMore();
     void finishProbe(Probe *p, const QString &reason);
