@@ -48,6 +48,7 @@ struct RackConfig {
     // Kiwis behind the shared kiwisdr.com proxy refused every connection from
     // the user's Mac, so Audition skips them unless this is set.
     bool auditionUsesProxy = false;
+    QString auditionRegion = QStringLiteral("us");   // "us", "au" or "world"
 
     static constexpr int kMaxFrontEnds = 6;
 };

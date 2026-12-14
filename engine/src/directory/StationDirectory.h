@@ -43,6 +43,13 @@ QList<Station> parseDirectory(const QByteArray &text);
 // Great-circle distance in statute miles.
 double milesBetween(double lat1, double lon1, double lat2, double lon2);
 
+// Audition regions. Decided from the station's GPS position, with its
+// location text ruling out Canada and Mexico near the US border.
+enum class Region { UnitedStates, Australia, World };
+Region regionFromName(const QString &name);     // "us", "au", "world"
+QString regionName(Region region);
+bool inRegion(const Station &station, Region region);
+
 // Converts a Maidenhead locator (4 or 6 characters) to the centre of its square.
 bool gridToLatLon(const QString &grid, double *lat, double *lon);
 

@@ -38,6 +38,7 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
     c.directoryUrl = o.value(u"directoryUrl").toString();
     c.auditionRadiusMiles = o.value(u"auditionRadiusMiles").toDouble(0.0);
     c.auditionUsesProxy = o.value(u"auditionUsesProxy").toBool(false);
+    c.auditionRegion = o.value(u"auditionRegion").toString(c.auditionRegion);
 
     QSet<QString> seen;
     for (const QJsonValue &v : o.value(u"frontEnds").toArray()) {
@@ -84,6 +85,7 @@ bool saveRackConfig(const QString &path, const RackConfig &c, QString *error) {
         list.append(j);
     }
     o[u"frontEnds"] = list;
+    o[u"auditionRegion"] = c.auditionRegion;
     QFile out(path + QStringLiteral(".tmp"));
     if (!out.open(QIODevice::WriteOnly) ||
         out.write(QJsonDocument(o).toJson(QJsonDocument::Indented)) < 0) {

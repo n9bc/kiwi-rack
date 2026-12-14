@@ -63,6 +63,11 @@ public:
     // Runs an Audition now on the Master VFO; false when it cannot.
     bool runAudition(QString *why = nullptr);
     QList<kr::directory::Station> auditionCandidates() const;
+    // Where Audition looks: "us" (default), "au" or "world". Saved.
+    QString auditionRegion() const { return config_.auditionRegion; }
+    void setAuditionRegion(const QString &region);
+    // Auditions are at least this far apart, to spare the Kiwis' per-IP time limits.
+    static constexpr int kAuditionGapSeconds = 120;
 
 signals:
     void armedChanged(bool armed);
@@ -108,6 +113,7 @@ private:
     void loadState();
     QTimer bandWatch_;
     int lastBand_ = -1;
+    QDateTime lastAuditionStart_;
     bool overActive_ = false;
     bool tailPending_ = false;
     QDateTime keyUpUtc_;

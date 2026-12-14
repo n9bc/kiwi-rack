@@ -162,6 +162,8 @@ void RackServer::onText(const QString &text) {
             sendError(qobject_cast<QWebSocket *>(sender()), err);
     } else if (cmd == u"auto" && fe) {
         rack_.setAuto(index);
+    } else if (cmd == u"region") {
+        rack_.setAuditionRegion(o.value(u"value").toString());
     } else if (cmd == u"audition") {
         QString why;
         if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
@@ -218,6 +220,7 @@ QByteArray RackServer::stateJson() const {
     a[u"total"] = aud.total();
     a[u"frequencyHz"] = aud.frequencyHz();
     a[u"results"] = int(aud.results().size());
+    a[u"region"] = rack_.auditionRegion();
     s[u"audition"] = a;
     s[u"directoryStations"] = int(const_cast<Rack &>(rack_).directory().stations().size());
     const OverSummary &o = rack_.lastOver();

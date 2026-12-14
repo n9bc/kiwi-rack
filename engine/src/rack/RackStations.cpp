@@ -47,6 +47,7 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
         if (s.offline || !s.covers(hz) || s.usersMax <= 0) continue;
         if (s.apiChannels == 0) continue;     // refuses non-browser clients
         if (s.viaProxy() && !config_.auditionUsesProxy) continue;
+        if (!kr::directory::inRegion(s, kr::directory::regionFromName(config_.auditionRegion))) continue;
         if (pinned.contains(s.key()) || timedOut_.contains(s.key()) || refusedRecently(s.key())) continue;
         // Auto Front Ends' own stations compete without needing a free seat.
         bool mine = false;
@@ -73,8 +74,15 @@ bool Rack::runAudition(QString *why) {
         auditionAfterOver_ = true;
         return fail(QStringLiteral("waits until the Over ends"));
     }
+    if (lastAuditionStart_.isValid()) {
+        const qint64 since = lastAuditionStart_.secsTo(QDateTime::currentDateTimeUtc());
+        if (since < kAuditionGapSeconds)
+            return fail(QStringLiteral("the last Audition was %1 s ago; wait %2 s")
+                            .arg(since).arg(kAuditionGapSeconds - since));
+    }
     const auto candidates = auditionCandidates();
-    if (candidates.isEmpty()) return fail(QStringLiteral("no stations in the directory yet"));
+    if (candidates.isEmpty()) return fail(QStringLiteral("no stations in the directory for this region yet"));
+    lastAuditionStart_ = QDateTime::currentDateTimeUtc();
     audition_.start(candidates, vfo_.tuning());
     emit stationsChanged();
     return true;
@@ -170,6 +178,14 @@ bool Rack::pin(int index, const QString &host, int port, const QString &name, QS
     saveConfig();
     emit stationsChanged();
     return true;
+}
+
+void Rack::setAuditionRegion(const QString &region) {
+    const QString name = kr::directory::regionName(kr::directory::regionFromName(region));
+    if (name == config_.auditionRegion) return;
+    config_.auditionRegion = name;
+    saveConfig();
+    emit stationsChanged();
 }
 
 void Rack::setAuto(int index) {

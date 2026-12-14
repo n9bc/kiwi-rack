@@ -68,6 +68,25 @@ private slots:
         QVERIFY(!kr::directory::gridToLatLon(QStringLiteral("ZZ99"), &lat, &lon));
     }
 
+    void regions() {
+        Station chicago = fakeStation(QStringLiteral("W9 Chicago"), 8073);
+        chicago.latitude = 41.88; chicago.longitude = -87.63; chicago.location = QStringLiteral("Chicago, IL");
+        Station toronto = chicago;
+        toronto.latitude = 43.65; toronto.longitude = -79.38; toronto.location = QStringLiteral("Toronto, Ontario, Canada");
+        Station sydney = chicago;
+        sydney.latitude = -33.87; sydney.longitude = 151.21; sydney.location = QStringLiteral("Sydney NSW");
+        Station hawaii = chicago;
+        hawaii.latitude = 21.3; hawaii.longitude = -157.85; hawaii.location = QStringLiteral("Honolulu");
+        using kr::directory::Region;
+        QVERIFY(kr::directory::inRegion(chicago, Region::UnitedStates));
+        QVERIFY(kr::directory::inRegion(hawaii, Region::UnitedStates));
+        QVERIFY(!kr::directory::inRegion(toronto, Region::UnitedStates));
+        QVERIFY(!kr::directory::inRegion(sydney, Region::UnitedStates));
+        QVERIFY(kr::directory::inRegion(sydney, Region::Australia));
+        QVERIFY(!kr::directory::inRegion(chicago, Region::Australia));
+        QVERIFY(kr::directory::inRegion(toronto, Region::World));
+    }
+
     void distances() {
         // Chicago to St. Louis is about 260 miles.
         const double d = kr::directory::milesBetween(41.88, -87.63, 38.63, -90.20);

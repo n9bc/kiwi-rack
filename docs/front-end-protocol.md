@@ -55,7 +55,8 @@ Text, JSON:
   auditioned stations first (by measured signal on the current band), then nearest (needs `home` in rack.json), then by directory SNR.
 - `{"cmd":"pin","index":2,"host":"…","port":8073,"name":"…"}`: makes that station the Front End's Favorite and turns Auto off. Saved to rack.json.
 - `{"cmd":"auto","index":2}`: hands the Front End to Audition mode (ADR 0012). Saved to rack.json.
-- `{"cmd":"audition"}`: runs an Audition now.
+- `{"cmd":"audition"}`: runs an Audition now. Refused within 2 minutes of the last one.
+- `{"cmd":"region","value":"us"}`: where Audition looks: `us` (default), `au` or `world`. Saved as `auditionRegion` in rack.json and shown as `audition.region` in the state.
 
 A refused command gets `{"type":"error","message":"…"}`.
 
