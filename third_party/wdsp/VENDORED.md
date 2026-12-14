@@ -15,4 +15,5 @@ On Windows the library is built from WDSP's own Windows code path (critical sect
 
 - `comm.h` includes `<windows.h>` in lower case, and on compilers other than MSVC defines `_int64` and makes `__forceinline` plain `inline`, so `mlog10` is still emitted out of line as MSVC does.
 - `iobuffs.h` names its struct `_wdsp_iob`, because `_iob` is a macro in the MinGW C library.
+- The channel thread's entry is `wdspmain` on Windows too (it was `main`, which a DLL may define but a program may not).
 - `analyzer.c` writes the 64-bit constant `1i64` as `1LL`.

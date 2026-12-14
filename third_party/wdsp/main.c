@@ -27,11 +27,8 @@ warren@wpratt.com
 #include "comm.h"
 //#include <avrt.h>
 
-#if defined(linux) || defined(__APPLE__)
+// Named wdspmain everywhere: WDSP built into a program, not a DLL, must not define main.
 void wdspmain(void *pargs)
-#else
-void main (void *pargs)
-#endif
 {
 #ifdef _WINDOWS_
 	DWORD taskIndex = 0;
