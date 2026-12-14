@@ -56,16 +56,18 @@ jobs:
           $engine = Start-Process "$d\kiwi-rack-engine.exe" -ArgumentList '--config', "$PWD\smoke\rack.json" -PassThru `
                     -RedirectStandardOutput smoke\engine.out -RedirectStandardError smoke\engine.err
           Start-Sleep 5
+          $env:QT_FORCE_STDERR_LOGGING = '1'
           $env:NICERACK_SCREENSHOT = "$PWD\smoke\nice-rack-windows.png:15"
-          $w = Start-Process "$d\nicerack.exe" -PassThru -Wait
+          $w = Start-Process "$d\nicerack.exe" -PassThru -Wait -RedirectStandardError smoke\window.err
           Write-Host "window exit code $($w.ExitCode)"
+          Get-Content smoke\window.err | Select-Object -Last 40
           Stop-Process -Id $engine.Id -ErrorAction SilentlyContinue
           Get-Content smoke\engine.err | Select-Object -Last 20
           if (-not (Test-Path smoke\nice-rack-windows.png)) { throw 'the window did not save its screenshot' }
 
           # With no engine running, the window starts its own and must stop it when it closes.
           $env:NICERACK_SCREENSHOT = "$PWD\smoke\own-engine.png:10"
-          Start-Process "$d\nicerack.exe" -Wait | Out-Null
+          Start-Process "$d\nicerack.exe" -Wait -RedirectStandardError smoke\own-engine-window.err | Out-Null
           Start-Sleep 1
           Stop-Process -Id $demo.Id -ErrorAction SilentlyContinue
           $log = "$env:LOCALAPPDATA\nice-rack\engine.log"

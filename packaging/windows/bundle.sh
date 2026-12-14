@@ -16,6 +16,16 @@ deploy=$(command -v windeployqt6 || command -v windeployqt-qt6 || command -v win
 "$deploy" --release --no-translations --qmldir "$root/frontend/qml" "$out/nicerack.exe"
 "$deploy" --release --no-translations "$out/kiwi-rack-engine.exe" "$out/kiwi-rack-demo-radios.exe"
 
+# MSYS2's Qt looks for its QML modules under share/qt6/qml beside the program; windeployqt puts
+# them in qml/, and its plugins in folders beside the program.
+cat > "$out/qt.conf" <<'CONF'
+[Paths]
+Prefix = .
+Plugins = .
+QmlImports = qml
+Qml2Imports = qml
+CONF
+
 # windeployqt brings Qt itself; the MinGW runtime, FFTW and the libraries Qt was built with
 # (ICU, HarfBuzz, FreeType, zstd...) come from the MSYS2 prefix. Copy every DLL any file in the
 # folder needs from there, until nothing new turns up.
