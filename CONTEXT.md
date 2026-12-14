@@ -14,6 +14,13 @@ _Avoid_: Web SDR, WebSDR (PA3FWM's separate system, out of scope), OpenWebRX (ou
 A Remote Receiver the user has assigned by hand to a Front End, optionally with a name of the user's choosing. No two Front Ends may share a Favorite.
 _Avoid_: Preset, bookmark, pinned station
 
+**Audition**:
+A short trial of up to 50 Remote Receivers on the Master VFO's frequency, a few at a time for about 6 seconds each, to rank them by measured signal. The best fill the Auto Front Ends (ADR 0012).
+_Avoid_: scan, sweep
+
+**Auto Front End**:
+A Front End that takes its Remote Receiver from the latest Audition instead of being pinned to a Favorite.
+
 **Stand-in**:
 A Remote Receiver picked automatically from the public KiwiSDR directory to fill a Front End while its Favorite is full, offline or has timed the user out. It is the free receiver with the best signal within a set distance of the Favorite (300 miles by default; distances are always shown in miles). It is never a Remote Receiver another Front End holds, nor one that needs a password. It stays in place while its signal is good, and the Front End returns to the Favorite only when the Stand-in's signal degrades and the Favorite is free (thresholds in ADR 0009).
 _Avoid_: Backup, fallback, substitute

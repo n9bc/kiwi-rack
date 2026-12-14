@@ -11,6 +11,8 @@ namespace kr::rack {
 
 namespace {
 constexpr int kFirstRetryMs = 60 * 1000;
+// At most 20 retunes a second per Kiwi while the VFO knob spins.
+constexpr int kTuneGapMs = 50;
 constexpr int kMaxRetryMs = 15 * 60 * 1000;
 }  // namespace
 
@@ -44,6 +46,9 @@ FrontEnd::FrontEnd(FavoriteConfig favorite, QString clientName, double assumedDe
     retry_.setSingleShot(true);
     retry_.setInterval(kFirstRetryMs);
     connect(&retry_, &QTimer::timeout, this, &FrontEnd::powerOn);
+    tuneGap_.setSingleShot(true);
+    tuneGap_.setInterval(kTuneGapMs);
+    connect(&tuneGap_, &QTimer::timeout, this, &FrontEnd::sendTune);
 }
 
 FrontEnd::~FrontEnd() {
@@ -74,6 +79,7 @@ void FrontEnd::powerOn() {
 void FrontEnd::powerOff() {
     // Powered Off releases the Kiwi Channel at once (HANDOFF Connections).
     retry_.stop();
+    tuneGap_.stop();
     if (kiwi_) {
         kiwi_->disconnect(this);
         kiwi_->close();
@@ -104,6 +110,13 @@ void FrontEnd::onSampleRate(double rate) {
     applyTuning();
 }
 
+void FrontEnd::sendTune() {
+    if (!kiwi_ || kiwiCenterHz_ <= 0.0) return;
+    if (kiwi_->tunedFrequencyHz() == kiwiCenterHz_) return;
+    kiwi_->tune(kiwiCenterHz_);
+    tuneGap_.start();
+}
+
 void FrontEnd::applyTuning() {
     if (!haveTuning_ || !kiwi_) return;
     if (!tuning_.supported) return;     // hold the last setting
@@ -117,11 +130,11 @@ void FrontEnd::applyTuning() {
         setStatus(demod_ ? Status::Receiving : Status::Connecting);
 
     // Every VFO move retunes the Kiwi itself, so its real frequency always
-    // matches the Master VFO (HANDOFF Master VFO).
-    if (target != kiwiCenterHz_ || kiwi_->tunedFrequencyHz() != target) {
-        kiwiCenterHz_ = target;
-        kiwi_->tune(target);
-    }
+    // matches the Master VFO (HANDOFF Master VFO). The first move goes out at
+    // once; while the knob keeps spinning, the latest frequency goes out at
+    // most once per kTuneGapMs, and the last one is never dropped.
+    kiwiCenterHz_ = target;
+    if (!tuneGap_.isActive()) sendTune();
     offsetHz_ = 0.0;
     if (demod_) {
         demod_->setMode(tuning_.mode);

@@ -88,6 +88,7 @@ private:
     void onFrame(const kr::kiwi::SndFrame &frame);
     void onEnded(kr::kiwi::EndReason reason, const QString &detail);
     void applyTuning();
+    void sendTune();
     void setStatus(Status s, const QString &detail = {});
 
     FavoriteConfig favorite_;
@@ -112,6 +113,8 @@ private:
     std::vector<float> audio_;
     bool savedCleanup_ = false;
     QTimer retry_;
+    // Limits retunes while the VFO knob spins (HANDOFF Master VFO).
+    QTimer tuneGap_;
 };
 
 }  // namespace kr::rack
