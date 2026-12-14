@@ -69,7 +69,9 @@ public:
     // How long to wait before trying a full, offline or dropped Favorite again.
     // Stations that timed us out or need a password are never retried.
     // The first wait is 1 minute and doubles after each failure, up to 15.
-    void setRetrySeconds(double seconds) { retry_.setInterval(int(seconds * 1000)); }
+    void setRetrySeconds(double seconds) { firstRetryMs_ = nextRetryMs_ = int(seconds * 1000); }
+    // The wait before the next retry, for tests.
+    int nextRetryMs() const { return nextRetryMs_; }
 
     // Recording an Over (ADR 0005, 0007). Times are steadySeconds().
     void startOver(double keyUpSeconds);
@@ -113,6 +115,8 @@ private:
     std::vector<float> audio_;
     bool savedCleanup_ = false;
     QTimer retry_;
+    int firstRetryMs_ = 60 * 1000;
+    int nextRetryMs_ = 60 * 1000;
     // Limits retunes while the VFO knob spins (HANDOFF Master VFO).
     QTimer tuneGap_;
 };

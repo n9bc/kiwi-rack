@@ -44,7 +44,6 @@ FrontEnd::FrontEnd(FavoriteConfig favorite, QString clientName, double assumedDe
     : QObject(parent), favorite_(std::move(favorite)), clientName_(std::move(clientName)),
       assumedDelay_(assumedDelaySeconds) {
     retry_.setSingleShot(true);
-    retry_.setInterval(kFirstRetryMs);
     connect(&retry_, &QTimer::timeout, this, &FrontEnd::powerOn);
     tuneGap_.setSingleShot(true);
     tuneGap_.setInterval(kTuneGapMs);
@@ -99,7 +98,7 @@ void FrontEnd::setTuning(const Tuning &tuning) {
 }
 
 void FrontEnd::onSampleRate(double rate) {
-    if (retry_.interval() > kFirstRetryMs) retry_.setInterval(kFirstRetryMs);
+    nextRetryMs_ = firstRetryMs_;
     // WDSP and the meter run at the nominal rate. The true rate differs by
     // about 0.01 %; drift correction is a later task.
     const int nominal = rate > 16000 ? 20250 : 12000;
@@ -179,8 +178,10 @@ void FrontEnd::onEnded(EndReason reason, const QString &detail) {
         // failure: 1, 2, 4 ... up to 15 minutes.
         QMetaObject::invokeMethod(this, [this] {
             kiwi_.reset();
-            retry_.start();
-            retry_.setInterval(std::min(retry_.interval() * 2, kMaxRetryMs));
+            // Start with this wait, then double the next one. (Changing the
+            // interval of a running QTimer would restart it.)
+            retry_.start(nextRetryMs_);
+            nextRetryMs_ = std::min(nextRetryMs_ * 2, std::max(kMaxRetryMs, firstRetryMs_));
         }, Qt::QueuedConnection);
     }
     setStatus(Status::Unavailable,

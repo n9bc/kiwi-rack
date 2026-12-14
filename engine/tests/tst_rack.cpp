@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
+#include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -187,6 +188,27 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Unavailable, 5000);
         kiwi.setRefusal({});
         QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+    }
+
+    void firstRetryWaitsOneIntervalThenDoubles() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        kiwi.setRefusal(QStringLiteral("too_busy=4"));
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        FrontEnd *fe = rack.frontEnds()[0].get();
+        fe->setRetrySeconds(1.0);
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(fe->status() == FrontEnd::Status::Unavailable, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(fe->nextRetryMs(), 2000, 2000);   // first retry scheduled
+        QElapsedTimer t;
+        t.start();
+        kiwi.setRefusal({});
+        QTRY_VERIFY_WITH_TIMEOUT(fe->status() == FrontEnd::Status::Receiving, 5000);
+        // One interval, not two (a running QTimer restarts when its interval changes).
+        QVERIFY2(t.elapsed() < 1700, qPrintable(QString::number(t.elapsed())));
+        QCOMPARE(fe->nextRetryMs(), 1000);                             // reset once connected
     }
 
     void measuresDelayFromGpsTimestamps() {
