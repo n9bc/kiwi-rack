@@ -7,10 +7,10 @@ file(GLOB PANEL_SOURCES CONFIGURE_DEPENDS src/panel/*.cpp src/panel/*.h src/pane
 
 add_library(nicerack_panel STATIC ${PANEL_SOURCES})
 target_include_directories(nicerack_panel PUBLIC src)
-target_link_libraries(nicerack_panel PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Quick3D Qt6::Concurrent)
+target_link_libraries(nicerack_panel PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Quick3D Qt6::Concurrent Qt6::WebSockets Qt6::Multimedia)
 target_compile_options(nicerack_panel PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wno-missing-field-initializers>)
 
-file(GLOB RACK_SOURCES CONFIGURE_DEPENDS src/rack/*.cpp src/rack/*.h)
+file(GLOB RACK_SOURCES CONFIGURE_DEPENDS src/rack/*.cpp src/rack/*.h src/screens/*.cpp src/screens/*.h)
 target_sources(nicerack_panel PRIVATE ${RACK_SOURCES})
 
 qt_add_executable(nicerack-snapshot src/app/snapshot.cpp)
