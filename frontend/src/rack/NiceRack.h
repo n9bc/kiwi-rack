@@ -66,7 +66,7 @@ class NiceRack : public QObject {
     Q_PROPERTY(bool rxMuted READ rxMuted WRITE setRxMuted NOTIFY rxMutedChanged)
     /// False until the user has set their own callsign: no Kiwi is connected until then.
     Q_PROPERTY(bool callsignSet READ callsignSet NOTIFY stateChanged)
-    /// What the Settings window shows: callsign, homeGrid, tci, hearingThresholdDb, region,
+    /// What the Settings window shows: callsign, homeGrid, tci, radio, flexAddress, hamlibAddress, radioDescription, radioHowTo, hearingThresholdDb, region,
     /// auditionGrid, auditionRadiusMiles, auditionSpreadMiles.
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
     /// Where Audition looks: "us", "au" or "world".

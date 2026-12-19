@@ -45,6 +45,11 @@ RackState RackState::parse(const QJsonObject &o)
                                    t["auditionRadiusMiles"].toDouble(), t["auditionSpreadMiles"].toDouble(),
                                    t["auditionTx"].toString("listen"), t["auditionBurstSeconds"].toInt(5),
                                    t["tuneDrivePercent"].toInt(10), t["tuneConfirmed"].toBool()};
+        s.settings.radio = t["radio"].toString("tci");
+        s.settings.flexAddress = t["flexAddress"].toString();
+        s.settings.hamlibAddress = t["hamlibAddress"].toString("127.0.0.1:4532");
+        s.settings.radioDescription = t["radioDescription"].toString();
+        s.settings.radioCanTune = t["radioCanTune"].toBool(true);
     }
     if (o["vfo"].isObject()) {
         const auto v = o["vfo"].toObject();

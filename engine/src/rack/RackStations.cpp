@@ -126,6 +126,8 @@ bool Rack::setAuditionTx(const QString &mode, bool confirmTune, QString *why) {
     auto fail = [why](const QString &w) { if (why) *why = w; return false; };
     if (mode != u"listen" && mode != u"manual" && mode != u"tune")
         return fail(QStringLiteral("%1 is not an Audition mode").arg(mode));
+    if (mode == u"tune" && !radioCanTune())
+        return fail(QStringLiteral("TUNE Audition needs a TCI or FlexRadio link: Hamlib cannot key a tune carrier"));
     if (mode == u"tune" && !config_.tuneConfirmed) {
         if (!confirmTune) return fail(QStringLiteral("TUNE Audition keys your radio: confirm it first"));
         config_.tuneConfirmed = true;

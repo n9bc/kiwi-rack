@@ -9,7 +9,7 @@
 #include "rack/FrontEnd.h"
 #include "rack/MasterVfo.h"
 #include "rack/RackConfig.h"
-#include "tci/TciClient.h"
+#include "radio/RadioLink.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -98,6 +98,14 @@ public:
     void setHearingThreshold(double db);
     // Reconnects to the SDR program at this address.
     bool setTciUrl(const QString &url);
+    // Follows another kind of radio ("tci", "flex", "hamlib"), at `address` when one is
+    // given (a ws:// URL for TCI, host[:port] for Flex and rigctld; empty Flex: find it).
+    bool setRadio(const QString &kind, const QString &address, QString *why = nullptr);
+    bool setRadioAddress(kr::radio::Kind kind, const QString &address, QString *why = nullptr);
+    // The radio can key a tune carrier for TUNE Audition (TCI and Flex can; Hamlib cannot).
+    bool radioCanTune() const { return config_.radio != kr::radio::Kind::Hamlib; }
+    // What the Rack is following, such as "FLEX-6600 at 192.168.1.20".
+    QString radioDescription() const;
     // Area Audition: centre grid (empty: home), radius and spread in miles (0: none).
     bool setAuditionArea(const QString &grid, double radiusMiles, double spreadMiles);
 
@@ -123,13 +131,14 @@ private:
     void finishOver();
     void assignAutoFrontEnds();
     void saveConfig();
-    void openTci();
+    void openRadio();
+    void reopenRadio();
     QSet<QString> heldKeys(int except) const;
 
     RackConfig config_;
     QString root_;
     MasterVfo vfo_;
-    std::unique_ptr<kr::tci::TciClient> tci_;
+    std::unique_ptr<kr::radio::RadioLink> radio_;
     std::vector<std::unique_ptr<FrontEnd>> frontEnds_;
     QSet<QString> timedOut_;        // host:port of Stations that timed us out
     bool armed_ = false;

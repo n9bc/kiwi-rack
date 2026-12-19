@@ -4,37 +4,31 @@
 // own; while it is down the Rack keeps the last Master VFO (HANDOFF).
 #pragma once
 
+#include "radio/RadioLink.h"
 #include "tci/TciParser.h"
 
-#include <QObject>
 #include <QTimer>
 #include <QUrl>
 #include <QWebSocket>
 
 namespace kr::tci {
 
-class TciClient : public QObject {
+class TciClient : public kr::radio::RadioLink {
     Q_OBJECT
 public:
     explicit TciClient(QUrl url, QObject *parent = nullptr);
     ~TciClient() override;
-    void open();
-    bool isConnected() const { return connected_; }
+    void open() override;
     // Sends one TCI command line, such as "vfo:0,0,7151000;". Dropped while not connected.
-    void send(const QString &line);
-
-signals:
-    void command(const kr::tci::Command &command);
-    void connectedChanged(bool connected);
+    void send(const QString &line) override;
+    QString describe() const override { return url_.toString(); }
 
 private:
     void onText(const QString &frame);
-    void setConnected(bool c);
 
     QUrl url_;
     QWebSocket socket_;
     QTimer retry_;
-    bool connected_ = false;
 };
 
 }  // namespace kr::tci

@@ -74,6 +74,9 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
     const QJsonObject o = doc.object();
     RackConfig c;
     if (o.contains(u"tci")) c.tci = QUrl(o.value(u"tci").toString());
+    kr::radio::kindFromName(o.value(u"radio").toString(), &c.radio);    // unknown: stays TCI
+    c.flexAddress = o.value(u"flexAddress").toString().trimmed();
+    if (o.contains(u"hamlibAddress")) c.hamlibAddress = o.value(u"hamlibAddress").toString().trimmed();
     c.recordingsRoot = o.value(u"recordingsRoot").toString();
     c.clientName = normalizeClientName(o.value(u"clientName").toString());
     c.hearingThresholdDb = o.value(u"hearingThresholdDb").toDouble(c.hearingThresholdDb);
@@ -158,6 +161,9 @@ bool saveRackConfig(const QString &path, const RackConfig &c, QString *error) {
     o[u"tuneConfirmed"] = c.tuneConfirmed;
     o[u"clientName"] = c.clientName;
     o[u"tci"] = c.tci.toString();
+    o[u"radio"] = kr::radio::kindName(c.radio);
+    o[u"flexAddress"] = c.flexAddress;
+    o[u"hamlibAddress"] = c.hamlibAddress;
     o[u"hearingThresholdDb"] = c.hearingThresholdDb;
     o[u"auditionRadiusMiles"] = c.auditionRadiusMiles;
     o[u"auditionSpreadMiles"] = c.auditionSpreadMiles;

@@ -4,7 +4,7 @@
 
 namespace kr::tci {
 
-TciClient::TciClient(QUrl url, QObject *parent) : QObject(parent), url_(std::move(url)) {
+TciClient::TciClient(QUrl url, QObject *parent) : RadioLink(parent), url_(std::move(url)) {
     retry_.setInterval(2000);
     retry_.setSingleShot(true);
     connect(&retry_, &QTimer::timeout, this, &TciClient::open);
@@ -27,17 +27,11 @@ TciClient::~TciClient() {
 void TciClient::open() { socket_.open(url_); }
 
 void TciClient::send(const QString &line) {
-    if (connected_) socket_.sendTextMessage(line);
+    if (isConnected()) socket_.sendTextMessage(line);
 }
 
 void TciClient::onText(const QString &frame) {
     for (const Command &c : parse(frame)) emit command(c);
-}
-
-void TciClient::setConnected(bool c) {
-    if (connected_ == c) return;
-    connected_ = c;
-    emit connectedChanged(c);
 }
 
 }  // namespace kr::tci

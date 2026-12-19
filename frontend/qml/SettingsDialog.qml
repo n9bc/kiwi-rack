@@ -25,6 +25,9 @@ Popup {
         callsign.text = s.callsign || ""
         homeGrid.text = s.homeGrid || ""
         tci.text = s.tci || "ws://127.0.0.1:40001"
+        radioKind.currentIndex = Math.max(0, dialog.radioKinds.indexOf(s.radio || "tci"))
+        flexAddress.text = s.flexAddress || ""
+        hamlibAddress.text = s.hamlibAddress || "127.0.0.1:4532"
         threshold.value = Math.round(s.hearingThresholdDb || 15)
         region.currentIndex = Math.max(0, ["us", "au", "world"].indexOf(s.region || "us"))
         areaGrid.text = s.auditionGrid || ""
@@ -37,18 +40,24 @@ Popup {
     }
 
     readonly property var txModes: ["listen", "manual", "tune"]
+    readonly property var radioKinds: ["tci", "flex", "hamlib"]
+    // Hamlib has no tune carrier, so TUNE Audition is offered only for TCI and Flex.
+    readonly property bool canTune: radioKind.currentIndex !== 2
 
     function save() {
         const values = {
             "callsign": callsign.text.trim().toUpperCase(),
             "homeGrid": homeGrid.text.trim(),
             "tci": tci.text.trim(),
+            "flexAddress": flexAddress.text.trim(),
+            "hamlibAddress": hamlibAddress.text.trim(),
+            "radio": dialog.radioKinds[radioKind.currentIndex],
             "hearingThresholdDb": threshold.value,
             "region": ["us", "au", "world"][region.currentIndex],
             "auditionGrid": areaGrid.text.trim(),
             "auditionRadiusMiles": radius.value,
             "auditionSpreadMiles": spread.value,
-            "auditionTx": dialog.txModes[txMode.currentIndex],
+            "auditionTx": dialog.txModes[Math.max(0, !dialog.canTune && txMode.currentIndex === 2 ? 1 : txMode.currentIndex)],
             "auditionBurstSeconds": burst.value,
             "tuneDrivePercent": drive.value
         }
@@ -113,11 +122,41 @@ Popup {
             }
             Note { text: "Your Maidenhead locator gives the station picker its distances and Area Audition its centre." }
 
-            Label { text: "Radio (TCI)" }
+            Label { text: "Your radio" }
+            ComboBox {
+                id: radioKind
+                Layout.fillWidth: true
+                model: ["SDR program over TCI (Lyra, Thetis, ExpertSDR…)", "FlexRadio (SmartSDR)", "Other rigs through Hamlib (rigctld)"]
+            }
+            Label { text: "TCI address"; visible: radioKind.currentIndex === 0 }
             TextField {
                 id: tci
+                visible: radioKind.currentIndex === 0
                 Layout.fillWidth: true
                 placeholderText: "ws://127.0.0.1:40001"
+            }
+            Label { text: "Radio address"; visible: radioKind.currentIndex === 1 }
+            TextField {
+                id: flexAddress
+                visible: radioKind.currentIndex === 1
+                Layout.fillWidth: true
+                placeholderText: "Empty: find it on the network"
+            }
+            Label { text: "rigctld"; visible: radioKind.currentIndex === 2 }
+            TextField {
+                id: hamlibAddress
+                visible: radioKind.currentIndex === 2
+                Layout.fillWidth: true
+                placeholderText: "127.0.0.1:4532"
+            }
+            Note {
+                text: [
+                    "Turn the TCI server on in your SDR program. Nice Rack follows its frequency, mode and transmit state, and the faces' dials tune it.",
+                    "Nice Rack talks to the radio itself over your network (TCP 4992) and follows the active slice. SmartSDR can stay open; no SmartSDR CAT needed.",
+                    "Start rigctld for your Icom, Yaesu, Kenwood or Elecraft. Nice Rack asks it for frequency, mode and PTT four times a second. TUNE Audition isn't available this way."
+                ][radioKind.currentIndex]
+                    + (nicerack.radioConnected && nicerack.settings.radio === dialog.radioKinds[radioKind.currentIndex] && nicerack.settings.radioDescription
+                       ? " Connected: " + nicerack.settings.radioDescription + "." : "")
             }
             Label { text: "Hearing test" }
             RowLayout {
@@ -135,7 +174,8 @@ Popup {
             ComboBox {
                 id: txMode
                 Layout.fillWidth: true
-                model: ["Listen only: never transmits", "Manual TX: you key and talk", "TUNE: Nice Rack keys your radio"]
+                model: dialog.canTune ? ["Listen only: never transmits", "Manual TX: you key and talk", "TUNE: Nice Rack keys your radio"]
+                                      : ["Listen only: never transmits", "Manual TX: you key and talk"]
             }
             Note {
                 color: txMode.currentIndex === 0 ? "#9a9a9a" : txMode.currentIndex === 1 ? "#ff9f0a" : "#ff6b60"
