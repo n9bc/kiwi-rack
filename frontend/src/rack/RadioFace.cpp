@@ -142,6 +142,12 @@ void RadioFace::setKnob(const QString &controlId, double position)
     m_model->setSpin(controlId, float(std::clamp(position, 0.0, 1.0) * 5 - 2.5));
 }
 
+void RadioFace::setPressed(const QString &controlId, bool down)
+{
+    // Most of the way into its bezel, so a click is plain to see from the front.
+    m_model->setPressed(controlId, down ? PanelBuilder::keyDepth * 1000 * 0.6f : 0);
+}
+
 void RadioFace::setSpin(const QString &controlId, double radians)
 {
     m_model->setSpin(controlId, float(radians));
