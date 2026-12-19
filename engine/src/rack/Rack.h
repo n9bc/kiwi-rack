@@ -72,6 +72,9 @@ public:
     // Where Audition looks: "us" (default), "au" or "world". Saved.
     QString auditionRegion() const { return config_.auditionRegion; }
     void setAuditionRegion(const QString &region);
+    // The callsign every Kiwi owner sees. Saved; used from each Kiwi's next connection.
+    QString clientName() const { return config_.clientName; }
+    void setClientName(const QString &name);
 
 signals:
     void armedChanged(bool armed);

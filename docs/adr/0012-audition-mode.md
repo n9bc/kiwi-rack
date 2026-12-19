@@ -1,6 +1,6 @@
 # Audition mode: try many Kiwis briefly, keep the best six
 
-The user wants the six best receivers for the frequency they are on, out of many more than six. Holding 50 Kiwi Channels open at once would get that answer, but it would take a channel on 50 shared stations that other listeners need, use about 19 Mbit/s, and risk N9BC being blocked by Station operators. Audition mode gets the same answer by listening to each candidate briefly, a few at a time, and releasing it straight away.
+The user wants the six best receivers for the frequency they are on, out of many more than six. Holding 50 Kiwi Channels open at once would get that answer, but it would take a channel on 50 shared stations that other listeners need, use about 19 Mbit/s, and risk the user's callsign being blocked by Station operators. Audition mode gets the same answer by listening to each candidate briefly, a few at a time, and releasing it straight away.
 
 ## How an Audition runs
 
@@ -25,9 +25,9 @@ The user wants the six best receivers for the frequency they are on, out of many
 
 ## Etiquette
 
-Every connection identifies as N9BC (`ident_user`). Each candidate holds a channel for about 3.5 seconds, which counts for almost nothing against a station's 24 hour per-IP limit. A station that refuses, is full, or times the user out is dropped from the list for the rest of the day.
+Every connection identifies with the user's callsign (`clientName`, sent as `ident_user`). Each candidate holds a channel for about 3.5 seconds, which counts for almost nothing against a station's 24 hour per-IP limit. A station that refuses, is full, or times the user out is dropped from the list for the rest of the day.
 
 ## Considered options
 
-- **Hold 50 connections open and keep the top six.** Rejected: unfair to other listeners, heavy on bandwidth, and likely to get N9BC blocked.
+- **Hold 50 connections open and keep the top six.** Rejected: unfair to other listeners, heavy on bandwidth, and likely to get the user's callsign blocked.
 - **Rank by directory SNR alone.** Rejected as the main method: it is a whole-band figure taken at another time, not the user's frequency now. Kept as a fallback.

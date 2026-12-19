@@ -26,10 +26,7 @@ KiwiRadio::KiwiRadio(int index, const QString &styleId, EngineLink *engine, Solo
       m_prefs("NiceRack", "NiceRack")
 {
     m_clock.start();
-    // Six radios share the window, so a screen shows small. The two with one wide glowing display
-    // cost most to paint, so they paint at a lower scale.
-    const bool glowing = styleId == "walnut5000" || styleId == "compactBlue";
-    m_painter = screens::ScreenPainter::make(styleId, m_feed, glowing ? 1.0 : 1.5);
+    makePainter();
     m_snap.phase = screens::Phase::Disconnected;
     m_snap.main.signalDbm.reset();
     m_snap.session.vfoLocked = true; // the faces never tune: the frequency is the radio program's
@@ -43,6 +40,32 @@ KiwiRadio::KiwiRadio(int index, const QString &styleId, EngineLink *engine, Solo
     tellVolume();
     refreshFace();
     paintScreens();
+}
+
+void KiwiRadio::makePainter()
+{
+    // Six radios share the window, so a screen shows small. The two with one wide glowing display
+    // cost most to paint, so they paint at a lower scale.
+    const QString styleId = m_face->styleId();
+    const bool glowing = styleId == "walnut5000" || styleId == "compactBlue";
+    m_painter = screens::ScreenPainter::make(styleId, m_feed, glowing ? 1.0 : 1.5);
+}
+
+void KiwiRadio::setStyle(const QString &styleId)
+{
+    if (styleId == m_face->styleId()) return;
+    // A press or a spun knob on the old face means nothing on the new one.
+    m_holdTimer.stop();
+    m_pressId.clear();
+    m_worked.reset();
+    m_spins.clear();
+    RadioFace *old = m_face;
+    m_face = new RadioFace(styleId, QStringLiteral(":/logos/hermanati-seal.png"), this);
+    makePainter();
+    refreshFace();
+    paintScreens();
+    emit faceChanged();
+    old->deleteLater();
 }
 
 // MARK: Engine state

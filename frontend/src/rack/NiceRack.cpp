@@ -13,13 +13,19 @@
 
 namespace rack {
 
-/// Which face each Front End wears, in the engine's order.
+/// Which face each Front End wears until someone picks another, in the engine's order.
 const QStringList NiceRack::faces = {"blackTouch", "ts990", "panel7851", "panel9000d", "walnut5000", "compactBlue"};
 
 NiceRack::NiceRack(const QUrl &engine, QObject *parent)
     : QObject(parent), m_engine(engine), m_frame(new RackFrame(this))
 {
-    for (int i = 0; i < faces.size(); ++i) m_radios.push_back(new KiwiRadio(i, faces[i], &m_engine, &m_audio, this));
+    QSettings prefs("NiceRack", "NiceRack");
+    for (int i = 0; i < faces.size(); ++i) {
+        // A face picked earlier, if it is still one the catalog knows.
+        QString style = prefs.value(QString("radio%1/face").arg(i), faces[i]).toString();
+        if (panel::catalog::entry(style).id != style) style = faces[i];
+        m_radios.push_back(new KiwiRadio(i, style, &m_engine, &m_audio, this));
+    }
     connect(&m_engine, &EngineLink::stateChanged, this, &NiceRack::takeState);
     connect(&m_engine, &EngineLink::refused, this, &NiceRack::refuse);
     connect(&m_engine, &EngineLink::unreachable, this, &NiceRack::engineUnreachable);
@@ -75,14 +81,21 @@ void NiceRack::fit(double width, double height)
 {
     if (width < 10 || height < 10) return;
     m_view = QSizeF(width, height);
+    arrange();
+}
+
+void NiceRack::arrange()
+{
+    // Slots are named by their place in the rack, not by their face: two slots can wear the same one.
     std::vector<RackUnit> units;
-    for (auto *r : m_radios) {
-        const QSizeF fit = r->face()->fitSizeMm(), head = r->face()->headSizeMm();
-        units.push_back({r->face()->styleId(), float(fit.width() / 1000), float(std::max(fit.height(), head.height()) / 1000)});
+    for (int i = 0; i < int(m_radios.size()); ++i) {
+        const RadioFace *f = m_radios[i]->face();
+        const QSizeF fit = f->fitSizeMm(), head = f->headSizeMm();
+        units.push_back({QString::number(i), float(fit.width() / 1000), float(std::max(fit.height(), head.height()) / 1000)});
     }
     // Zoomed: a rack of one, so that radio fills the window and the others aren't drawn.
     if (m_zoomed >= 0 && m_zoomed < int(units.size())) units = {units[m_zoomed]};
-    const Arrangement next = Arrangement::best(units, width / height, m_gap);
+    const Arrangement next = Arrangement::best(units, m_view.width() / m_view.height(), m_gap);
     if (!(next == m_arr) || !m_frame->parts()) {
         m_arr = next;
         m_frame->build(m_arr);
@@ -94,7 +107,7 @@ QVariantList NiceRack::placements() const
 {
     QVariantList out;
     for (int i = 0; i < int(m_radios.size()); ++i) {
-        const auto it = std::find_if(m_arr.placed.begin(), m_arr.placed.end(), [&](const auto &s) { return s.id == faces[i]; });
+        const auto it = std::find_if(m_arr.placed.begin(), m_arr.placed.end(), [&](const auto &s) { return s.id == QString::number(i); });
         if (it == m_arr.placed.end()) {
             out << QVariantMap{{"x", 0}, {"y", 0}, {"scale", 0}};
             continue;
@@ -106,9 +119,9 @@ QVariantList NiceRack::placements() const
 
 QRectF NiceRack::radioRect(int i) const
 {
-    if (i < 0 || i >= faces.size()) return {};
+    if (i < 0 || i >= int(m_radios.size())) return {};
     for (const auto &s : m_arr.placed)
-        if (s.id == faces[i]) return m_arr.rect(s, m_view);
+        if (s.id == QString::number(i)) return m_arr.rect(s, m_view);
     return {};
 }
 
@@ -118,7 +131,7 @@ QPointF NiceRack::controlPoint(int i, const QString &controlId) const
     if (!c) return {};
     const double k = m_arr.pointsPerMetre(m_view);
     for (const auto &s : m_arr.placed) {
-        if (s.id != faces[i]) continue;
+        if (s.id != QString::number(i)) continue;
         const double x = (s.x + c->x / 1000 * s.scale) * k + m_view.width() / 2;
         const double y = m_view.height() / 2 - (s.y + c->y / 1000 * s.scale) * k;
         return {x, y};
@@ -235,6 +248,8 @@ QVariantList NiceRack::radioInfo() const
             note = fe->detail.isEmpty() ? what : what + ": " + fe->detail;
         }
         out << QVariantMap{{"present", fe != nullptr},
+                           {"face", m_radios[i]->face()->styleId()},
+                           {"faceTitle", m_radios[i]->face()->title()},
                            {"name", fe ? fe->name : QString("Kiwi %1").arg(i + 1)},
                            {"auto", fe && fe->autoPick},
                            {"solo", s && s->solo == i},
@@ -245,6 +260,30 @@ QVariantList NiceRack::radioInfo() const
                            {"note", note}};
     }
     return out;
+}
+
+QVariantList NiceRack::faceChoices() const
+{
+    QVariantList out;
+    for (const auto &e : panel::catalog::all()) out << QVariantMap{{"id", e.id}, {"title", e.title}};
+    return out;
+}
+
+QString NiceRack::faceOf(int i) const
+{
+    return i >= 0 && i < int(m_radios.size()) ? m_radios[i]->face()->styleId() : QString();
+}
+
+void NiceRack::setFace(int slot, const QString &styleId)
+{
+    if (slot < 0 || slot >= int(m_radios.size())) return;
+    if (panel::catalog::entry(styleId).id != styleId || faceOf(slot) == styleId) return;
+    QSettings("NiceRack", "NiceRack").setValue(QString("radio%1/face").arg(slot), styleId);
+    if (m_press && m_press->radio == slot) m_press.reset();
+    m_radios[slot]->setStyle(styleId);
+    // Faces differ in height, so the rack is arranged again round the new one.
+    arrange();
+    emit radioInfoChanged();
 }
 
 void NiceRack::toggleArm() { m_engine.arm(!armed()); }
@@ -278,7 +317,7 @@ void NiceRack::zoom(int i)
     if (i == m_zoomed) return;
     m_zoomed = i;
     m_press.reset();
-    fit(m_view.width(), m_view.height());
+    arrange();
 }
 
 void NiceRack::unzoom()
@@ -286,7 +325,7 @@ void NiceRack::unzoom()
     if (m_zoomed < 0) return;
     m_zoomed = -1;
     m_press.reset();
-    fit(m_view.width(), m_view.height());
+    arrange();
 }
 
 // MARK: Pointer
@@ -296,8 +335,9 @@ std::optional<std::pair<int, QPointF>> NiceRack::faceAt(QPointF p) const
     const double k = m_arr.pointsPerMetre(m_view);
     for (const auto &s : m_arr.placed) {
         if (!m_arr.rect(s, m_view).contains(p)) continue;
-        const int i = int(faces.indexOf(s.id));
-        if (i < 0) return std::nullopt;
+        bool ok = false;
+        const int i = s.id.toInt(&ok);
+        if (!ok || i < 0 || i >= int(m_radios.size())) return std::nullopt;
         const double x = ((p.x() - m_view.width() / 2) / k - s.x) / s.scale, y = ((m_view.height() / 2 - p.y()) / k - s.y) / s.scale;
         return std::pair{i, QPointF(x * 1000, y * 1000)};
     }

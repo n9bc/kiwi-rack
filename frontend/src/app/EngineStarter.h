@@ -3,7 +3,7 @@
 #pragma once
 
 // Starts the engine when none answers, so one launcher opens the whole rack: kiwi-rack-engine from
-// beside this program (or the PATH), with ~/.config/nice-rack/rack.json, written with six Auto
+// beside this program (or the PATH), with nice-rack/rack.json in the config folder (~/.config on Linux, ~/Library/Preferences on macOS), written with six Auto
 // radios the first time. The engine it started is asked to stop (and saves any Over it is
 // recording) when the window closes; an engine started some other way is left alone.
 

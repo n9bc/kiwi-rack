@@ -31,13 +31,13 @@ Nice Rack is a TCI **client**. It listens to your SDR program and never keys it,
 
 ## Your callsign
 
-Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses the `clientName` in the [settings file](#settings-file), and it starts out as `N9BC`, the author's callsign. Set it to your own before you connect to any Kiwi:
+Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses the `clientName` in the [settings file](#settings-file), and it starts out as `KA0XYZ`, a placeholder that Nice Rack writes into the file the first time it runs. Set it to your own before you connect to any Kiwi:
 
 ```json
 "clientName": "W1AW"
 ```
 
-Close Nice Rack before you edit the file, then start it again.
+Close Nice Rack before you edit the file, then start it again. Until you change it, the engine log warns that the callsign is still `KA0XYZ`.
 
 ## The window
 
@@ -55,6 +55,7 @@ Close Nice Rack before you edit the file, then start it again.
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
 | Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. The signal in dBm and the radio's volume are on the right. |
+| Radio name beside it (990 ▾) | Linux and Windows. Click it to choose which radio hangs in that slot: 7760, 990, 7851, 9000D, HL2 Robyn or HL2-DUO. Any radio can go in any slot, and the same radio can fill several slots. The station stays with the slot; only the face changes. Nice Rack remembers your choice. |
 
 ## Using the rack
 
@@ -110,14 +111,15 @@ The first time, Nice Rack writes its settings with six radios set to Auto and no
 
 | | |
 |---|---|
-| Linux and macOS | `~/.config/nice-rack/rack.json` |
+| Linux | `~/.config/nice-rack/rack.json` |
+| macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
 Most of it is set from the window. These keys are worth knowing:
 
 | Key | Meaning |
 |---|---|
-| `clientName` | The name every Kiwi owner sees. **Set it to your callsign.** Default `"N9BC"`. |
+| `clientName` | The name every Kiwi owner sees. **Set it to your callsign.** Default `"KA0XYZ"`; an empty value also means `"KA0XYZ"`. |
 | `homeGrid` | Your Maidenhead grid square, such as `"EN52"`. Shows distances in the station picker. |
 | `tci` | Where your SDR program's TCI server is. Default `"ws://127.0.0.1:40001"`. |
 | `recordingsRoot` | Where recordings go. Default `"~/Lyra/Rack"`. |

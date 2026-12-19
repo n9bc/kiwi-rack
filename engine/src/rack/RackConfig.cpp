@@ -12,6 +12,11 @@
 
 namespace kr::rack {
 
+QString normalizeClientName(const QString &name) {
+    const QString n = name.trimmed();
+    return n.isEmpty() ? defaultClientName() : n;
+}
+
 std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error) {
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
@@ -23,7 +28,7 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
     RackConfig c;
     if (o.contains(u"tci")) c.tci = QUrl(o.value(u"tci").toString());
     c.recordingsRoot = o.value(u"recordingsRoot").toString();
-    c.clientName = o.value(u"clientName").toString(c.clientName);
+    c.clientName = normalizeClientName(o.value(u"clientName").toString());
     c.hearingThresholdDb = o.value(u"hearingThresholdDb").toDouble(c.hearingThresholdDb);
     c.assumedDelaySeconds = o.value(u"assumedDelaySeconds").toDouble(c.assumedDelaySeconds);
     c.tailSeconds = o.value(u"tailSeconds").toDouble(c.tailSeconds);
@@ -88,6 +93,7 @@ bool saveRackConfig(const QString &path, const RackConfig &c, QString *error) {
     }
     o[u"frontEnds"] = list;
     o[u"auditionRegion"] = c.auditionRegion;
+    o[u"clientName"] = c.clientName;
     QFile out(path + QStringLiteral(".tmp"));
     if (!out.open(QIODevice::WriteOnly) ||
         out.write(QJsonDocument(o).toJson(QJsonDocument::Indented)) < 0) {

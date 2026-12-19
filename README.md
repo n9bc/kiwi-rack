@@ -23,9 +23,9 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## See it work
 
-[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](site/img/demo-40m-cw.mp4)
+[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](https://n9bc.github.io/kiwi-rack/#demo)
 
-*56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Open the video](site/img/demo-40m-cw.mp4).*
+*56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Watch it on the website](https://n9bc.github.io/kiwi-rack/#demo) or [download the MP4](https://raw.githubusercontent.com/n9bc/kiwi-rack/main/site/img/demo-40m-cw.mp4) (5 MB).*
 
 | Your radio sends | AUDITION picks the best six | One Kiwi in the spotlight |
 |---|---|---|
@@ -65,7 +65,7 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
    - **CachyOS and other Arch-based Linux:** `git clone https://github.com/n9bc/kiwi-rack.git && cd kiwi-rack/packaging/arch && makepkg -si`. Full steps: [docs/linux.md](docs/linux.md).
    - **Windows 10 and 11:** download the installer from the latest run of the **Windows** workflow in the [Actions tab](../../actions). Full steps: [docs/windows.md](docs/windows.md).
    - **macOS:** build from source for now; there's no package yet. See [docs/building.md](docs/building.md).
-2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
+2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `KA0XYZ`, a placeholder. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
 4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
 
@@ -80,7 +80,7 @@ The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
 | [Install on Linux](docs/linux.md) | CachyOS and other Arch-based systems. |
 | [Install on Windows](docs/windows.md) | The installer, the zip and SmartScreen. |
 | [Build it yourself](docs/building.md) | Linux, Windows (MSYS2) and macOS, plus the demo radios. |
-| [Website](site/index.html) | The landing page in [`site/`](site/), ready for GitHub Pages. |
+| [Website](https://n9bc.github.io/kiwi-rack/) | The landing page, how-to and docs, built from [`site/`](site/). |
 | [Glossary](CONTEXT.md) and [decisions](docs/adr/) | The words the code uses and why it works the way it does. |
 | [Engine](engine/README.md) and [Front End protocol](docs/front-end-protocol.md) | For developers. |
 
@@ -96,10 +96,25 @@ What works today, and what doesn't yet:
 
 Found a bug? [Open an issue](../../issues) with your operating system, your SDR program, and what you saw.
 
+## Credits
+
+Nice Rack stands on the work of many hams and developers. Full details and licences are in [`NOTICE.md`](NOTICE.md).
+
+| | |
+|---|---|
+| **[WDSP](https://github.com/g0orx/wdsp)** | The receive DSP inside Nice Rack, by Warren Pratt, NR0V, with the Linux and macOS port by John Melton, G0ORX/N6LYT, and contributions by David McQuate, WA8YWQ, and Jae Stutzman, K5JAE. Included in `third_party/wdsp/` under GPL-2.0-or-later. |
+| **[Qt 6](https://www.qt.io)** | The window, the 3D faceplates, audio and networking. The Qt Company and contributors, LGPL-3.0 / GPL-3.0. |
+| **[FFTW 3](https://www.fftw.org)** | The FFTs behind every spectrum and filter, by Matteo Frigo and Steven G. Johnson, MIT. GPL-2.0-or-later. |
+| **[KiwiSDR](http://kiwisdr.com)** | The receivers themselves, by John Seamons, ZL4VO/KF6VO, and the protocol of its reference client [kiwiclient](https://github.com/jks-prv/kiwiclient). And thanks to every KiwiSDR owner who shares a receiver. |
+| **TCI** | The open Transceiver Control Interface by [Expert Electronics](https://eesdr.com), which Nice Rack uses to follow your radio. |
+| **[Lyra-SDR](https://github.com/N8SDR1/Lyra-SDR-cpp)** | The SDR program by Rick Langford, N8SDR, that Nice Rack was first built to run beside. |
+| **[Hermes Lite 2](http://www.hermeslite.com)** | The radio in the demo, by Steve Haynal, KF7O, and the Hermes Lite community. |
+| **Fonts** | [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), SIL Open Font License. |
+
 ## Licence
 
 Copyright (C) 2026 Brent, N9BC.
 
 Nice Rack is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See [`LICENSE`](LICENSE) for the full text and [`NOTICE.md`](NOTICE.md) for the third-party code it includes, such as WDSP.
 
-KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios.
+KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Expert Electronics, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios; Icom, Yaesu and Kenwood and their model names are trademarks of their owners.

@@ -4,7 +4,7 @@ The engine does the Rack's work with no Front End attached: it follows the SDR p
 
 ## What works
 
-- **Kiwi connections** (`src/kiwi/`): uncompressed I/Q with the Kiwi's AGC off at manual gain. The client name is `N9BC`, and keepalives go out once a second. Time-outs, kicks, full stations and password stations are each recognised. A station that timed the user out is never reconnected; a full or dropped Favorite is tried again after 1 minute, then 2, 4 and so on up to 15 minutes, because each try briefly takes a channel.
+- **Kiwi connections** (`src/kiwi/`): uncompressed I/Q with the Kiwi's AGC off at manual gain. The client name is the user's callsign (`clientName` in rack.json, `KA0XYZ` until set), and keepalives go out once a second. Time-outs, kicks, full stations and password stations are each recognised. A station that timed the user out is never reconnected; a full or dropped Favorite is tried again after 1 minute, then 2, 4 and so on up to 15 minutes, because each try briefly takes a channel.
 - **Master VFO** (`src/rack/MasterVfo.cpp`):
     - Follows `vfo`, `dds`, `modulation`, `rx_filter_band`, `trx`, `tune` and `split_enable`.
     - Supports USB, LSB, CW and AM only. CW is centred on `dds`, with the sideband taken from the filter.

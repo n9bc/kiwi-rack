@@ -205,6 +205,15 @@ void Rack::setAuditionRegion(const QString &region) {
     emit stationsChanged();
 }
 
+void Rack::setClientName(const QString &name) {
+    const QString n = normalizeClientName(name);
+    if (n == config_.clientName) return;
+    config_.clientName = n;
+    for (auto &fe : frontEnds_) fe->setClientName(n);
+    audition_.setClientName(n);
+    saveConfig();
+}
+
 void Rack::setAuto(int index) {
     if (index < 0 || index >= int(frontEnds_.size())) return;
     FavoriteConfig f = frontEnds_[size_t(index)]->favorite();

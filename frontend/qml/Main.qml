@@ -375,6 +375,56 @@ ApplicationWindow {
                             }
                         }
                     }
+                    // Which radio hangs in this slot. Any radio can go in any slot, and in more than one.
+                    AbstractButton {
+                        id: faceButton
+                        Layout.fillHeight: true
+                        implicitWidth: faceRow.implicitWidth + 12
+                        hoverEnabled: true
+                        ToolTip.visible: hovered && !faceMenu.visible
+                        ToolTip.text: "Choose which radio is in this slot"
+                        onClicked: faceMenu.popup(faceButton, 0, faceButton.height)
+                        background: Rectangle {
+                            radius: 4
+                            color: faceButton.hovered || faceMenu.visible ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                            border.color: Qt.rgba(1, 1, 1, 0.25)
+                        }
+                        contentItem: Row {
+                            id: faceRow
+                            spacing: 4
+                            leftPadding: 6
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: strip.info ? strip.info.faceTitle : ""
+                                color: "white"
+                                font.pixelSize: strip.fontPx
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "▾"
+                                color: "#9a9a9a"
+                                font.pixelSize: Math.min(Math.max(strip.h * 0.55, 8), 13)
+                            }
+                        }
+                        Menu {
+                            id: faceMenu
+                            Instantiator {
+                                model: nicerack.faceChoices
+                                delegate: MenuItem {
+                                    required property var modelData
+                                    text: modelData.title
+                                    checkable: true
+                                    checked: !!strip.info && strip.info.face === modelData.id
+                                    onTriggered: {
+                                        nicerack.setFace(strip.index, modelData.id)
+                                        checked = Qt.binding(() => !!strip.info && strip.info.face === modelData.id)
+                                    }
+                                }
+                                onObjectAdded: (i, item) => faceMenu.insertItem(i, item)
+                                onObjectRemoved: (i, item) => faceMenu.removeItem(item)
+                            }
+                        }
+                    }
                     Text {
                         visible: strip.info && strip.info.solo
                         text: strip.info && strip.info.muted ? "SOLO, MUTED" : "SOLO"
