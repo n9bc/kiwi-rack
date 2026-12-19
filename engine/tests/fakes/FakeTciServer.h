@@ -27,6 +27,10 @@ public:
     // Every text frame a client has sent, oldest first.
     QStringList received() const { return received_; }
 
+signals:
+    // A text frame from a client.
+    void lineReceived(const QString &line);
+
 private:
     QWebSocketServer server_;
     QList<QWebSocket *> clients_;

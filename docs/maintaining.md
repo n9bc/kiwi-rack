@@ -30,8 +30,9 @@ Nothing reaches `main` without your approval and a green Linux build, once the s
 Each release is a GitHub Release with downloads for Linux, Windows and macOS, made by `release.yml` when a version tag is pushed. Versions follow [Semantic Versioning](https://semver.org): betas are `0.9.0-beta.1`, `0.9.0-beta.2` and so on, and **1.0.0** is the first finished one.
 
 1. **Set the version** in `CMakeLists.txt`, in a pull request. The numbers go in the `project(KiwiRack VERSION 0.9.0 …)` line and a beta's suffix in `set(NICERACK_VERSION_SUFFIX "-beta.1")`; leave the suffix `""` for a final release. Everything else (About, `--version`, the installer, the Arch package, the Mac app and the downloads' names) reads it from there.
-2. **Write the notes** in `CHANGELOG.md`, in the same pull request: move what's under **Unreleased** into a new `## [0.9.0-beta.2] - 2027-01-15` section, and add its link at the bottom.
-3. **Merge it**, then tag that commit on `main` and push the tag:
+2. **Bring the docs up to date** in the same pull request: the README, the website (`site/`), `docs/` and the in-app Help must match this build, and so must every picture in them. Retake any screenshot that shows something that has changed (how is at the end of this file).
+3. **Write the notes** in `CHANGELOG.md`, in the same pull request: move what's under **Unreleased** into a new `## [0.9.0-beta.2] - 2027-01-15` section, and add its link at the bottom.
+4. **Merge it**, then tag that commit on `main` and push the tag:
 
    ```sh
    git checkout main && git pull
@@ -39,7 +40,7 @@ Each release is a GitHub Release with downloads for Linux, Windows and macOS, ma
    git push origin v0.9.0-beta.2
    ```
 
-4. **Wait about half an hour.** The **Release** workflow checks that the tag matches `CMakeLists.txt` and that `CHANGELOG.md` has a section for it, builds and tests all three systems, and publishes the release with this version's notes, the four downloads and their checksums. A version with a hyphen is marked as a **pre-release**, so GitHub doesn't offer it as the latest finished version.
+5. **Wait about half an hour.** The **Release** workflow checks that the tag matches `CMakeLists.txt` and that `CHANGELOG.md` has a section for it, builds and tests all three systems, and publishes the release with this version's notes, the four downloads and their checksums. A version with a hyphen is marked as a **pre-release**, so GitHub doesn't offer it as the latest finished version.
 
 If a build fails, fix it on `main`, then move the tag to the fixed commit (`git tag -fa v0.9.0-beta.2 -m …` and `git push -f origin v0.9.0-beta.2`) before anyone has downloaded it, or make the next beta. Re-running a failed **Release** run replaces the files of a release it already made.
 
@@ -124,5 +125,5 @@ When a change adds or moves something you can see or press, update these in the 
 | In the program | `frontend/qml/HelpDialogs.qml`: Set up Nice Rack, Mouse and keys and About. |
 | The front page | `README.md` and `site/index.html`. |
 
-To retake the screenshots, run the six fake Kiwis, the engine and the window as in [Try it without a radio](user-guide.md#try-it-without-a-radio), with a 1600×1000 window. `NICERACK_SCREENSHOT=shot.png:12 build/bin/nicerack --no-engine` saves the whole window after 12 seconds and quits. For menus and windows, open them by hand and take a screenshot. On a Linux machine with no screen, `Xvfb :99 -screen 0 1700x1100x24` with `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1` works, and `xdotool` can click. Screenshots go in `site/img/`, named `screen-….png` for one window and `guide-….png` for the labelled ones.
+To retake the screenshots, run the six fake Kiwis, the engine and the window as in [Try it without a radio](user-guide.md#try-it-without-a-radio), with a 1600×1000 window. `NICERACK_SCREENSHOT=shot.png:12 build/bin/nicerack --no-engine` saves the whole window after 12 seconds and quits. For menus and windows, open them by hand and take a screenshot. On a Linux machine with no screen, `Xvfb :99 -screen 0 1700x1100x24` with `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1` works, and `xdotool` can click. Screenshots go in `site/img/`, named `screen-….png` for one window and `guide-….png` for the labelled ones. The faceplate pictures `hl2-….jpg` come from `build/bin/nicerack-snapshot <style> out.png 3188 939`, with the styles blackTouch (7760), ts990 (990), panel7851, panel9000d, walnut5000 (Robyn) and compactBlue (DUO); `hl2-…-in-rack.jpg` are crops of each radio zoomed in.
 

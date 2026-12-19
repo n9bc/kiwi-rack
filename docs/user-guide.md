@@ -1,7 +1,7 @@
 # Nice Rack user guide
 
 > [!WARNING]
-> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things in this guide may change between versions.
+> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things in this guide may change between versions.
 
 New to Nice Rack? The [walkthrough](walkthrough.md) sets it up step by step and shows every screen with a picture. In the program, **Help > Set up Nice Rack** shows a checklist that turns green as you go, and **AUDIO CHECK** in the top bar walks you through your first Over and shows who heard you.
 
@@ -91,6 +91,10 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 
 - The knobs, keys and soft keys that mean something on a KiwiSDR work, and say what they do: see [The faceplate keys and knobs](#the-faceplate-keys-and-knobs). Drag a knob or use the scroll wheel over it. Hold a key for its second job. Some controls are still drawn but don't do anything yet.
 - The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.
+- **Type a frequency** on the HL2-7851, HL2-990 and HL2-9000D: their band keys double as a number keypad (the small digit on each band key). Type kHz (`7074`), or MHz with a point (`14.074`; the point is **GENE** on the 7851 and **50** on the 9000D, and the 990 has none), then press **ENT**. The screen shows the digits as you type. **CLR** (**CLEAR** on the 7851 and 9000D) clears them, and turning the dial or 10 seconds without a key drops them. ENT tunes your radio as the dial does, and won't while you transmit or while your radio isn't connected.
+
+![Typing 14.07 on the HL2-7851's keypad: the screen shows FREQUENCY 14.07_ MHz](../site/img/screen-keypad.png)
+
 - Band and mode follow your radio, so the band and mode keys are lamps: they light for your radio's band and mode, and a click only selects the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
 - Nice Rack works in **USB, LSB, CW, AM, DIGU and DIGL** (a data mode is heard as upper or lower sideband). In any other mode (FM and so on) the radios stay where they were and show "mode not supported".
@@ -126,6 +130,7 @@ Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label wh
 | **TIME LEFT** (was TIME, WWV) | Click it for the time that Kiwi allows you; it lights in the last 5 minutes. |
 | **REPLAY** (was VOICE KEYER, VK, VK REC) | Plays the last 30 seconds you heard from that radio; press again to stop. Only a radio you have listened to has anything to replay. |
 | **ANT**, **RX ANT**, **INPUT** | Opens that radio's station picker: choosing a Kiwi is choosing an antenna. |
+| Band keys on the HL2-7851, HL2-990 and HL2-9000D, **ENT**, **CLR** / **CLEAR** | A number keypad for typing a frequency (see [Using the rack](#using-the-rack)). The band keys still light for your radio's band. On the 990, ENT and CLR only type now, so it has RACK 1 and RACK 2. |
 | **RACK 1**, **RACK 2**, **RACK 3** (were GEN 1-3) | Rack memories. Hold one to store all six stations, tap it to put them back. A station that timed you out is never reconnected. |
 | **MENU**, **SETTINGS** | Open Settings. |
 | **ZOOM**, **SPAN** | Zoom the scope and waterfall into the middle of the Kiwi's signal: x1, x2, x4, x8. |
@@ -267,7 +272,7 @@ build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &
 build/bin/nicerack --no-engine
 ```
 
-In the fake radios' terminal or window, type `key` and press Enter to key it as if you'd pressed your PTT, and `unkey` to let go. From the first `key`, the fake Kiwis hear their signal only while you're keyed, so you can make an Over and try the [Audio Check](#audio-check-how-do-i-sound). The first `key` waits 2.5 seconds, because the Hearing test measures the quiet before you key up.
+In the fake radios' terminal or window, type `key` and press Enter to key it as if you'd pressed your PTT, and `unkey` to let go. From the first `key`, the fake Kiwis hear their signal only while you're keyed, so you can make an Over and try the [Audio Check](#audio-check-how-do-i-sound). The first `key` waits 2.5 seconds, because the Hearing test measures the quiet before you key up. The fake radio also follows the faces' dials and keypads, as a real one does.
 
 Windows, in a Command Prompt in the Nice Rack folder:
 
@@ -304,7 +309,7 @@ Still stuck? [Open an issue](https://github.com/n9bc/kiwi-rack/issues) with your
 
 ## Known limits
 
-- About half the faceplate controls are still drawn but don't act on a Kiwi: 243 of the 496 keys and knobs work.
+- Some faceplate controls are still drawn but don't act on a Kiwi: 288 of the 496 keys and knobs work.
 - The macOS app is for Apple silicon only.
 - The Windows installer isn't signed.
 - The HL2-9000D's world clock pages aren't drawn; its DISP key steps past them.

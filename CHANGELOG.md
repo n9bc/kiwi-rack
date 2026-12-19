@@ -8,10 +8,10 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [0.9.0-beta.2] - 2026-12-19
 
-The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as well as TCI, can compare Kiwis on your own transmitted signal, and has an Audio Check that tells you how you sound. Many more of the faceplate keys and knobs work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
+The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as well as TCI, can compare Kiwis on your own transmitted signal, and has an Audio Check that tells you how you sound. You can type a frequency on the HL2-7851, HL2-990 and HL2-9000D keypads. Many more of the faceplate keys and knobs work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
 
 > [!IMPORTANT]
-> **A work in progress: not every button works yet.** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+> **A work in progress: not every button works yet.** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
 >
 > **Not yet tried on real hardware:** **TUNE Audition** (Nice Rack keying a low-drive tune carrier on your radio), **FlexRadio** support and **Hamlib** (`rigctld`) support have only been tested against simulated radios so far. Try them with care, watch your radio the first time, and please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with what you find. Listen only, the default, never transmits.
 >
@@ -19,6 +19,7 @@ The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as wel
 
 ### Added
 
+- **Type a frequency on the keypad:** on the HL2-7851, HL2-990 and HL2-9000D the band keys are a number keypad. Type kHz or MHz, press ENT, and your radio tunes there, with the same TX lock as the dial. The screen shows the digits as you type.
 - **FlexRadio and Hamlib radios:** besides TCI programs, Nice Rack now follows a **FlexRadio** 6000/8000 directly over its own network API (it finds the radio by itself; SmartSDR can stay open, no SmartSDR CAT needed), and **most other rigs** (Icom, Yaesu, Kenwood, Elecraft…) through Hamlib's `rigctld`. Pick yours under **Your radio** in Settings or the Welcome window. Sync, the faces' main dials and Manual TX Audition work with all three; TUNE Audition works with TCI and Flex, not Hamlib (ADR 0015).
 - **Transmitting Auditions:** AUDITION can now compare Kiwis on your own signal. Choose **Listen only** (the default, never transmits), **Manual TX** (a countdown tells you when to key and talk; Nice Rack never keys your radio) or **TUNE** (Nice Rack keys a low-drive tune carrier, after you confirm once). The AUDITION key shows the mode. Both transmitting modes run in short bursts with hard limits: 10 s per transmission, rest between bursts, 60 s per Audition, a busy-frequency check first, and an instant stop on a click, Esc, your own PTT or a lost radio connection.
 - **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar, all six Kiwis and every face's dial follow it. It is locked while you transmit and while the radio is disconnected.
@@ -39,7 +40,7 @@ The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as wel
 - **Set up Nice Rack** in the Help menu: a checklist of the five setup steps (engine, callsign, radio over TCI, stations, RECORD) that turns green as each is done, with buttons for Settings, AUDITION and RECORD.
 - **A walkthrough** ([docs/walkthrough.md](docs/walkthrough.md) and on the website): setting up step by step, then a picture of every window and menu with what each part does. **Help > Every screen** opens it.
 - **An app icon:** a rack faceplate with the Six Ears mark, on Linux, Windows and macOS.
-- **More of every face works** (166 of the 496 keys and knobs before this, 243 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
+- **More of every face works** (166 of the 496 keys and knobs before this, 288 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
 
 ### Changed
 

@@ -1,7 +1,7 @@
 # Walkthrough: set up Nice Rack, then every screen
 
 > [!WARNING]
-> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things on these screens may change between versions.
+> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things on these screens may change between versions.
 
 This page has two parts. **[Set up](#set-up)** takes you from the download to a rack that follows your radio. **[Every screen](#every-screen)** shows each window and menu in Nice Rack and says what everything on it does.
 
@@ -56,7 +56,7 @@ Nice Rack follows your radio over TCI, so your SDR program's TCI server has to b
 - **Lyra:** TCI is off until you turn it on.
 - **Another computer or another port:** that's fine. You'll put the address in the Welcome window in the next step, such as `ws://192.168.1.20:40001`.
 
-Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition (see [AUDITION](user-guide.md#transmitting-auditions)). It retunes it only when you turn a face's main tuning knob.
+Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition (see [AUDITION](user-guide.md#transmitting-auditions)). It retunes it only when you turn a face's main tuning knob or type a frequency on a face's keypad.
 
 ### 3. Start Nice Rack and fill in the Welcome window
 
@@ -220,6 +220,10 @@ Double-click a radio and it fills the window. It becomes the Solo radio, so you 
 
 - Drag a knob or use the scroll wheel over it. Hold a key for its second job.
 - The big main tuning knob tunes your own radio: 10 Hz a step when you drag it, 50 Hz a notch of the wheel. Your radio retunes, and the top bar and all six Kiwis follow it. It shows **LOCK** and won't move while you transmit or while your radio isn't connected.
+- On the HL2-7851, HL2-990 and HL2-9000D the band keys are also a number keypad: type `7074` (kHz) or `14.074` (MHz) and press **ENT** to tune your radio there. The screen shows what you type; **CLR** or **CLEAR** clears it.
+
+![Typing 14.07 on the HL2-7851's keypad](../site/img/screen-keypad.png)
+
 - Band and mode keys are lamps that light for your radio's band and mode. **ON AIR**, **TX** and **TUNE** light while your radio transmits or tunes.
 
 Double-click again, or press **Esc**, to see the whole rack. The radio stays the Solo radio.

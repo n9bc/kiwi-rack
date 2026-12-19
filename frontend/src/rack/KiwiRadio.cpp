@@ -18,6 +18,10 @@ constexpr qint64 holdMs = 600;
 constexpr qint64 noteMs = 1800;
 /// How long an asked-for frequency stands before the radio's own report is believed again.
 constexpr qint64 tuneHoldMs = 600;
+/// A frequency being typed is dropped after this long without a key.
+constexpr qint64 entryIdleMs = 10000;
+/// The highest frequency the keypad sends (the radio refuses what it cannot tune).
+constexpr double maxEntryHz = 60e6;
 
 QString screenName(ScreenID id)
 {
@@ -110,6 +114,7 @@ void KiwiRadio::setStyle(const QString &styleId)
     m_pressId.clear();
     m_worked.reset();
     m_spins.clear();
+    m_entry.reset();
     RadioFace *old = m_face;
     m_face = new RadioFace(styleId, QStringLiteral(":/logos/hermanati-seal.png"), this);
     makePainter();
@@ -222,6 +227,7 @@ void KiwiRadio::tick()
         if (m_snap.phase == screens::Phase::Streaming) takeSpectrum(sp->bins);
     }
     if (m_snap.phase != screens::Phase::Streaming && m_feed.spectrum()) m_feed.clear();
+    if (m_entry && m_clock.elapsed() - m_entryAt > entryIdleMs) m_entry.reset();
     // A dial turned on another face shows here at once, not at the engine's next report.
     showAsked();
     refreshFace();
@@ -495,6 +501,16 @@ screens::ScreenInput KiwiRadio::screenInput() const
     in.rightTabs = faces(ScreenID::Main, TabEdge::Right);
     in.subTabs = faces(ScreenID::Sub, TabEdge::Bottom);
     for (int e = 0; e < 2; ++e) in.encoderJob[e] = encoderJobs(e)[encoderJob(e)].title;
+    if (m_entry) {
+        // The digits as they are typed, with the unit they will be read in.
+        const QString unit = m_entry->contains('.') ? "MHz" : "kHz";
+        in.note = screens::Note{"FREQUENCY", m_entry->isEmpty() ? QString("_ %1").arg(unit) : *m_entry + "_ " + unit};
+        return in;
+    }
+    if (m_entryNote && m_clock.elapsed() - m_entryNote->second < noteMs) {
+        in.note = m_entryNote->first;
+        return in;
+    }
     if (m_worked && m_clock.elapsed() - m_worked->at < noteMs) {
         if (const auto v = setting(m_worked->action)) {
             const QString title = m_worked->action == m_worked->control->action ? m_worked->control->function
@@ -619,7 +635,7 @@ bool KiwiRadio::worksAction(const Action &a)
 bool KiwiRadio::works(const QString &id) const
 {
     const Control *c = m_face->layout().control(id);
-    return c && (worksAction(c->action) || (c->hold && worksAction(*c->hold)));
+    return c && (!c->keypad.isEmpty() || worksAction(c->action) || (c->hold && worksAction(*c->hold)));
 }
 
 bool KiwiRadio::isKnob(const QString &id) const
@@ -676,6 +692,64 @@ bool KiwiRadio::canTune() const
     return m_radioConnected && m_vfoKnown && !m_keyed;
 }
 
+std::optional<double> KiwiRadio::entryHz(const QString &typed)
+{
+    // With a point it is MHz (14.23), without one kHz (14230), as on most radios' keypads.
+    if (typed.isEmpty() || typed.count('.') > 1) return std::nullopt;
+    bool ok = false;
+    const double v = typed.toDouble(&ok);
+    if (!ok) return std::nullopt;
+    const double hz = std::round(v * (typed.contains('.') ? 1e6 : 1e3));
+    if (!(hz > 0 && hz <= maxEntryHz)) return std::nullopt;
+    return hz;
+}
+
+bool KiwiRadio::keypadPress(const Control &c)
+{
+    const QString &k = c.keypad;
+    if (k.isEmpty()) return false;
+    if (k == "CLR") {
+        if (!m_entry) return false;     // not typing: the key does its own job
+        m_entry.reset();
+    } else if (k == "ENT") {
+        if (!m_entry || m_entry->isEmpty()) {
+            m_entry.reset();
+        } else {
+            const QString typed = *m_entry;
+            m_entry.reset();
+            const auto hz = entryHz(typed);
+            QString why;
+            if (!hz) why = "NO SUCH FREQUENCY";
+            else if (m_keyed) why = "NOT WHILE TX";
+            else if (!m_radioConnected || !m_vfoKnown) why = "NO RADIO";
+            if (why.isEmpty()) {
+                tuneTo(*hz);
+                m_entryNote = std::pair{screens::Note{"FREQUENCY", QString("%1 MHz").arg(*hz / 1e6, 0, 'f', std::fmod(*hz, 1000) == 0 ? 3 : 6)},
+                                        m_clock.elapsed()};
+            } else {
+                m_entryNote = std::pair{screens::Note{"FREQUENCY " + typed, why}, m_clock.elapsed()};
+            }
+        }
+    } else {
+        QString e = m_entry.value_or(QString());
+        if (k == "." && e.contains('.')) return true;     // one point only
+        if (e.size() < 10) e += k;
+        m_entry = e;
+    }
+    m_entryAt = m_clock.elapsed();
+    m_worked.reset();
+    refreshFace();
+    paintScreens();
+    return true;
+}
+
+void KiwiRadio::tuneTo(double hz)
+{
+    tuneAsked() = std::pair{hz, sharedClock().elapsed() + tuneHoldMs};
+    showAsked();
+    m_engine->tune(hz);
+}
+
 void KiwiRadio::tuneBy(int detents, double stepHz)
 {
     if (!canTune()) return;
@@ -686,9 +760,7 @@ void KiwiRadio::tuneBy(int detents, double stepHz)
     if (to == from || (detents > 0) != (to > from)) to += detents * stepHz;
     else to += (detents - (detents > 0 ? 1 : -1)) * stepHz;
     if (to <= 0) return;
-    tuneAsked() = std::pair{to, sharedClock().elapsed() + tuneHoldMs};
-    showAsked();
-    m_engine->tune(to);
+    tuneTo(to);
 }
 
 void KiwiRadio::press(const Action &a)
@@ -873,6 +945,7 @@ void KiwiRadio::turnControl(const Control &c, int detents, double tuneStepHz)
         const int i = std::clamp(int(zoomSteps.indexOf(pref("zoom", 1))) + (detents > 0 ? 1 : -1), 0, int(zoomSteps.size()) - 1);
         setPref("zoom", zoomSteps[i]);
     } else if (a.kind == Act::Tune) {
+        m_entry.reset();     // turning the dial drops a frequency being typed
         if (!canTune()) return;     // locked: the dial stays still, as a locked radio's does
         tuneBy(detents, tuneStepHz);
     }
@@ -950,6 +1023,7 @@ void KiwiRadio::tap()
         press(a);
         return;
     }
+    if (keypadPress(*c)) return;
     m_worked = Worked{c, c->action, m_clock.elapsed()};
     press(c->action);
 }
@@ -958,6 +1032,8 @@ void KiwiRadio::hold()
 {
     const Control *c = m_face->layout().control(m_pressId);
     if (!c || c->isKnob()) return;
+    // A slow press on a keypad key with no hold of its own still types.
+    if (!c->hold && keypadPress(*c)) return;
     const Action a = c->heldAction();
     m_worked = Worked{c, a, m_clock.elapsed()};
     press(a);

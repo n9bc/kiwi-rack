@@ -12,7 +12,7 @@
 
 > [!WARNING]
 > **Nice Rack is beta software and a work in progress. Use it at your own risk.**
-> **Not every button works yet.** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+> **Not every button works yet.** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
 >
 > Features change from week to week, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
 
@@ -55,7 +55,7 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## The six radios
 
-Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 243 of the 496 on the six faces, from power, volume and RF gain to the noise keys, the listening width, RIT and the scope. A key that would mean nothing on a Kiwi is relabelled (MOX is ON AIR, GEN 1-3 are RACK 1-3) or left blank. The [user guide](docs/user-guide.md#the-faceplate-keys-and-knobs) lists every one. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
+Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 288 of the 496 on the six faces, from power, volume and RF gain to the noise keys, the listening width, RIT and the scope. A key that would mean nothing on a Kiwi is relabelled (MOX is ON AIR, GEN 1-3 are RACK 1-3) or left blank. The [user guide](docs/user-guide.md#the-faceplate-keys-and-knobs) lists every one. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
 
 | | |
 |---|---|
@@ -111,7 +111,7 @@ What works today, and what doesn't yet:
 | | |
 |---|---|
 | Works | Following your radio over TCI, tuning it from any face's main dial, six live Kiwis, AUDITION and Area Audition, RECORD, the Hearing test, Solo, zoom, Mute on TX, the station and radio pickers, the Settings window, all six faceplates with live spectrum and waterfall. |
-| Partly | Following a FlexRadio (SmartSDR API) or a rig through Hamlib's rigctld: built and tested against fake radios only, not yet on a real one. About half the faceplate controls (243 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
+| Partly | Following a FlexRadio (SmartSDR API) or a rig through Hamlib's rigctld: built and tested against fake radios only, not yet on a real one. More than half the faceplate controls (288 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
 | Not yet | A signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
 Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).
