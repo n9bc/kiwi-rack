@@ -32,6 +32,10 @@ if(WIN32)
     target_sources(nicerack PRIVATE ${CMAKE_SOURCE_DIR}/packaging/windows/nicerack.rc)
 endif()
 target_link_libraries(nicerack PRIVATE nicerack_panel Qt6::QuickControls2)
+# The app icon, built in so the window has it on every system, installed or not.
+qt_add_resources(nicerack "appicon" PREFIX "/icon" BASE assets/icon
+    FILES assets/icon/nicerack-16.png assets/icon/nicerack-32.png assets/icon/nicerack-48.png
+          assets/icon/nicerack-64.png assets/icon/nicerack-128.png assets/icon/nicerack-256.png)
 # Shown in Help > About.
 target_compile_definitions(nicerack PRIVATE NICERACK_VERSION="${NICERACK_VERSION}")
 qt_add_qml_module(nicerack
@@ -45,4 +49,9 @@ install(TARGETS nicerack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(UNIX AND NOT APPLE)
     install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/nicerack.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/nicerack.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    # Drawn for each size: the small ones show the Six Ears mark alone, so it stays readable.
+    foreach(size 16 24 32 48 64 128 256 512)
+        install(FILES ${CMAKE_SOURCE_DIR}/packaging/linux/hicolor/nicerack-${size}.png
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps RENAME nicerack.png)
+    endforeach()
 endif()

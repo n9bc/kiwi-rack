@@ -31,7 +31,11 @@ int main(int argc, char **argv)
     QGuiApplication::setApplicationVersion(NICERACK_VERSION);
     QGuiApplication::setOrganizationName("NiceRack");
     QGuiApplication::setDesktopFileName("nicerack");
-    QGuiApplication::setWindowIcon(QIcon::fromTheme("nicerack"));
+    // The installed theme icon on Linux; otherwise the copy built into the program.
+    QIcon builtIn;
+    for (int size : {16, 32, 48, 64, 128, 256})
+        builtIn.addFile(QString(":/icon/nicerack-%1.png").arg(size), QSize(size, size));
+    QGuiApplication::setWindowIcon(QIcon::fromTheme("nicerack", builtIn));
 
     QCommandLineParser args;
     args.setApplicationDescription("Nice Rack: six KiwiSDR radios on one rack, following your radio program.");
