@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Where each face's screen draws its soft tabs, in texture points (origin top left): the same
 // formulas as the Mac screen painters' tabRect, so the printed tab names land on the drawn boxes.
 #include "PanelBuilder.h"

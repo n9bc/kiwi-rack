@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: the TCI connection to the user's SDR program. Reconnects on its
 // own; while it is down the Rack keeps the last Master VFO (HANDOFF).
 #pragma once

@@ -39,7 +39,7 @@ h3 { font-size: 21px; margin: 32px 0 8px; }
 .lead { font-size: 20px; color: var(--dim); max-width: 760px; }
 .eyebrow { text-transform: uppercase; letter-spacing: 0.18em; font-size: 13px; color: var(--accent); margin-bottom: 12px; }
 
-.hero { padding: 56px 0 40px; }
+.hero { padding-top: 56px; padding-bottom: 40px; }
 .hero .shot { margin-top: 36px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .button { display: inline-block; padding: 11px 20px; border-radius: 8px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 600; }
@@ -90,3 +90,21 @@ footer img { height: 22px; width: auto; }
   .doc { grid-template-columns: 1fr; gap: 16px; }
   .doc aside { position: static; }
 }
+
+/* Beta notice, video and guide graphics */
+.beta { background: #2a2111; border-bottom: 1px solid #4a3a1c; color: #f3dcb3; font-size: 15px; }
+.beta .wrap { padding-top: 10px; padding-bottom: 10px; }
+.beta strong { color: var(--amber); }
+.pill { display: inline-block; background: var(--amber); color: #1e180c; font-weight: 700; font-size: 13px; letter-spacing: 0.04em; padding: 3px 10px; border-radius: 999px; margin-right: 10px; vertical-align: 2px; }
+.video { margin-top: 28px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+.video video { display: block; width: 100%; height: auto; }
+.caption { color: var(--dim); font-size: 15px; margin-top: 10px; max-width: 900px; }
+.stills { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 22px; }
+.stills figure { margin: 0; }
+.stills a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.stills figcaption { font-size: 14px; color: var(--dim); margin-top: 6px; }
+.guide { margin: 22px 0 0; }
+.guide img { border-radius: 10px; border: 1px solid var(--line); }
+.diagram { margin-top: 28px; }
+.diagram img { border-radius: 12px; border: 1px solid var(--line); width: 100%; }
+.legal { color: var(--dim); font-size: 13.5px; max-width: 900px; margin-top: 10px; }

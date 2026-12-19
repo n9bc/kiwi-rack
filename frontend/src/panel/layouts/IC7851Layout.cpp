@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The 7851 face: a 416 x 140 mm black face with a large screen left of centre, four rows of dual
 // knobs on the left, a band keypad over a big dial right of the screen, and three rows of dual
 // knobs at the far right. Ported from IC7851Layout.swift.

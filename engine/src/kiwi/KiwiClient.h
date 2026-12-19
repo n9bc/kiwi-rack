@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: one connection to one KiwiSDR, receiving uncompressed I/Q with the
 // Kiwi's AGC off at a fixed manual gain (ADR 0001).
 #pragma once

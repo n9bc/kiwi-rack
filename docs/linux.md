@@ -1,5 +1,8 @@
 # Nice Rack on Linux (CachyOS and other Arch-based systems)
 
+> [!WARNING]
+> Nice Rack is beta software and a work in progress. Use it at your own risk.
+
 Nice Rack on Linux is two programs that install together:
 
 - `nicerack`, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
@@ -24,7 +27,8 @@ Two optional packages make the screens match the Mac: `sudo pacman -S inter-font
 1. In your SDR program, turn TCI on. ArcturusSDR, Lyra and other TCI programs listen on port 40001 by default.
 2. Start Nice Rack from the menu, or run `nicerack` in a terminal.
 3. The first time, Nice Rack writes its settings to `~/.config/nice-rack/rack.json` with six radios set to Auto, and none of them has a station yet. Press **AUDITION** to fill them, or click a radio's name above its face to pick a station by hand.
-4. To see distances in the station picker, add your grid square to `rack.json`, for example `"homeGrid": "EN52"`.
+4. Before you press AUDITION, close Nice Rack and set `"clientName"` in `rack.json` to your own callsign. Every KiwiSDR owner sees it, and it starts out as `N9BC`. See [Your callsign](user-guide.md#your-callsign).
+5. To see distances in the station picker, add your grid square to `rack.json`, for example `"homeGrid": "EN52"`.
 
 Recordings go to `~/Lyra/Rack`, one folder per Over.
 
