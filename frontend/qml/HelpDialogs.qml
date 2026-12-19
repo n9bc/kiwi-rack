@@ -34,7 +34,8 @@ Item {
         ColumnLayout {
             anchors.fill: parent
             spacing: 10
-            Para { text: "<b>Click</b> a radio anywhere off its controls to make it the Solo radio, the one you hear. Click it again to hear none." }
+            Para { text: "<b>Click</b> a radio anywhere off its controls to select it. The selected radio, outlined in cyan, is the one you hear." }
+            Para { text: "The <b>RX</b> switch in the top bar mutes and unmutes what you hear. Mute on TX and the settings file are under the <b>⚙</b> gear, top right." }
             Para { text: "<b>Double-click</b> a radio to zoom in on it. It fills the window and becomes the Solo radio, so its audio keeps playing while the others stay silent." }
             Para { text: "<b>Double-click</b> again, or press <b>Esc</b>, to go back to the whole rack. The radio you zoomed stays the Solo radio." }
             Para { text: "<b>Drag</b> or <b>scroll</b> a knob that works, such as AF volume or RF gain, to turn it." }

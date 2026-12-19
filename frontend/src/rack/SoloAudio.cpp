@@ -84,12 +84,18 @@ void SoloAudio::setVolume(int index, double v)
     m_volumes[index] = float(v * v);
 }
 
+void SoloAudio::setMuted(bool on)
+{
+    QMutexLocker l(&m_lock);
+    m_muted = on;
+}
+
 qint64 SoloAudio::readData(char *data, qint64 maxlen)
 {
     const qint64 frames = maxlen / qint64(sizeof(float));
     auto *out = reinterpret_cast<float *>(data);
     QMutexLocker l(&m_lock);
-    const float v = m_volumes.value(m_queue.index(), 0);
+    const float v = m_muted ? 0 : m_volumes.value(m_queue.index(), 0);
     for (qint64 i = 0; i < frames; ++i) {
         float x = 0;
         if (m_queue.next(x)) x = std::clamp(x, -1.0f, 1.0f) * v;

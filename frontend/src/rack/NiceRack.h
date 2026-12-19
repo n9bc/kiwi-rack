@@ -50,6 +50,8 @@ class NiceRack : public QObject {
     Q_PROPERTY(bool stationsLoaded READ stationsLoaded NOTIFY stationsChanged)
     /// The radio shown alone, filling the window (-1: the whole rack).
     Q_PROPERTY(int zoomed READ zoomed NOTIFY layoutChanged)
+    /// The top bar's RX switch: off silences the rack's audio. Kept for the next launch.
+    Q_PROPERTY(bool rxMuted READ rxMuted WRITE setRxMuted NOTIFY rxMutedChanged)
 
 public:
     static const QStringList faces;
@@ -86,6 +88,8 @@ public:
     QVariantList stations() const { return m_stations; }
     bool stationsLoaded() const { return m_stationsLoaded; }
     int zoomed() const { return m_zoomed; }
+    bool rxMuted() const { return m_rxMuted; }
+    void setRxMuted(bool on);
 
     /// Shows radio i alone, filling the window, and makes it the Solo radio so it keeps playing
     /// while the others are silent. A double-click off its controls, or Esc, goes back.
@@ -124,6 +128,7 @@ signals:
     void refusalChanged();
     void pickingChanged();
     void stationsChanged();
+    void rxMutedChanged();
     /// No engine answered (see EngineLink::unreachable).
     void engineUnreachable(const QString &why);
 
@@ -172,6 +177,7 @@ private:
     std::optional<Click> m_lastClick;
     QElapsedTimer m_clock;
     int m_zoomed = -1;
+    bool m_rxMuted = false;
     int m_wheelAccum = 0;
 };
 

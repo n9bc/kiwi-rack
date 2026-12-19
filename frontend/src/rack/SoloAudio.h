@@ -44,6 +44,8 @@ public:
     void add(int index, int rate, const QVector<float> &samples);
     /// 0 is silent; the curve is squared, so a knob's travel sounds even.
     void setVolume(int index, double v);
+    /// Silences everything (the top bar's RX switch), without stopping the stream.
+    void setMuted(bool on);
 
 protected:
     qint64 readData(char *data, qint64 maxlen) override;
@@ -54,6 +56,7 @@ private:
     QMutex m_lock;
     SoloQueue m_queue;
     QHash<int, float> m_volumes;
+    bool m_muted = false;
     QThread m_thread;
     QAudioSink *m_sink = nullptr;
 };

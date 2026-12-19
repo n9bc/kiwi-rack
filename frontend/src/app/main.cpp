@@ -8,6 +8,7 @@
 #include "rack/NiceRack.h"
 
 #include <QCommandLineParser>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QPalette>
@@ -71,6 +72,8 @@ int main(int argc, char **argv)
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("nicerack", &rack);
     engine.rootContext()->setContextProperty("studio", studio);
+    // The folder with rack.json, for the gear menu.
+    engine.rootContext()->setContextProperty("settingsFolder", QUrl::fromLocalFile(QFileInfo(EngineStarter::configPath()).absolutePath()));
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     rack.start();

@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QGuiApplication>
 #include <QJsonObject>
+#include <QSettings>
 #include <QStyleHints>
 #include <QUrl>
 #include <cmath>
@@ -40,6 +41,8 @@ NiceRack::NiceRack(const QUrl &engine, QObject *parent)
     m_timer.setInterval(50);
     connect(&m_timer, &QTimer::timeout, this, &NiceRack::tick);
     m_clock.start();
+    m_rxMuted = QSettings("NiceRack", "NiceRack").value("rxMuted", false).toBool();
+    m_audio.setMuted(m_rxMuted);
     fit(1600, 900);
 }
 
@@ -256,8 +259,16 @@ void NiceRack::openLastOver()
 
 void NiceRack::solo(int i)
 {
-    const int now = state() ? state()->solo : -1;
-    m_engine.solo(now == i ? -1 : i);
+    if (!state() || state()->solo != i) m_engine.solo(i);
+}
+
+void NiceRack::setRxMuted(bool on)
+{
+    if (on == m_rxMuted) return;
+    m_rxMuted = on;
+    m_audio.setMuted(on);
+    QSettings("NiceRack", "NiceRack").setValue("rxMuted", on);
+    emit rxMutedChanged();
 }
 
 void NiceRack::zoom(int i)
@@ -339,9 +350,9 @@ void NiceRack::pointerReleased(double x, double y)
         return;
     }
     m_lastClick = Click{p.radio, {x, y}, now};
-    // A click anywhere else on a radio makes it the Solo radio (or none, if it was). Zoomed in,
-    // the radio stays the Solo one: it is the radio being listened to.
-    if (m_zoomed < 0) solo(p.radio);
+    // A click anywhere else on a radio selects it: it becomes the Solo radio, the one heard. A
+    // second click leaves it selected; the RX switch in the top bar silences the rack.
+    solo(p.radio);
 }
 
 void NiceRack::pointerCancelled()

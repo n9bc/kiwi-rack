@@ -49,7 +49,8 @@ Close Nice Rack before you edit the file, then start it again.
 |---|---|
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
 | **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The menu under it picks United States, Australia or Worldwide. |
-| **Mute on TX** | Silences the rack while you transmit. Recording carries on. |
+| **RX** | Mutes and unmutes what you hear. |
+| **⚙** (top right) | Settings: **Mute on TX** (silences the rack while you transmit; recording carries on), the settings folder, and About. |
 | Speaker | Turns the rack's sound on and off. |
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
@@ -59,7 +60,9 @@ Close Nice Rack before you edit the file, then start it again.
 
 ![One radio, the HL2-7760, outlined as the Solo radio, with its power key, spectrum and waterfall, tuning knob and AF knob marked](../site/img/guide-face.png)
 
-- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. It's outlined in cyan. Click it again to hear none.
+- Click anywhere on a radio that isn't a working control to select it: it becomes the **Solo** radio, the one you hear, outlined in cyan. Clicking it again leaves it selected.
+- The **RX** switch in the top bar mutes and unmutes what you hear. It's remembered for next time.
+- The **⚙** gear in the top-right corner holds **Mute on TX**, a shortcut to the folder with your settings file, and About Nice Rack.
 - Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio, so you keep hearing it while the others stay silent. Double-click it again, or press **Esc**, to see the whole rack; it stays the Solo radio.
 - The **Help** menu opens this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
 - The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job. Many other controls are drawn but don't do anything yet.
@@ -174,7 +177,7 @@ KiwiSDRs are run by volunteers, so Nice Rack is polite with them:
 | The radios don't follow my VFO | Check the mode is USB, LSB, CW or AM. During an Over the frequency is held until you unkey. |
 | AUDITION doesn't change anything | Only radios set to **Auto** change. Click a pinned radio's name and choose Auto. |
 | Every recording lands in Not heard | The far Kiwis may not hear you on that band right now. Try AUDITION while you transmit, make longer Overs, or lower `hearingThresholdDb`. |
-| I hear stations that aren't my radio | That's the Solo radio's Kiwi. Click it again to hear none, or use the speaker button. |
+| I hear stations that aren't my radio | That's the Solo radio's Kiwi. Switch **RX** off in the top bar to hear nothing. |
 | Windows says it protected your PC | Click **More info**, then **Run anyway**. The installer isn't signed yet. |
 
 Still stuck? [Open an issue](https://github.com/n9bc/kiwi-rack/issues) with your operating system, your SDR program and what you saw.

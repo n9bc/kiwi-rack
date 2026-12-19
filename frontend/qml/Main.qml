@@ -115,16 +115,15 @@ ApplicationWindow {
                 onClicked: nicerack.audition()
             }
             Switch {
-                text: "Mute on TX"
-                enabled: nicerack.engineRunning
-                checked: nicerack.muteOnTx
+                text: "RX"
+                checked: !nicerack.rxMuted
                 onToggled: {
-                    nicerack.setMuteOnTx(checked)
-                    checked = Qt.binding(() => nicerack.muteOnTx)
+                    nicerack.rxMuted = !checked
+                    checked = Qt.binding(() => !nicerack.rxMuted)
                 }
                 hoverEnabled: true
                 ToolTip.visible: hovered
-                ToolTip.text: "Silence the rack while you transmit"
+                ToolTip.text: checked ? "You hear the selected radio. Switch off to mute." : "Muted. Switch on to hear the selected radio."
             }
             Item { Layout.fillWidth: true }
             Column {
@@ -159,6 +158,43 @@ ApplicationWindow {
                 spacing: 4
                 Lamp { on: nicerack.radioConnected; text: on ? "Radio connected" : "Radio disconnected" }
                 Lamp { on: nicerack.engineRunning; text: on ? "Engine running" : "Engine not running" }
+            }
+            ToolButton {
+                id: gear
+                text: "⚙"
+                font.pixelSize: 26
+                implicitWidth: 44
+                implicitHeight: 44
+                hoverEnabled: true
+                ToolTip.visible: hovered && !settingsMenu.visible
+                ToolTip.text: "Settings"
+                onClicked: settingsMenu.popup(gear, gear.width - settingsMenu.width, gear.height)
+                Menu {
+                    id: settingsMenu
+                    MenuItem {
+                        text: "Mute on TX"
+                        checkable: true
+                        enabled: nicerack.engineRunning
+                        checked: nicerack.muteOnTx
+                        onTriggered: {
+                            nicerack.setMuteOnTx(checked)
+                            checked = Qt.binding(() => nicerack.muteOnTx)
+                        }
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: "Open settings folder (rack.json)"
+                        onTriggered: Qt.openUrlExternally(settingsFolder)
+                    }
+                    MenuItem {
+                        text: "Mouse and keys"
+                        onTriggered: helpDialogs.showControls()
+                    }
+                    MenuItem {
+                        text: "About Nice Rack"
+                        onTriggered: helpDialogs.showAbout()
+                    }
+                }
             }
         }
     }
