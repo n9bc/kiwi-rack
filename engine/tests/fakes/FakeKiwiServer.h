@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
 // Nice Rack tests: a fake KiwiSDR that speaks enough of the protocol for the
 // Rack: auth, sample rate, I/Q streaming in real time, and end messages.
 #pragma once

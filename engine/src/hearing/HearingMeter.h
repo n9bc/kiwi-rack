@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: the Hearing test (ADR 0005).
 //
 // Measured on the Kiwi's I/Q before any AGC, inside the Home Radio's filter

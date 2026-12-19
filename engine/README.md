@@ -1,4 +1,4 @@
-# Nice Rack engine
+# NiceRack engine
 
 The engine does the Rack's work with no Front End attached: it follows the SDR program over TCI, holds a Kiwi connection for each Favorite, demodulates each Kiwi's I/Q with WDSP, and records every Over while Armed (milestone 1 in the plan review).
 

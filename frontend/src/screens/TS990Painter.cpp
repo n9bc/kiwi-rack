@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
 // The 990 face's screens. Main: a status row, the ivory analog multi-meter (or a vertical bar
 // S-meter), clock, the sub receiver's bar S-meter, MAIN and SUB readouts, then the bandscope over
 // its waterfall, or five slide-rule dial scales; the side keys' labels down the right edge and

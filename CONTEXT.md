@@ -1,4 +1,4 @@
-# Nice Rack
+# NiceRack
 
 Tune public KiwiSDR receivers from the user's own Front Ends, following the Home Radio over TCI, with the sound produced by WDSP on the user's machine, not by the station.
 

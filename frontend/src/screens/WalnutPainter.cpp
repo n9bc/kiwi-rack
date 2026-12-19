@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
 // The wood-grain style's one window (HL2 Robyn): a lit edgewise meter at the left (S on receive, TX
 // PWR on transmit) and a red LED frequency readout at the right, both cut in a brushed silver plate.
 // DISP puts the bandscope, its waterfall or both where the meter is, with an LED bar meter under the
