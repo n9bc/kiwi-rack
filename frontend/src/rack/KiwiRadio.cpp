@@ -126,7 +126,7 @@ void KiwiRadio::update(const RackState *state)
     m_radioConnected = state && state->radioConnected;
     m_keyed = state && state->keyed;
     m_vfoKnown = state && state->vfo && state->vfo->displayHz > 0;
-    if (m_keyed) m_tuneAsked.reset();
+    if (m_keyed) tuneAsked().reset();
     // The dial shows LOCK while it cannot move the radio.
     m_snap.session.vfoLocked = !canTune();
     const FrontEndState *fe = state ? state->frontEnd(m_index) : nullptr;
@@ -171,12 +171,8 @@ void KiwiRadio::update(const RackState *state)
                                           "SPEC", "DRM", "CW"};
         const QString mode = v->mode.toUpper();
         if (modes.contains(mode)) m_snap.main.mode = mode;
-        if (m_tuneAsked && m_clock.elapsed() < m_tuneAsked->second)
-            m_snap.main.frequencyHz = qint64(std::llround(m_tuneAsked->first));
-        else {
-            m_tuneAsked.reset();
-            m_snap.main.frequencyHz = qint64(std::llround(v->displayHz));
-        }
+        if (const auto asked = askedHz()) m_snap.main.frequencyHz = qint64(std::llround(*asked));
+        else m_snap.main.frequencyHz = qint64(std::llround(v->displayHz));
         m_masterLowHz = v->filterLowHz;
         m_masterHighHz = v->filterHighHz;
         // What is heard: the listening filter, when one is set.
@@ -226,6 +222,8 @@ void KiwiRadio::tick()
         if (m_snap.phase == screens::Phase::Streaming) takeSpectrum(sp->bins);
     }
     if (m_snap.phase != screens::Phase::Streaming && m_feed.spectrum()) m_feed.clear();
+    // A dial turned on another face shows here at once, not at the engine's next report.
+    showAsked();
     refreshFace();
     paintScreens();
 }
@@ -510,6 +508,9 @@ void KiwiRadio::refreshFace()
         if (c.hold && lit(*c.hold)) heldIds.insert(c.id);
         const Action a = encoderAction(c.action);
         if (c.action.kind == Act::Encoder) continue;
+        // Every face's main dial sits at the angle of the one shared frequency, so the six turn
+        // together, whichever dial (or the radio's own knob) moved it.
+        if (a.kind == Act::Tune) m_face->setSpin(c.id, dialAngle(double(m_snap.main.frequencyHz)));
         if (a.kind == Act::Volume) m_face->setKnob(c.id, m_snap.audio.volume);
         if (a.kind == Act::AgcThreshold) m_face->setKnob(c.id, (m_fe.listen.agcTopDb - 20) / 100.0);
         if (a.kind == Act::NotchOffset) m_face->setKnob(c.id, (m_fe.listen.notchHz - 100) / 3900.0);
@@ -623,6 +624,38 @@ void KiwiRadio::tellVolume()
     if (m_audio) m_audio->setVolume(m_index, m_snap.audio.muted ? 0 : m_snap.audio.volume);
 }
 
+QElapsedTimer &KiwiRadio::sharedClock()
+{
+    static QElapsedTimer clock = [] { QElapsedTimer t; t.start(); return t; }();
+    return clock;
+}
+
+std::optional<std::pair<double, qint64>> &KiwiRadio::tuneAsked()
+{
+    static std::optional<std::pair<double, qint64>> asked;
+    return asked;
+}
+
+std::optional<double> KiwiRadio::askedHz()
+{
+    auto &asked = tuneAsked();
+    if (asked && sharedClock().elapsed() >= asked->second) asked.reset();
+    return asked ? std::optional(asked->first) : std::nullopt;
+}
+
+void KiwiRadio::showAsked()
+{
+    const auto asked = askedHz();
+    if (!asked) return;
+    m_snap.main.frequencyHz = m_snap.sub.frequencyHz = m_snap.display.mainCarrierHz = qint64(std::llround(*asked));
+}
+
+double KiwiRadio::dialAngle(double hz)
+{
+    // As far round as the dial turns when dragged there: 0.12 rad a 10 Hz step.
+    return std::fmod(hz / dragStepHz * 0.12, 2 * M_PI);
+}
+
 bool KiwiRadio::canTune() const
 {
     return m_radioConnected && m_vfoKnown && !m_keyed;
@@ -631,16 +664,15 @@ bool KiwiRadio::canTune() const
 void KiwiRadio::tuneBy(int detents, double stepHz)
 {
     if (!canTune()) return;
-    const qint64 now = m_clock.elapsed();
-    const double from = m_tuneAsked && now < m_tuneAsked->second ? m_tuneAsked->first : double(m_snap.main.frequencyHz);
+    const double from = askedHz().value_or(double(m_snap.main.frequencyHz));
     if (from <= 0) return;
     // Land on the step, as a radio's dial does: the first detent from 7,151,234 goes to 7,151,240.
     double to = std::round(from / stepHz) * stepHz;
     if (to == from || (detents > 0) != (to > from)) to += detents * stepHz;
     else to += (detents - (detents > 0 ? 1 : -1)) * stepHz;
     if (to <= 0) return;
-    m_tuneAsked = std::pair{to, now + tuneHoldMs};
-    m_snap.main.frequencyHz = m_snap.sub.frequencyHz = m_snap.display.mainCarrierHz = qint64(std::llround(to));
+    tuneAsked() = std::pair{to, sharedClock().elapsed() + tuneHoldMs};
+    showAsked();
     m_engine->tune(to);
 }
 
@@ -822,7 +854,7 @@ void KiwiRadio::turnControl(const Control &c, int detents, double tuneStepHz)
         if (!canTune()) return;     // locked: the dial stays still, as a locked radio's does
         tuneBy(detents, tuneStepHz);
     }
-    if (c.action.kind == Act::Encoder || c.action.kind == Act::Tune) {
+    if (c.action.kind == Act::Encoder) {
         // A free-running knob: its mark turns with the hand.
         m_spins[c.id] += detents * 0.12;
         m_face->setSpin(c.id, m_spins[c.id]);

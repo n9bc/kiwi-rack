@@ -85,6 +85,14 @@ RackServer::RackServer(Rack &rack, QObject *parent)
         });
         connect(fe, &FrontEnd::statusChanged, this, &RackServer::sendState);
     }
+    // A VFO move goes out soon, not at the next 5-a-second report, so every face's readout and
+    // dial follow a spinning knob smoothly; at most 20 a second while it spins.
+    vfoReport_.setInterval(50);
+    vfoReport_.setSingleShot(true);
+    connect(&vfoReport_, &QTimer::timeout, this, &RackServer::sendState);
+    connect(&rack_.masterVfo(), &MasterVfo::tuningChanged, this, [this] {
+        if (!vfoReport_.isActive()) vfoReport_.start();
+    });
     connect(&rack_, &Rack::armedChanged, this, &RackServer::sendState);
     connect(&rack_, &Rack::settingsChanged, this, &RackServer::sendState);
     connect(&rack_, &Rack::overStarted, this, &RackServer::sendState);
