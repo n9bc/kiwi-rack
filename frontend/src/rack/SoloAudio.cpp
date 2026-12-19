@@ -96,7 +96,17 @@ bool SoloAudio::replay(int index)
     m_replay = it->full ? it->ring.mid(it->head) + it->ring.mid(0, it->head) : it->ring.mid(0, it->head);
     m_replayAt = 0;
     m_replayIndex = index;
+    m_replayFile.clear();
     return true;
+}
+
+void SoloAudio::playFile(const QString &name, const QVector<float> &samples)
+{
+    QMutexLocker l(&m_lock);
+    m_replay = samples;
+    m_replayAt = 0;
+    m_replayIndex = -1;
+    m_replayFile = samples.isEmpty() ? QString() : name;
 }
 
 void SoloAudio::stopReplay()
@@ -104,6 +114,13 @@ void SoloAudio::stopReplay()
     QMutexLocker l(&m_lock);
     m_replay.clear();
     m_replayIndex = -1;
+    m_replayFile.clear();
+}
+
+QString SoloAudio::playingFile() const
+{
+    QMutexLocker l(&m_lock);
+    return m_replayFile;
 }
 
 int SoloAudio::replaying() const
@@ -137,9 +154,9 @@ qint64 SoloAudio::readData(char *data, qint64 maxlen)
     const qint64 frames = maxlen / qint64(sizeof(float));
     auto *out = reinterpret_cast<float *>(data);
     QMutexLocker l(&m_lock);
-    if (m_replayIndex >= 0) {
+    if (m_replayIndex >= 0 || !m_replayFile.isEmpty()) {
         // Replaying: the live audio keeps arriving and is skipped (the queue drops what it can't hold).
-        const float v = m_muted ? 0 : m_volumes.value(m_replayIndex, 0);
+        const float v = m_muted ? 0 : m_replayIndex >= 0 ? m_volumes.value(m_replayIndex, 0) : fileVolume;
         float skip = 0;
         for (qint64 i = 0; i < frames; ++i) {
             m_queue.next(skip);
@@ -148,6 +165,7 @@ qint64 SoloAudio::readData(char *data, qint64 maxlen)
         if (m_replayAt >= m_replay.size()) {
             m_replay.clear();
             m_replayIndex = -1;
+            m_replayFile.clear();
         }
         return frames * qint64(sizeof(float));
     }

@@ -67,6 +67,8 @@ Check the frequency is clear, identify, key up and talk (or send CW) for 15 to 2
 
 Short Overs make the Hearing test less sure of itself; a few seconds is not enough.
 
+**AUDIO CHECK** in the top bar does steps 6 to 8 with you: it checks you're ready, arms RECORD and turns on Mute on TX at a click, counts the seconds while you talk, and then shows which Kiwis heard you, how well, and a **▶ Play** button for each. See [Audio Check](user-guide.md#audio-check-how-do-i-sound).
+
 ## 8. Listen back
 
 Each Over gets its own folder named for the UTC time and frequency, such as `2026-12-18_232801Z_7060.500kHz`, with one WAV file per Kiwi that heard you and a small JSON info file beside each.

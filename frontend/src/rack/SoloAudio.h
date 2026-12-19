@@ -6,7 +6,7 @@
 // that fills to `prime` (150 ms) before any are let out, so network jitter isn't heard, and that
 // drops back to `prime` when the Kiwi's clock runs ahead of the computer's. The sink runs on its
 // own thread so a busy window never makes it stutter. The last 30 seconds heard from each radio
-// are kept, so the REPLAY key can play them again.
+// are kept, so the REPLAY key can play them again; a saved Recording can be played the same way.
 
 #include <QHash>
 #include <QIODevice>
@@ -53,8 +53,13 @@ public:
     /// nothing has been heard from it yet. Live audio comes back when it ends.
     bool replay(int index);
     void stopReplay();
-    /// The radio being replayed, or -1.
+    /// Plays a saved Recording instead of the live audio, at a fixed level (no face's volume
+    /// knob applies to a file). `name` says which (see playingFile). Live audio comes back when it ends.
+    void playFile(const QString &name, const QVector<float> &samples);
+    /// The radio being replayed, or -1 (also while a file plays).
     int replaying() const;
+    /// The file playing, or empty.
+    QString playingFile() const;
     /// Seconds of audio kept for radio `index`.
     double heldSeconds(int index) const;
 
@@ -75,6 +80,9 @@ private:
     QHash<int, History> m_history;
     QVector<float> m_replay;
     int m_replayAt = 0, m_replayIndex = -1;
+    /// A Recording playing instead of a radio's last 30 s.
+    QString m_replayFile;
+    static constexpr float fileVolume = 0.5f;
     QHash<int, float> m_volumes;
     bool m_muted = false;
     QThread m_thread;

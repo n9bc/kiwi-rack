@@ -72,7 +72,7 @@ Popup {
             visible: dialog.firstRun
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Every KiwiSDR owner sees your callsign in their list of listeners. Nice Rack connects to no Kiwi until you set yours."
+            text: "Every KiwiSDR owner sees your callsign in their list of listeners. Nice Rack connects to no Kiwi until you set yours. Then press AUDIO CHECK in the top bar to find out how you sound."
         }
         GridLayout {
             Layout.fillWidth: true

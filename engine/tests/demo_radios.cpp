@@ -6,6 +6,10 @@
 //   kiwi-rack-demo-radios /tmp/demo/rack.json &
 //   kiwi-rack-engine --config /tmp/demo/rack.json
 //   nicerack
+// Type `key` and `unkey` (then Enter) to key and unkey the fake radio, as if you had pressed your
+// PTT. From the first `key` on, the signal is yours: the Kiwis hear it only while keyed, so an Over
+// and the Audio Check can be tried too. (The Hearing test needs 2 s of quiet before key-up, so the
+// first key waits that long after silencing the signal.)
 #include "fakes/FakeKiwiServer.h"
 #include "fakes/FakeTciServer.h"
 
@@ -16,6 +20,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSocketNotifier>
+#include <QTimer>
+#include <cstdio>
 #include <QTextStream>
 
 using namespace kr::test;
@@ -60,6 +67,34 @@ int main(int argc, char **argv)
     }
     f.write(QJsonDocument(config).toJson());
     f.close();
-    QTextStream(stdout) << "TCI " << tci.url().toString() << ", six Kiwis; config written to " << path << "\n";
+    QTextStream(stdout) << "TCI " << tci.url().toString() << ", six Kiwis; config written to " << path << "\n"
+                        << "Type key or unkey to key the fake radio\n";
+    // key / unkey on standard input: the fake radio reports TX, and the Kiwis hear the signal only then.
+    QSocketNotifier input(fileno(stdin), QSocketNotifier::Read);
+    bool keying = false;
+    QObject::connect(&input, &QSocketNotifier::activated, &app, [&] {
+        char line[64];
+        if (!fgets(line, sizeof line, stdin)) {
+            input.setEnabled(false);
+            return;
+        }
+        const QString cmd = QString::fromLatin1(line).trimmed();
+        if (cmd != "key" && cmd != "unkey") return;
+        const bool on = cmd == "key";
+        auto apply = [&tci, &kiwis, on] {
+            for (auto *k : kiwis) k->setToneOn(on);
+            tci.send(on ? QStringLiteral("trx:0,true;") : QStringLiteral("trx:0,false;"));
+            QTextStream(stdout) << (on ? "Keyed" : "Unkeyed") << Qt::endl;
+        };
+        if (on && !keying) {
+            keying = true;
+            for (auto *k : kiwis) k->setToneOn(false);
+            QTextStream(stdout) << "Quiet for 2.5 s, then keyed" << Qt::endl;
+            QTimer::singleShot(2500, &app, apply);
+            return;
+        }
+        keying = true;
+        apply();
+    });
     return app.exec();
 }
