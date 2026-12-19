@@ -171,6 +171,10 @@ struct Control {
     std::optional<ScreenSlot> screenSlot;
     std::optional<QString> subLegend;
     std::optional<DualFace> dual;
+    /// Its part in typing a frequency on the face's keypad (KiwiLabels.cpp): "0" to "9", ".",
+    /// "ENT" or "CLR"; empty: none. A digit, "." and "ENT" always type; "CLR" clears a frequency
+    /// being typed and otherwise does its own job.
+    QString keypad;
     /// A soft tab's screen, edge and index.
     ScreenID tabScreen = ScreenID::Main;
     TabEdge tabEdge = TabEdge::Left;

@@ -56,7 +56,7 @@ Nice Rack follows your radio over TCI, so your SDR program's TCI server has to b
 - **Lyra:** TCI is off until you turn it on.
 - **Another computer or another port:** that's fine. You'll put the address in the Welcome window in the next step, such as `ws://192.168.1.20:40001`.
 
-Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition (see [AUDITION](user-guide.md#transmitting-auditions)). It retunes it only when you turn a face's main tuning knob.
+Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition (see [AUDITION](user-guide.md#transmitting-auditions)). It retunes it only when you turn a face's main tuning knob or type a frequency on a face's keypad.
 
 ### 3. Start Nice Rack and fill in the Welcome window
 
@@ -220,6 +220,10 @@ Double-click a radio and it fills the window. It becomes the Solo radio, so you 
 
 - Drag a knob or use the scroll wheel over it. Hold a key for its second job.
 - The big main tuning knob tunes your own radio: 10 Hz a step when you drag it, 50 Hz a notch of the wheel. Your radio retunes, and the top bar and all six Kiwis follow it. It shows **LOCK** and won't move while you transmit or while your radio isn't connected.
+- On the HL2-7851, HL2-990 and HL2-9000D the band keys are also a number keypad: type `7074` (kHz) or `14.074` (MHz) and press **ENT** to tune your radio there. The screen shows what you type; **CLR** or **CLEAR** clears it.
+
+![Typing 14.07 on the HL2-7851's keypad](../site/img/screen-keypad.png)
+
 - Band and mode keys are lamps that light for your radio's band and mode. **ON AIR**, **TX** and **TUNE** light while your radio transmits or tunes.
 
 Double-click again, or press **Esc**, to see the whole rack. The radio stays the Solo radio.

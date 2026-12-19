@@ -12,7 +12,10 @@ FakeTciServer::FakeTciServer(QObject *parent)
     connect(&server_, &QWebSocketServer::newConnection, this, [this] {
         QWebSocket *s = server_.nextPendingConnection();
         clients_.append(s);
-        connect(s, &QWebSocket::textMessageReceived, this, [this](const QString &m) { received_.append(m); });
+        connect(s, &QWebSocket::textMessageReceived, this, [this](const QString &m) {
+            received_.append(m);
+            emit lineReceived(m);
+        });
         connect(s, &QWebSocket::disconnected, this, [this, s] {
             clients_.removeAll(s);
             s->deleteLater();

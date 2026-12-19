@@ -81,6 +81,14 @@ private:
     panel::Action encoderAction(const panel::Action &a) const;
     void tellVolume();
     void tuneBy(int detents, double stepHz);
+    void tuneTo(double hz);
+    /// A press on a key of the face's keypad; false: the key is not typing now (CLR while nothing is
+    /// typed does its own job).
+    bool keypadPress(const panel::Control &c);
+public:
+    /// The frequency typed on a keypad, Hz: MHz with a point ("14.23"), kHz without ("14230").
+    static std::optional<double> entryHz(const QString &typed);
+private:
     /// Whether the main dial may move the radio now: it is connected, its frequency is known and it
     /// is not transmitting.
     bool canTune() const;
@@ -136,6 +144,11 @@ private:
     std::optional<bool> m_memoryNote;
     /// The RF gain just asked for, held until the engine has had time to confirm it.
     std::optional<std::pair<int, qint64>> m_asked;
+    /// The frequency being typed on this face's keypad, and when the last key was pressed.
+    std::optional<QString> m_entry;
+    qint64 m_entryAt = 0;
+    /// What the last ENT did, shown for a moment.
+    std::optional<std::pair<screens::Note, qint64>> m_entryNote;
     bool m_radioConnected = false, m_keyed = false, m_vfoKnown = false;
     quint64 m_spectrumSerial = 0;
     QVector<float> m_average, m_peak;

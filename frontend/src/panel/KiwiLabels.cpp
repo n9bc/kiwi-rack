@@ -87,6 +87,28 @@ std::optional<QString> kiwiFunction(const Action &a)
     default: return std::nullopt;
     }
 }
+/// The keys a face types a frequency with, by control id. On the radios these faces are drawn
+/// after, the band keys double as the number keys for direct frequency entry.
+const QHash<QString, QString> &keypadKeys(const QString &layoutId)
+{
+    static const QHash<QString, QHash<QString, QString>> keys = {
+        // HL2-7851: the band keypad's printed digits, GENE is the point, F-INP ENT enters, CLEAR clears.
+        {"panel7851", {{"band0", "1"}, {"band1", "2"}, {"band2", "3"}, {"band3", "4"}, {"band4", "5"},
+                       {"band5", "6"}, {"band6", "7"}, {"band7", "8"}, {"band8", "9"}, {"band9", "."},
+                       {"band10", "0"}, {"band11", "ENT"}, {"clear", "CLR"}}},
+        // HL2-990: the band keys' printed digits, CLR and ENT.
+        {"ts990", {{"band1_8", "1"}, {"band3_5", "2"}, {"band7", "3"}, {"band10", "4"}, {"band14", "5"},
+                   {"band18", "6"}, {"band21", "7"}, {"band24", "8"}, {"band28", "9"}, {"band50", "0"},
+                   {"clr", "CLR"}, {"ent", "ENT"}}},
+        // HL2-9000D: the band keys in order, 50 is the point, ENT enters and CLEAR clears.
+        {"panel9000d", {{"band160", "1"}, {"band80", "2"}, {"band60", "3"}, {"band40", "4"}, {"band30", "5"},
+                        {"band20", "6"}, {"band17", "7"}, {"band15", "8"}, {"band12", "9"}, {"band10", "0"},
+                        {"band6", "."}, {"ent", "ENT"}, {"clear", "CLR"}}},
+    };
+    static const QHash<QString, QString> none;
+    const auto it = keys.constFind(layoutId);
+    return it == keys.constEnd() ? none : *it;
+}
 } // namespace
 
 Layout kiwiLabelled(const Layout &radio)
@@ -152,6 +174,29 @@ Layout kiwiLabelled(const Layout &radio)
             if (c.printedLabel == "HI/SHIFT ◎ LO/WIDTH") c.printedLabel = "HIGH ◎ LOW";
             break;
         default: break;
+        }
+        // Direct frequency entry.
+        if (const QString k = keypadKeys(l.id).value(c.id); !k.isEmpty()) {
+            c.keypad = k;
+            if (k == "ENT") {
+                // ENT only enters here (the 990's was a GEN slot, the 9000D's the band menu).
+                c.action = Action{Act::Band};
+                c.hold.reset();
+                c.holdFunction.clear();
+                relabel(c, "ENT", "Enter the frequency typed on the keypad");
+                c.note.clear();
+            } else if (k == "CLR") {
+                if (c.action.kind == Act::SelectBand) {
+                    // The 990's CLR doubles as 60 m on Lyra; here it only clears.
+                    c.action = Action{Act::Band};
+                    relabel(c, "CLR", "Clear the frequency being typed");
+                } else {
+                    c.function += " (while typing a frequency: clear it)";
+                }
+            } else {
+                c.function = QString("Type %1 (direct frequency entry); lights on its band").arg(k);
+                if (!c.subLegend) c.subLegend = k;
+            }
         }
         // A key's hold that is blanked above keeps its own job only if it does one on a Kiwi.
         if (c.hold && c.hold->kind == Act::Tool && c.hold->arg == "PureSignal") {
