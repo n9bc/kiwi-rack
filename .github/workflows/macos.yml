@@ -7,6 +7,8 @@ on:
     branches: ['claude/**', 'main']
   pull_request:
   workflow_dispatch:
+  # release.yml builds the downloads for a release with this same workflow.
+  workflow_call:
 
 permissions:
   contents: read
@@ -23,7 +25,7 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
           cmake --build build
-          echo "VERSION=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+          echo "VERSION=$(packaging/version.sh)" >> "$GITHUB_ENV"
       - name: Test
         run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       - name: Render the six faces

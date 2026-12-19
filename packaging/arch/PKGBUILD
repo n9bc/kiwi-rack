@@ -2,7 +2,7 @@
 # Builds Nice Rack (the engine and the window) from the checkout this file sits in:
 #   cd packaging/arch && makepkg -si
 pkgname=nice-rack
-pkgver=0.1.0
+pkgver=0.9.0beta.1
 pkgrel=1
 pkgdesc="Six KiwiSDR receivers that follow your radio over TCI and record how far stations heard you"
 arch=('x86_64')
@@ -21,8 +21,15 @@ _src="$startdir/../.."
 pkgver() {
     cd "$_src"
     local base
-    base=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-    if git rev-parse --git-dir >/dev/null 2>&1; then
+    # pacman allows no hyphen in a version: 0.9.0-beta.1 becomes 0.9.0beta.1, which pacman still
+    # counts as older than 0.9.0.
+    base=$(packaging/version.sh)
+    base=${base//-/}
+    # A release build (the checkout is at a tag) gets the plain version; any other build says
+    # which commit it is.
+    if git describe --tags --exact-match HEAD >/dev/null 2>&1; then
+        printf '%s' "$base"
+    elif git rev-parse --git-dir >/dev/null 2>&1; then
         printf '%s.r%s.%s' "$base" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
     else
         printf '%s' "$base"

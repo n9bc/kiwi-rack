@@ -61,10 +61,10 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
 
 ## Get started
 
-1. **Install Nice Rack.**
-   - **CachyOS and other Arch-based Linux:** `git clone https://github.com/n9bc/kiwi-rack.git && cd kiwi-rack/packaging/arch && makepkg -si`. Full steps: [docs/linux.md](docs/linux.md).
-   - **Windows 10 and 11:** download the installer from the latest run of the **Windows** workflow in the [Actions tab](../../actions). Full steps: [docs/windows.md](docs/windows.md).
-   - **macOS:** build from source for now; there's no package yet. See [docs/building.md](docs/building.md).
+1. **Install Nice Rack** from the newest release on the [Releases page](../../releases). Each one is listed in [CHANGELOG.md](CHANGELOG.md).
+   - **CachyOS and other Arch-based Linux:** download `nice-rack-….pkg.tar.zst` and run `sudo pacman -U nice-rack-*.pkg.tar.zst`, or build the package yourself. Full steps: [docs/linux.md](docs/linux.md).
+   - **Windows 10 and 11:** download `NiceRack-…-setup.exe` and run it. Full steps: [docs/windows.md](docs/windows.md).
+   - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and the first time right-click **NiceRack** and choose **Open** (it isn't notarized by Apple yet). Or build it: [docs/building.md](docs/building.md).
 2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
 4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
@@ -93,7 +93,7 @@ What works today, and what doesn't yet:
 |---|---|
 | Works | Following your radio over TCI, six live Kiwis, AUDITION, RECORD, the Hearing test, Solo, Mute on TX, the station picker, all six faceplates with live spectrum and waterfall. |
 | Partly | Many faceplate controls are drawn but don't act on a Kiwi yet. Windows live screens have had little testing on real PCs. |
-| Not yet | A macOS package, a signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
+| Not yet | A notarized macOS app, a signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
 Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).
 

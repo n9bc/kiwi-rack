@@ -1,0 +1,113 @@
+# Makes a GitHub Release when a version tag is pushed, such as v0.9.0-beta.1. It builds and tests
+# Linux, Windows and macOS with the same workflows every push uses, then publishes their downloads
+# with the notes for that version from CHANGELOG.md. A version with a hyphen (a beta or a release
+# candidate) is marked as a pre-release. How to cut one: docs/maintaining.md#making-a-release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: The tag, CMakeLists.txt and CHANGELOG.md agree
+        run: |
+          set -euo pipefail
+          v=$(packaging/version.sh)
+          if [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but CMakeLists.txt says $v, so the tag should be v$v."
+            exit 1
+          fi
+          if ! grep -q "^## \[$v\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [$v]' section for the release notes."
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: check
+    uses: ./.github/workflows/arch.yml
+  windows:
+    needs: check
+    uses: ./.github/workflows/windows.yml
+  macos:
+    needs: check
+    uses: ./.github/workflows/macos.yml
+
+  publish:
+    name: Publish the release
+    needs: [check, linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Gather the downloads
+        run: |
+          set -euo pipefail
+          mkdir dist
+          # Arch's makepkg may also make a nice-rack-debug package, which isn't for users.
+          find artifacts -type f ! -name 'nice-rack-debug-*' \( -name 'nice-rack-*.pkg.tar.zst' -o -name "NiceRack-$VERSION-setup.exe" \
+               -o -name "NiceRack-$VERSION-windows-x64.zip" -o -name "NiceRack-$VERSION-macos-arm64.zip" \) \
+               -exec cp {} dist/ \;
+          ls -l dist
+          [ "$(ls dist | wc -l)" -eq 4 ] || { echo "::error::Expected 4 downloads (Linux, Windows installer and zip, Mac)."; exit 1; }
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          # This version's section of CHANGELOG.md, without its heading.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && (/^## / || /^\[[^]]*\]: /) { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          linux=$(cd dist && ls nice-rack-*.pkg.tar.zst)
+          cat >> notes.md <<EOF
+
+          ## Downloads
+
+          | | File | |
+          |---|---|---|
+          | Linux (CachyOS and other Arch-based) | \`$linux\` | \`sudo pacman -U $linux\` |
+          | Windows 10 and 11 (64-bit) | \`NiceRack-$VERSION-setup.exe\` | The installer. Windows SmartScreen may warn the first time: **More info**, then **Run anyway**. |
+          | Windows, no installer | \`NiceRack-$VERSION-windows-x64.zip\` | Unzip anywhere and run \`nicerack.exe\`. |
+          | Mac (Apple silicon) | \`NiceRack-$VERSION-macos-arm64.zip\` | Unzip, then right-click **NiceRack** and choose **Open** the first time (it isn't notarized by Apple). |
+
+          \`SHA256SUMS.txt\` has each file's checksum. Before you press AUDITION, set your own callsign: [how](https://github.com/${{ github.repository }}/blob/main/docs/user-guide.md#your-callsign).
+          EOF
+          cat notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # A re-run: replace the files and notes of the release already made.
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --notes-file notes.md
+          else
+            pre=""
+            case "$VERSION" in *-*) pre="--prerelease" ;; esac
+            gh release create "$tag" dist/* --verify-tag $pre --title "Nice Rack $VERSION" --notes-file notes.md
+          fi

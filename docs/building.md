@@ -42,7 +42,7 @@ packaging/windows/bundle.sh build dist/NiceRack
 
 ## macOS
 
-Every build on GitHub makes a `NiceRack.app` for Apple silicon Macs (the **macOS** workflow's download), which isn't notarized by Apple yet: right-click it and choose **Open** the first time. To build it yourself with [Homebrew](https://brew.sh):
+Each release on the [Releases page](https://github.com/n9bc/kiwi-rack/releases) has `NiceRack-<version>-macos-arm64.zip` for Apple silicon Macs, and every build on GitHub makes one too (the **macOS** workflow's download). It isn't notarized by Apple yet: right-click it and choose **Open** the first time. To build it yourself with [Homebrew](https://brew.sh):
 
 ```sh
 brew install cmake ninja qt fftw
