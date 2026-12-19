@@ -5,6 +5,8 @@
 #include "SoloAudio.h"
 
 #include <QDateTime>
+#include <QHash>
+#include <QJsonObject>
 #include <cmath>
 
 namespace rack {
@@ -18,6 +20,39 @@ constexpr qint64 noteMs = 1800;
 QString screenName(ScreenID id)
 {
     return id == ScreenID::Main ? "main" : id == ScreenID::Sub ? "sub" : "meters";
+}
+
+QString agcName(int agc)
+{
+    switch (agc) {
+    case 1: return "Long";
+    case 2: return "Slow";
+    case 4: return "Fast";
+    default: return "Med";
+    }
+}
+
+/// The amateur band a band key names, in MHz.
+std::optional<std::pair<double, double>> bandRange(const QString &band)
+{
+    static const QHash<QString, std::pair<double, double>> bands = {
+        {"160", {1.8, 2.0}},   {"80", {3.5, 4.0}},     {"60", {5.25, 5.45}}, {"40", {7.0, 7.3}},
+        {"30", {10.1, 10.15}}, {"20", {14.0, 14.35}},  {"17", {18.068, 18.168}}, {"15", {21.0, 21.45}},
+        {"12", {24.89, 24.99}}, {"10", {28.0, 29.7}},  {"6", {50.0, 54.0}},
+    };
+    QString b = band.toLower();
+    b.remove("m");
+    const auto it = bands.constFind(b);
+    if (it == bands.constEnd()) return std::nullopt;
+    return *it;
+}
+
+/// Listening widths the BW / FIL keys step through (0: the radio's own filter).
+QVector<int> widthSteps(const QString &mode)
+{
+    if (mode.startsWith("CW")) return {0, 500, 250, 100};
+    if (mode == "AM" || mode == "SAM" || mode == "DSB") return {0, 6000, 4000, 3000};
+    return {0, 2400, 1800, 1200, 500};
 }
 } // namespace
 
@@ -82,6 +117,19 @@ void KiwiRadio::update(const RackState *state)
     }
     m_armed = state->armed;
     m_poweredOn = fe->poweredOn;
+    const ListenState asked = m_fe.listen;
+    m_fe = *fe;
+    if (m_clock.elapsed() < m_listenHeldUntil) m_fe.listen = asked;
+    m_transmitting = state->transmitting;
+    m_tuneOn = state->tuneOn;
+    m_split = state->split;
+    m_snap.transmit.keyed = state->transmitting;
+    m_snap.main.splitTx = state->split;
+    m_snap.main.agc = agcName(m_fe.listen.agc);
+    m_snap.main.ritEnabled = m_fe.listen.rit;
+    m_snap.main.ritOffsetHz = m_fe.listen.ritHz;
+    m_snap.frontEnd.autoLna = m_fe.listen.autoRf;
+    m_snap.nrMode = m_fe.listen.nr == 2 ? "NR2" : m_fe.listen.nr == 1 ? "NR" : "Off";
     m_snap.radioName = fe->name;
     if (!fe->poweredOn || fe->status == "off") m_snap.phase = screens::Phase::Disconnected;
     else if (fe->status == "receiving") m_snap.phase = screens::Phase::Streaming;
@@ -101,15 +149,20 @@ void KiwiRadio::update(const RackState *state)
         const QString mode = v->mode.toUpper();
         if (modes.contains(mode)) m_snap.main.mode = mode;
         m_snap.main.frequencyHz = qint64(std::llround(v->displayHz));
-        m_snap.main.filterHz = int(std::lround(std::abs(v->filterHighHz - v->filterLowHz)));
+        m_masterLowHz = v->filterLowHz;
+        m_masterHighHz = v->filterHighHz;
+        // What is heard: the listening filter, when one is set.
+        const bool narrowed = fe->listenHighHz != fe->listenLowHz;
+        const double lowHz = narrowed ? fe->listenLowHz : v->filterLowHz, highHz = narrowed ? fe->listenHighHz : v->filterHighHz;
+        m_snap.main.filterHz = int(std::lround(std::abs(highHz - lowHz)));
         m_snap.filter.rxLowHz = int(std::lround(std::min(std::abs(v->filterLowHz), std::abs(v->filterHighHz))));
         m_snap.display.mainCarrierHz = m_snap.main.frequencyHz;
         // A Kiwi has one receiver. The faces' second readout repeats it rather than invent one.
         m_snap.sub.frequencyHz = m_snap.main.frequencyHz;
         m_snap.sub.mode = m_snap.main.mode;
         m_snap.sub.filterHz = m_snap.main.filterHz;
-        const qint64 a = qint64(std::llround(v->centerHz + v->filterLowHz)),
-                     b = qint64(std::llround(v->centerHz + v->filterHighHz));
+        const double rit = m_fe.listen.rit ? m_fe.listen.ritHz : 0;
+        const qint64 a = qint64(std::llround(v->centerHz + rit + lowHz)), b = qint64(std::llround(v->centerHz + rit + highHz));
         m_snap.display.mainPassLow = std::min(a, b);
         m_snap.display.mainPassHigh = std::max(a, b);
     }
@@ -189,6 +242,45 @@ bool KiwiRadio::lit(const Action &a) const
     case Act::Recording: return m_snap.session.recording;
     case Act::VfoLock: return m_snap.session.vfoLocked;
     case Act::LcdColour: return m_prefs.value(QString("radio%1/lcdAmber").arg(m_index)).toBool();
+    case Act::Dsp: {
+        const ListenState &l = m_fe.listen;
+        if (a.arg == "nr" || a.arg == "lms") return l.nr == 1;
+        if (a.arg == "nnr") return l.nr == 2;
+        if (a.arg == "nb") return l.nb;
+        if (a.arg == "snb") return l.snb;
+        if (a.arg == "anf" || a.arg == "nf") return l.notch;
+        if (a.arg == "apf") return l.apf;
+        if (a.arg == "sq") return l.squelch > 0;
+        return false;
+    }
+    case Act::NrMode: return m_fe.listen.nr > 0;
+    case Act::Bandwidth:
+    case Act::FilterCycle: return a.rx == Rx::Main && (m_fe.listen.widthHz > 0 || m_fe.listen.shiftHz != 0);
+    case Act::Rit: return m_fe.listen.rit;
+    case Act::AutoLna: return m_fe.listen.autoRf;
+    case Act::Lna: return m_fe.overloaded;
+    case Act::Transmit:
+        if (a.arg == "mox") return m_transmitting && !m_tuneOn;
+        if (a.arg == "tune") return m_tuneOn;
+        return false;
+    case Act::TxOn: return a.n == 0 && m_transmitting;
+    case Act::Split: return m_split;
+    case Act::TimeStation: return m_fe.timeLeftSeconds >= 0 && m_fe.timeLeftSeconds < 5 * 60;
+    case Act::ModePair:
+    case Act::ModeSwitch: {
+        // A mode key lights for the radio program's mode; it never changes it.
+        const QString mode = m_snap.main.mode.toLower();
+        for (const QString &m : a.modes)
+            if (m == mode || (mode == "cw" && m.startsWith("cw"))) return m_snap.phase != screens::Phase::Disconnected;
+        return false;
+    }
+    case Act::DataMode: return m_snap.main.mode.startsWith("DIG") && m_snap.phase != screens::Phase::Disconnected;
+    case Act::SelectBand: {
+        const auto r = bandRange(a.arg);
+        const double mhz = m_snap.main.frequencyHz / 1e6;
+        return r && mhz >= r->first && mhz <= r->second && m_snap.phase != screens::Phase::Disconnected;
+    }
+    case Act::Tool: return a.arg == "Voice Keyer" && m_audio && m_audio->replaying() == m_index;
     default: return false;
     }
 }
@@ -202,7 +294,38 @@ std::optional<QString> KiwiRadio::setting(const Action &a) const
     case Act::LnaGain: return QString::asprintf("%+d dB", m_snap.frontEnd.lnaDb);
     case Act::Mute:
     case Act::ReceiverOn:
-    case Act::Recording: return lit(a) ? "ON" : "OFF";
+    case Act::Recording:
+    case Act::Dsp:
+    case Act::Rit:
+    case Act::AutoLna: return lit(a) ? "ON" : "OFF";
+    case Act::NrMode: return m_fe.listen.nr == 2 ? "NR2" : m_fe.listen.nr == 1 ? "NR" : "OFF";
+    case Act::AgcMode: return agcName(m_fe.listen.agc).toUpper();
+    case Act::Bandwidth:
+    case Act::FilterCycle:
+    case Act::PassbandLow:
+    case Act::PassbandHigh:
+    case Act::PassbandClear: {
+        const ListenState &l = m_fe.listen;
+        if (l.widthHz == 0 && l.shiftHz == 0) return QString("RADIO %1").arg(screens::bandwidthLabel(radioWidthHz()));
+        const QString w = screens::bandwidthLabel(l.widthHz > 0 ? l.widthHz : radioWidthHz());
+        return l.shiftHz ? QString::asprintf("%s %+d", qPrintable(w), l.shiftHz) : w;
+    }
+    case Act::Squelch: return m_fe.listen.squelch > 0 ? QString::number(m_fe.listen.squelch) : QString("OFF");
+    case Act::RitXitOffset:
+    case Act::ClearRitXit: return m_fe.listen.rit ? QString::asprintf("%+d Hz", m_fe.listen.ritHz) : QString("OFF");
+    case Act::Lna: return m_fe.adcOverflow ? "KIWI ADC" : m_fe.overloaded ? "CLIPPING" : "OK";
+    case Act::Transmit:
+    case Act::TxOn: return "NEVER KEYS";
+    case Act::TimeStation:
+        if (m_fe.timeLeftSeconds < 0) return "NO LIMIT";
+        return QString("%1 MIN").arg((m_fe.timeLeftSeconds + 59) / 60);
+    case Act::Tool:
+        if (a.arg != "Voice Keyer") return std::nullopt;
+        if (m_audio && m_audio->replaying() == m_index) return "PLAYING";
+        return m_audio && m_audio->heldSeconds(m_index) > 0 ? "STOPPED" : "NOTHING HEARD YET";
+    case Act::GenSlot:
+        if (!m_memoryNote) return std::nullopt;
+        return *m_memoryNote ? "RECALLED" : "STORED";
     default: return std::nullopt;
     }
 }
@@ -260,6 +383,7 @@ void KiwiRadio::refreshFace()
         const Action a = encoderAction(c.action);
         if (a.kind == Act::Volume && a.rx == Rx::Main && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_snap.audio.volume);
         if (a.kind == Act::LnaGain && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_snap.frontEnd.lnaDb / 120.0);
+        if (a.kind == Act::Squelch && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_fe.listen.squelch / 100.0);
     }
     m_face->setLit(litIds, heldIds);
     const bool connected = m_snap.phase != screens::Phase::Disconnected;
@@ -295,7 +419,29 @@ bool KiwiRadio::worksAction(const Action &a)
     case Act::EncoderNext: return true;
     case Act::Volume:
     case Act::Mute:
-    case Act::ReceiverOn: return a.rx == Rx::Main;
+    case Act::ReceiverOn:
+    case Act::Bandwidth:
+    case Act::FilterCycle: return a.rx == Rx::Main;
+    case Act::Dsp: return QStringList{"nr", "lms", "nnr", "nb", "snb", "anf", "nf", "apf", "sq"}.contains(a.arg);
+    case Act::NrMode:
+    case Act::AgcMode:
+    case Act::PassbandLow:
+    case Act::PassbandHigh:
+    case Act::PassbandClear:
+    case Act::Squelch:
+    case Act::Rit:
+    case Act::RitXitOffset:
+    case Act::ClearRitXit:
+    case Act::AutoLna:
+    case Act::Lna:
+    case Act::TimeStation:
+    case Act::Input:
+    case Act::GenSlot: return true;
+    // Lamps for the radio program's state: a press says what they show.
+    case Act::Transmit: return a.arg == "mox" || a.arg == "tune";
+    case Act::TxOn: return a.n == 0;
+    case Act::Settings: return a.arg.isEmpty();
+    case Act::Tool: return a.arg == "Voice Keyer";
     default: return false;
     }
 }
@@ -345,10 +491,93 @@ void KiwiRadio::press(const Action &a)
         m_snap.audio.muted = !m_snap.audio.muted;
         tellVolume();
         break;
-    default: break;
+    case Act::Dsp: {
+        const ListenState &l = m_fe.listen;
+        if (a.arg == "nr" || a.arg == "lms") changeListen({{"nr", l.nr == 1 ? 0 : 1}});
+        else if (a.arg == "nnr") changeListen({{"nr", l.nr == 2 ? 0 : 2}});
+        else if (a.arg == "nb") changeListen({{"nb", !l.nb}});
+        else if (a.arg == "snb") changeListen({{"snb", !l.snb}});
+        else if (a.arg == "anf" || a.arg == "nf") changeListen({{"notch", !l.notch}});
+        else if (a.arg == "apf") changeListen({{"apf", !l.apf}});
+        else if (a.arg == "sq") changeListen({{"squelch", l.squelch > 0 ? 0 : 30}});
+        break;
+    }
+    case Act::NrMode: changeListen({{"nr", (m_fe.listen.nr + 1) % 3}}); break;
+    case Act::AgcMode: {
+        // Fast, medium, slow, long, and round again.
+        static const int next[] = {3, 4, 1, 2, 3};
+        changeListen({{"agc", next[std::clamp(m_fe.listen.agc, 1, 4)]}});
+        break;
+    }
+    case Act::Bandwidth:
+    case Act::FilterCycle: {
+        if (a.rx != Rx::Main) break;
+        const QVector<int> steps = widthSteps(m_snap.main.mode);
+        const int now = int(steps.indexOf(m_fe.listen.widthHz));
+        changeListen({{"widthHz", steps[(now + 1) % steps.size()]}, {"shiftHz", 0}});
+        break;
+    }
+    case Act::PassbandClear: changeListen({{"widthHz", 0}, {"shiftHz", 0}}); break;
+    case Act::Rit: changeListen({{"rit", !m_fe.listen.rit}}); break;
+    case Act::ClearRitXit: changeListen({{"ritHz", 0}}); break;
+    case Act::AutoLna: changeListen({{"autoRf", !m_fe.listen.autoRf}}); break;
+    case Act::Input: emit pickStation(); break;
+    case Act::Settings: emit openSettings(); break;
+    case Act::GenSlot: {
+        const bool store = m_holdFired;
+        m_memoryNote = !store;
+        emit rackMemory(a.n, store);
+        break;
+    }
+    case Act::Tool:
+        if (a.arg != "Voice Keyer" || !m_audio) break;
+        if (m_audio->replaying() == m_index) m_audio->stopReplay();
+        else m_audio->replay(m_index);
+        break;
+    default: break;   // lamps (OVL, TIME LEFT, transmit) only show their note
     }
     refreshFace();
     paintScreens();
+}
+
+void KiwiRadio::changeListen(const QJsonObject &delta)
+{
+    ListenState &l = m_fe.listen;
+    for (auto it = delta.begin(); it != delta.end(); ++it) {
+        const QString k = it.key();
+        if (k == "nr") l.nr = it->toInt();
+        else if (k == "notch") l.notch = it->toBool();
+        else if (k == "nb") l.nb = it->toBool();
+        else if (k == "snb") l.snb = it->toBool();
+        else if (k == "apf") l.apf = it->toBool();
+        else if (k == "widthHz") l.widthHz = it->toInt();
+        else if (k == "shiftHz") l.shiftHz = it->toInt();
+        else if (k == "agc") l.agc = it->toInt();
+        else if (k == "squelch") l.squelch = it->toInt();
+        else if (k == "rit") l.rit = it->toBool();
+        else if (k == "ritHz") l.ritHz = it->toInt();
+        else if (k == "autoRf") l.autoRf = it->toBool();
+    }
+    // The engine reports five times a second: a turning knob must not be put back in between.
+    m_listenHeldUntil = m_clock.elapsed() + 800;
+    m_engine->listen(m_index, delta);
+}
+
+int KiwiRadio::radioWidthHz() const
+{
+    return int(std::lround(std::abs(m_masterHighHz - m_masterLowHz)));
+}
+
+void KiwiRadio::movePassbandEdge(bool high, int hz)
+{
+    // In audio terms: the low edge up narrows from below, the high edge up widens above.
+    const ListenState &l = m_fe.listen;
+    const int width = l.widthHz > 0 ? l.widthHz : radioWidthHz();
+    int newWidth = std::clamp(high ? width + hz : width - hz, 50, 10000);
+    const int moved = high ? newWidth - width : width - newWidth;
+    int shift = std::clamp(l.shiftHz + moved / 2, -3000, 3000);
+    if (newWidth == radioWidthHz() && shift == 0) newWidth = 0;
+    changeListen({{"widthHz", newWidth}, {"shiftHz", shift}});
 }
 
 void KiwiRadio::turnControl(const Control &c, int detents)
@@ -365,6 +594,13 @@ void KiwiRadio::turnControl(const Control &c, int detents)
         // The engine reports five times a second: a turning knob must not be put back in between.
         m_asked = std::pair{g, m_clock.elapsed() + 600};
         m_engine->gain(m_index, g);
+    } else if (a.kind == Act::PassbandLow || a.kind == Act::PassbandHigh) {
+        movePassbandEdge(a.kind == Act::PassbandHigh, detents * 50);
+    } else if (a.kind == Act::Squelch) {
+        changeListen({{"squelch", std::clamp(m_fe.listen.squelch + detents * 2, 0, 100)}});
+    } else if (a.kind == Act::RitXitOffset) {
+        // Turning the RIT knob switches RIT on, as on a radio.
+        changeListen({{"ritHz", std::clamp(m_fe.listen.ritHz + detents * 10, -9999, 9999)}, {"rit", true}});
     }
     if (c.action.kind == Act::Encoder) {
         // A free-running knob: its mark turns with the hand.

@@ -26,10 +26,15 @@ KiwiClient::KiwiClient(QString host, int port, QString clientName, QObject *pare
     // The Kiwi drops a client that sends nothing for a while (rx_sound.cpp).
     keepalive_.setInterval(1000);
     connect(&keepalive_, &QTimer::timeout, this, [this] { send(keepaliveCommand()); });
+    // Time left before the Kiwi's limits end this channel. Asking does not
+    // count as activity (rx_cmd.cpp), so it never stretches a limit.
+    users_.setInterval(30 * 1000);
+    connect(&users_, &QTimer::timeout, this, [this] { send(getUsersCommand()); });
 }
 
 KiwiClient::~KiwiClient() {
     keepalive_.stop();
+    users_.stop();
     socket_.disconnect(this);
     socket_.abort();
 }
@@ -47,6 +52,7 @@ void KiwiClient::open() {
 
 void KiwiClient::close() {
     keepalive_.stop();
+    users_.stop();
     if (state_ == State::Ended || state_ == State::Idle) return;
     state_ = State::Ended;    // a deliberate close is not reported as an end
     // A socket that never connected is dropped; close() would try to write.
@@ -74,6 +80,13 @@ void KiwiClient::tune(double frequencyHz) {
 void KiwiClient::setManualGain(int manualGain) {
     manualGain_ = manualGain;
     if (streaming_) send(manualGainCommand(manualGain_));
+}
+
+void KiwiClient::setNoiseBlanker(bool on) {
+    if (noiseBlanker_ == on) return;
+    noiseBlanker_ = on;
+    if (streaming_)
+        for (const QString &c : noiseBlankerCommands(noiseBlanker_)) send(c);
 }
 
 void KiwiClient::onConnected() {
@@ -116,6 +129,9 @@ void KiwiClient::onMsg(const QByteArray &body) {
             offsetKHz_ = p.value.toDouble();
         } else if (p.name == u"bandwidth") {
             bandwidthKHz_ = p.value.toDouble() / 1000.0;
+        } else if (p.name == u"user_cb") {
+            const auto own = findOwnUser(parseUsers(p.value), clientName_, tunedHz_);
+            if (own) emit timeLeft(own->limitType ? own->secondsLeft : 0, own->limitType);
         }
     }
 }
@@ -125,7 +141,11 @@ void KiwiClient::startStreaming() {
     send(identCommand(clientName_));
     send(compressionOffCommand());
     send(manualGainCommand(manualGain_));
+    if (noiseBlanker_)
+        for (const QString &c : noiseBlankerCommands(true)) send(c);
     streaming_ = true;
+    QTimer::singleShot(3000, this, [this] { if (streaming_) send(getUsersCommand()); });
+    users_.start();
     setState(State::Receiving);
     if (pendingHz_ > 0) tune(pendingHz_);
     send(keepaliveCommand());
@@ -148,6 +168,7 @@ void KiwiClient::setState(State s) {
 void KiwiClient::end(EndReason reason, const QString &detail) {
     if (state_ == State::Ended || state_ == State::Idle) return;
     keepalive_.stop();
+    users_.stop();
     streaming_ = false;
     setState(State::Ended);
     emit ended(reason, detail);

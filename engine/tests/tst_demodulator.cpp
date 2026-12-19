@@ -15,11 +15,12 @@ using kr::rack::DemodMode;
 namespace {
 // Runs a tone at `toneHz` from the Kiwi centre through the demodulator and
 // returns the strongest audio frequency and the audio RMS.
-std::pair<double, double> run(Demodulator &d, double toneHz, double seconds = 2.0) {
+std::pair<double, double> run(Demodulator &d, double toneHz, double seconds = 2.0,
+                              double amplitude = 3000.0) {
     const int rate = d.inputRate();
     std::vector<std::complex<float>> iq(size_t(rate * seconds));
     for (size_t i = 0; i < iq.size(); ++i)
-        iq[i] = std::complex<float>(std::polar(3000.0, 2.0 * M_PI * toneHz * double(i) / rate));
+        iq[i] = std::complex<float>(std::polar(amplitude, 2.0 * M_PI * toneHz * double(i) / rate));
     std::vector<float> audio = d.process(iq);
     // Skip the first half second (filters and AGC settling).
     const size_t skip = Demodulator::kOutputRate / 2;
@@ -96,6 +97,54 @@ private slots:
         const auto [freq, rms] = run(d, -1200.0);
         QVERIFY2(std::abs(freq - 1200.0) < 25.0, qPrintable(QString::number(freq)));
         QVERIFY(rms > 0.01);
+    }
+
+    // The noise keys clean up the sound; none of them may lose the signal.
+    void noiseKeysKeepTheSignal() {
+        for (int key = 0; key < 4; ++key) {
+            Demodulator d(12000);
+            d.setMode(DemodMode::USB);
+            d.setFilter(100, 2800);
+            if (key == 0) d.setNoiseReduction(1);
+            if (key == 1) d.setNoiseReduction(2);
+            if (key == 2) d.setSpectralBlanker(true);
+            if (key == 3) d.setAgc(4);
+            const auto [freq, rms] = run(d, 1000.0, 3.0);
+            QVERIFY2(std::abs(freq - 1000.0) < 25.0, qPrintable(QStringLiteral("key %1: %2 Hz").arg(key).arg(freq)));
+            QVERIFY2(rms > 0.005, qPrintable(QStringLiteral("key %1: rms %2").arg(key).arg(rms)));
+        }
+    }
+    void noiseReductionModes() {
+        Demodulator d(12000);
+        QCOMPARE(d.noiseReduction(), 0);
+        d.setNoiseReduction(2);
+        QCOMPARE(d.noiseReduction(), 2);
+        d.setNoiseReduction(7);
+        QCOMPARE(d.noiseReduction(), 2);
+        QCOMPARE(d.agc(), 3);                  // medium, as Recordings use (ADR 0007)
+    }
+    void peakFilterKeepsTheCwNote() {
+        Demodulator d(12000);
+        d.setMode(DemodMode::CWU);
+        d.setFilter(450, 750);
+        d.setPeakFilter(true, 600.0);
+        const auto [freq, rms] = run(d, 600.0);
+        QVERIFY2(std::abs(freq - 600.0) < 25.0, qPrintable(QString::number(freq)));
+        QVERIFY(rms > 0.005);
+    }
+    void squelchMutesWeakSignals() {
+        Demodulator open(12000);
+        open.setMode(DemodMode::USB);
+        open.setFilter(100, 2800);
+        open.setSquelch(10);                   // opens about 92 dB below full scale
+        const double heard = run(open, 1000.0, 2.0, 30.0).second;      // 61 dB below
+        Demodulator shut(12000);
+        shut.setMode(DemodMode::USB);
+        shut.setFilter(100, 2800);
+        shut.setSquelch(80);                   // opens 36 dB below full scale
+        const double muted = run(shut, 1000.0, 2.0, 30.0).second;
+        QVERIFY2(heard > 0.005, qPrintable(QString::number(heard)));
+        QVERIFY2(muted < heard / 20.0, qPrintable(QStringLiteral("%1 vs %2").arg(muted).arg(heard)));
     }
 };
 

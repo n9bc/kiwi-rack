@@ -5,6 +5,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
 #include <QStyleHints>
@@ -24,7 +26,11 @@ NiceRack::NiceRack(const QUrl &engine, QObject *parent)
         // A face picked earlier, if it is still one the catalog knows.
         QString style = prefs.value(QString("radio%1/face").arg(i), faces[i]).toString();
         if (panel::catalog::entry(style).id != style) style = faces[i];
-        m_radios.push_back(new KiwiRadio(i, style, &m_engine, &m_audio, this));
+        auto *radio = new KiwiRadio(i, style, &m_engine, &m_audio, this);
+        connect(radio, &KiwiRadio::pickStation, this, [this, i] { setPicking(i); });
+        connect(radio, &KiwiRadio::openSettings, this, &NiceRack::settingsRequested);
+        connect(radio, &KiwiRadio::rackMemory, this, &NiceRack::rackMemory);
+        m_radios.push_back(radio);
     }
     connect(&m_engine, &EngineLink::stateChanged, this, &NiceRack::takeState);
     connect(&m_engine, &EngineLink::refused, this, &NiceRack::refuse);
@@ -227,6 +233,71 @@ int NiceRack::lastOverHeard() const
     return state() && state()->lastOver ? int(state()->lastOver->heard.size()) : -1;
 }
 
+QVariantMap NiceRack::settings() const
+{
+    const RackState *s = state();
+    if (!s) return {};
+    const SettingsState &t = s->settings;
+    return {{"callsign", s->callsignSet ? s->clientName : QString()},
+            {"homeGrid", t.homeGrid},
+            {"hasHome", t.hasHome},
+            {"tci", t.tci},
+            {"hearingThresholdDb", t.hearingThresholdDb},
+            {"region", auditionRegion()},
+            {"auditionGrid", t.auditionGrid},
+            {"auditionRadiusMiles", t.auditionRadiusMiles},
+            {"auditionSpreadMiles", t.auditionSpreadMiles}};
+}
+
+QString NiceRack::auditionRegion() const
+{
+    const RackState *s = state();
+    return s && s->audition && !s->audition->region.isEmpty() ? s->audition->region : QString("us");
+}
+
+void NiceRack::saveSettings(const QVariantMap &values)
+{
+    const QVariantMap now = settings();
+    QJsonObject changed;
+    for (auto it = values.begin(); it != values.end(); ++it) {
+        if (now.value(it.key()) == it.value()) continue;
+        changed[it.key()] = QJsonValue::fromVariant(it.value());
+    }
+    if (!changed.isEmpty()) m_engine.settings(changed);
+}
+
+void NiceRack::rackMemory(int n, bool store)
+{
+    const RackState *s = state();
+    if (!s) return;
+    QSettings prefs("NiceRack", "NiceRack");
+    const QString key = QString("rackMemory%1").arg(n);
+    if (store) {
+        QJsonArray rack;
+        for (const auto &fe : s->frontEnds)
+            rack.append(QJsonObject{{"index", fe.index}, {"host", fe.host}, {"port", fe.port}, {"name", fe.name}, {"auto", fe.autoPick}});
+        prefs.setValue(key, QString::fromUtf8(QJsonDocument(rack).toJson(QJsonDocument::Compact)));
+        return;
+    }
+    const QJsonArray rack = QJsonDocument::fromJson(prefs.value(key).toString().toUtf8()).array();
+    if (rack.isEmpty()) {
+        refuse(QString("Rack memory %1 is empty: hold RACK %1 to store the rack in it").arg(n));
+        return;
+    }
+    // Auto radios go back to Audition; pinned ones to their station. The engine refuses a station
+    // another radio still holds, or one that timed you out.
+    for (const auto &v : rack) {
+        const QJsonObject o = v.toObject();
+        const int i = o["index"].toInt(-1);
+        const FrontEndState *now = s->frontEnd(i);
+        // A radio already as stored is left alone, so it does not reconnect.
+        if (now && now->autoPick == o["auto"].toBool() && (now->autoPick || (now->host == o["host"].toString() && now->port == o["port"].toInt())))
+            continue;
+        if (o["auto"].toBool()) m_engine.autoPick(i);
+        else if (!o["host"].toString().isEmpty()) m_engine.pin(i, o["host"].toString(), o["port"].toInt(8073), o["name"].toString());
+    }
+}
+
 QVariantList NiceRack::radioInfo() const
 {
     QVariantList out;
@@ -257,6 +328,10 @@ QVariantList NiceRack::radioInfo() const
                            {"recording", fe && fe->recording},
                            {"dbm", receiving && fe->sMeterDbm ? QString::asprintf("%.0f dBm", *fe->sMeterDbm) : QString()},
                            {"volume", QString::asprintf("Vol %.0f", m_radios[i]->volume() * 100)},
+                           // The Kiwi's time limit, when it has one.
+                           {"timeLeft", fe && fe->timeLeftSeconds >= 0 ? QString("⏳ %1 min").arg((fe->timeLeftSeconds + 59) / 60) : QString()},
+                           {"timeShort", fe && fe->timeLeftSeconds >= 0 && fe->timeLeftSeconds < 5 * 60},
+                           {"overloaded", fe && fe->overloaded},
                            {"note", note}};
     }
     return out;

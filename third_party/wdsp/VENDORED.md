@@ -19,3 +19,4 @@ On Windows the library is built from WDSP's own Windows code path (critical sect
 - `iobuffs.h` names its struct `_wdsp_iob`, because `_iob` is a macro in the MinGW C library.
 - The channel thread's entry is `wdspmain` on Windows too (it was `main`, which a DLL may define but a program may not).
 - `analyzer.c` writes the 64-bit constant `1i64` as `1LL`.
+- `emnr.c` copies the NR2 tables from `calculus.c` on Windows too. Upstream's Windows path reads them from a `calculus` file in the working folder, which Nice Rack doesn't ship, so NR2 got empty tables and silenced the audio.

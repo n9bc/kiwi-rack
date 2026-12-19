@@ -8,6 +8,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QStringList>
 #include <QString>
 
 #include <complex>
@@ -42,6 +43,7 @@ struct SndFrame {
     quint32 gpsNanoseconds = 0;
     std::vector<std::complex<float>> iq;    // full scale = 32768
     bool clipped = false;               // a sample hit the 16-bit limit
+    bool adcOverflow = false;           // the Kiwi's own ADC overloaded (whole antenna, all listeners)
 };
 
 // Decodes a whole SND message (starting with the "SND" tag). Returns nothing
@@ -52,7 +54,7 @@ std::optional<SndFrame> parseSndIq(const QByteArray &message);
 // Builds a SND I/Q message (used by the fake Kiwi server in tests).
 QByteArray encodeSndIq(quint32 sequence, double rssiDbm,
                        const std::vector<std::complex<float>> &iq,
-                       quint32 gpsSeconds = 0, quint32 gpsNanoseconds = 0);
+                       quint32 gpsSeconds = 0, quint32 gpsNanoseconds = 0, quint8 extraFlags = 0);
 
 // Commands the Rack sends. Frequencies are in kHz, at baseband (after removing
 // any frequency offset the Kiwi reports).
@@ -64,6 +66,25 @@ QString manualGainCommand(int manualGain);
 QString compressionOffCommand();
 QString squelchOffCommand();
 QString keepaliveCommand();
+// The Kiwi's own noise blanker on this channel (the standard blanker, as the
+// Kiwi web page and kiwiclient set it). Setting the algorithm clears every
+// enable, so the whole set is always sent.
+QStringList noiseBlankerCommands(bool on, int gateUs = 100, int threshold = 50);
+// Asks for the user list (MSG user_cb). Does not count as activity, like keepalive.
+QString getUsersCommand();
+
+// One busy channel of a Kiwi, from MSG user_cb (rx_users() in rx_util.cpp).
+struct KiwiUser {
+    int channel = -1;
+    QString name;              // the listener's ident_user
+    double frequencyHz = 0.0;
+    int limitType = 0;         // 0 none, 1 inactivity, 2 24 hour per-IP limit
+    int secondsLeft = 0;       // until that limit; 0 with no limit
+};
+QList<KiwiUser> parseUsers(const QString &json);
+// Our own entry: the listener with our name nearest our frequency.
+std::optional<KiwiUser> findOwnUser(const QList<KiwiUser> &users, const QString &clientName,
+                                    double frequencyHz);
 
 // Why a Kiwi ended or refused a connection.
 enum class EndReason {

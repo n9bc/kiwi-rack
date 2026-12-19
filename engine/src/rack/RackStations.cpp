@@ -44,6 +44,11 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
         const FavoriteConfig &f = fe->favorite();
         if (!f.autoPick && !f.host.isEmpty()) pinned.insert(keyOf(f.host, f.port));
     }
+    // Area Audition measures from its own grid square, or from home.
+    double centreLat = config_.homeLatitude, centreLon = config_.homeLongitude;
+    bool hasCentre = config_.hasHome;
+    if (!config_.auditionGrid.isEmpty())
+        hasCentre = kr::directory::gridToLatLon(config_.auditionGrid, &centreLat, &centreLon);
     QList<kr::directory::Station> out;
     for (const auto &s : directory_->stations()) {
         if (s.offline || !s.covers(hz) || s.usersMax <= 0) continue;
@@ -57,9 +62,9 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
             if (fe->favorite().autoPick && keyOf(fe->favorite().host, fe->favorite().port) == s.key()) mine = true;
         // Never take a station's last free channel.
         if (!mine && s.freeChannels() < 2) continue;
-        if (config_.auditionRadiusMiles > 0 && config_.hasHome && s.hasGps &&
-            kr::directory::milesBetween(config_.homeLatitude, config_.homeLongitude, s.latitude,
-                                        s.longitude) > config_.auditionRadiusMiles)
+        if (config_.auditionRadiusMiles > 0 && hasCentre && s.hasGps &&
+            kr::directory::milesBetween(centreLat, centreLon, s.latitude, s.longitude) >
+                config_.auditionRadiusMiles)
             continue;
         out.append(s);
     }
@@ -71,6 +76,7 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
 
 bool Rack::runAudition(QString *why) {
     auto fail = [why](const QString &w) { if (why) *why = w; return false; };
+    if (!callsignSet()) return fail(QStringLiteral("set your callsign in Settings first"));
     if (!vfo_.known() || !vfo_.tuning().supported) return fail(QStringLiteral("no supported frequency from the radio"));
     if (overActive_ || tailPending_) {
         auditionAfterOver_ = true;
@@ -119,6 +125,23 @@ void Rack::assignAutoFrontEnds() {
     // One receiver site (host) per Front End: two channels on one owner's
     // Kiwis would hear the same thing.
     QSet<QString> taken;
+    // One ear per area: where the receivers already taken are.
+    QHash<QString, std::pair<double, double>> where;
+    for (const auto &s : directory_->stations())
+        if (s.hasGps) where.insert(s.host.toLower(), {s.latitude, s.longitude});
+    for (const auto &r : results)
+        if (r.station.hasGps) where.insert(r.station.host.toLower(), {r.station.latitude, r.station.longitude});
+    const double spread = config_.auditionSpreadMiles;
+    auto tooClose = [&](const QString &host) {
+        if (spread <= 0 || !where.contains(host.toLower())) return false;
+        const auto [lat, lon] = where.value(host.toLower());
+        for (const QString &t : taken) {
+            if (t == host.toLower() || !where.contains(t)) continue;
+            const auto [tl, tn] = where.value(t);
+            if (kr::directory::milesBetween(lat, lon, tl, tn) < spread) return true;
+        }
+        return false;
+    };
     for (const auto &fe : frontEnds_)
         if (!fe->favorite().autoPick && !fe->favorite().host.isEmpty())
             taken.insert(fe->favorite().host.toLower());
@@ -130,12 +153,15 @@ void Rack::assignAutoFrontEnds() {
         const QString current = keyOf(fe.favorite().host, fe.favorite().port);
         const kr::audition::Result *best = nullptr;
         for (const auto &r : results) {
-            if (!r.measured || taken.contains(r.station.host.toLower()) || refusedRecently(r.station.key())) continue;
+            if (!r.measured || taken.contains(r.station.host.toLower()) || refusedRecently(r.station.key()) ||
+                tooClose(r.station.host))
+                continue;
             best = &r;
             break;
         }
         const bool keep = !fe.favorite().host.isEmpty() && score.contains(current) &&
                           !taken.contains(fe.favorite().host.toLower()) && !refusedRecently(current) &&
+                          !tooClose(fe.favorite().host) &&
                           (!best || best->scoreDb < score.value(current) + kHysteresisDb ||
                            best->station.key() == current);
         if (keep) {
@@ -175,6 +201,10 @@ bool Rack::pin(int index, const QString &host, int port, const QString &name, QS
         if (error) *error = QStringLiteral("that receiver is not in the directory");
         return false;
     }
+    if (timedOut_.contains(keyOf(host, port))) {
+        if (error) *error = QStringLiteral("that receiver timed you out, so Nice Rack will not reconnect to it");
+        return false;
+    }
     if (heldKeys(index).contains(keyOf(host, port))) {
         if (error) *error = QStringLiteral("another Front End already has that receiver");
         return false;
@@ -184,6 +214,16 @@ bool Rack::pin(int index, const QString &host, int port, const QString &name, QS
         return false;
     }
     FavoriteConfig f = frontEnds_[size_t(index)]->favorite();
+    if (keyOf(f.host, f.port) == keyOf(host, port) && frontEnds_[size_t(index)]->poweredOn()) {
+        // Already on that station: only Auto goes off, with no reconnect.
+        if (!f.autoPick) return true;
+        f.autoPick = false;
+        frontEnds_[size_t(index)]->setAutoPick(false);
+        config_.frontEnds[index] = f;
+        saveConfig();
+        emit stationsChanged();
+        return true;
+    }
     f.host = host;
     f.port = port;
     f.name = name.isEmpty() ? host : name;
@@ -212,6 +252,52 @@ void Rack::setClientName(const QString &name) {
     for (auto &fe : frontEnds_) fe->setClientName(n);
     audition_.setClientName(n);
     saveConfig();
+}
+
+bool Rack::setHomeGrid(const QString &grid) {
+    const QString g = grid.trimmed();
+    if (g.isEmpty()) {
+        config_.homeGrid.clear();
+        config_.hasHome = false;
+    } else {
+        double lat = 0.0, lon = 0.0;
+        if (!kr::directory::gridToLatLon(g, &lat, &lon)) return false;
+        config_.homeGrid = g.left(2).toUpper() + g.mid(2, 2) + g.mid(4).toLower();
+        config_.hasHome = true;
+        config_.homeLatitude = lat;
+        config_.homeLongitude = lon;
+    }
+    saveConfig();
+    emit settingsChanged();
+    emit stationsChanged();
+    return true;
+}
+
+void Rack::setHearingThreshold(double db) {
+    config_.hearingThresholdDb = std::clamp(db, 3.0, 40.0);
+    saveConfig();
+    emit settingsChanged();
+}
+
+bool Rack::setAuditionArea(const QString &grid, double radiusMiles, double spreadMiles) {
+    const QString g = grid.trimmed();
+    double lat = 0.0, lon = 0.0;
+    if (!g.isEmpty() && !kr::directory::gridToLatLon(g, &lat, &lon)) return false;
+    config_.auditionGrid = g.isEmpty() ? QString() : g.left(2).toUpper() + g.mid(2, 2) + g.mid(4).toLower();
+    config_.auditionRadiusMiles = std::clamp(radiusMiles, 0.0, 12500.0);
+    config_.auditionSpreadMiles = std::clamp(spreadMiles, 0.0, 5000.0);
+    saveConfig();
+    emit settingsChanged();
+    emit stationsChanged();
+    return true;
+}
+
+void Rack::setListen(int index, const ListenConfig &listen) {
+    if (index < 0 || index >= int(frontEnds_.size())) return;
+    frontEnds_[size_t(index)]->setListen(listen);
+    config_.frontEnds[index].listen = listen;
+    saveConfig();
+    emit settingsChanged();
 }
 
 void Rack::setAuto(int index) {

@@ -43,6 +43,37 @@ private slots:
         QCOMPARE(manualGainCommand(50),
                  QStringLiteral("SET agc=0 hang=0 thresh=-100 slope=6 decay=1000 manGain=50"));
     }
+    void readsAdcOverflow() {
+        const auto plain = parseSndIq(encodeSndIq(1, -100, {{1, 1}}));
+        QVERIFY(plain && !plain->adcOverflow);
+        const auto over = parseSndIq(encodeSndIq(1, -100, {{1, 1}}, 0, 0, kSndFlagAdcOverflow));
+        QVERIFY(over && over->adcOverflow);
+    }
+    void buildsNoiseBlankerCommands() {
+        const QStringList on = noiseBlankerCommands(true);
+        QCOMPARE(on.first(), QStringLiteral("SET nb algo=1"));     // clears every enable, so it goes first
+        QVERIFY(on.contains(QStringLiteral("SET nb type=0 param=0 pval=100")));
+        QVERIFY(on.contains(QStringLiteral("SET nb type=0 param=1 pval=50")));
+        QCOMPARE(on.last(), QStringLiteral("SET nb type=0 en=1"));
+        QCOMPARE(noiseBlankerCommands(false).last(), QStringLiteral("SET nb type=0 en=0"));
+        QCOMPARE(getUsersCommand(), QStringLiteral("SET GET_USERS"));
+    }
+    void findsOurTimeLeft() {
+        // As rx_users() sends it, after the MSG body is URL-decoded.
+        const auto items = parseMsgBody(
+            " user_cb=[{\"i\":0,\"n\":\"N9BC%20Rack\",\"f\":7030000,\"rt\":0,\"rn\":0},"
+            "{\"i\":1,\"n\":\"N9BC%20Rack\",\"f\":14230000,\"rt\":1,\"rn\":1500},"
+            "{\"i\":2,\"n\":\"someone\",\"f\":14230000,\"rt\":2,\"rn\":60}]");
+        QCOMPARE(items.size(), 1);
+        const auto users = parseUsers(items.first().value);
+        QCOMPARE(users.size(), 3);
+        const auto own = findOwnUser(users, QStringLiteral("N9BC Rack"), 14230000.0);
+        QVERIFY(own.has_value());
+        QCOMPARE(own->channel, 1);
+        QCOMPARE(own->limitType, 1);
+        QCOMPARE(own->secondsLeft, 1500);
+        QVERIFY(!findOwnUser(users, QStringLiteral("W1AW"), 14230000.0).has_value());
+    }
     void classifiesEndReasons() {
         auto reason = [](const char *body) { return endReasonFor(parseMsgBody(body).first()); };
         QVERIFY(reason("too_busy=4") == EndReason::Full);
