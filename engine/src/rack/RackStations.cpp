@@ -214,6 +214,16 @@ bool Rack::pin(int index, const QString &host, int port, const QString &name, QS
         return false;
     }
     FavoriteConfig f = frontEnds_[size_t(index)]->favorite();
+    if (keyOf(f.host, f.port) == keyOf(host, port) && frontEnds_[size_t(index)]->poweredOn()) {
+        // Already on that station: only Auto goes off, with no reconnect.
+        if (!f.autoPick) return true;
+        f.autoPick = false;
+        frontEnds_[size_t(index)]->setAutoPick(false);
+        config_.frontEnds[index] = f;
+        saveConfig();
+        emit stationsChanged();
+        return true;
+    }
     f.host = host;
     f.port = port;
     f.name = name.isEmpty() ? host : name;

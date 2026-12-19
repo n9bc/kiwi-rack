@@ -95,6 +95,36 @@ private slots:
         QVERIFY2(d > 250 && d < 270, qPrintable(QString::number(d)));
     }
 
+    void areaAuditionLooksAroundItsOwnCentre() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        RackConfig c;
+        c.clientName = QStringLiteral("N9TEST");
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");
+        c.auditionRegion = QStringLiteral("world");
+        Rack rack(c);
+        Station holland = fakeStation(QStringLiteral("Holland"), 8073, QStringLiteral("nl.example"));
+        holland.latitude = 52.1;
+        holland.longitude = 5.1;
+        Station illinois = fakeStation(QStringLiteral("Illinois"), 8073, QStringLiteral("il.example"));
+        rack.directory().setStations({holland, illinois});
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.masterVfo().known(), 5000);
+        QCOMPARE(rack.auditionCandidates().size(), 2);
+        // Within 300 miles of JO22 (the Netherlands): only the Dutch Kiwi.
+        QVERIFY(rack.setAuditionArea(QStringLiteral("jo22"), 300, 0));
+        QCOMPARE(rack.config().auditionGrid, QStringLiteral("JO22"));
+        const auto near = rack.auditionCandidates();
+        QCOMPARE(near.size(), 1);
+        QCOMPARE(near.first().name, QStringLiteral("Holland"));
+        QVERIFY(!rack.setAuditionArea(QStringLiteral("not a grid"), 300, 0));
+        QVERIFY(rack.setAuditionArea(QString(), 0, 0));
+        QCOMPARE(rack.auditionCandidates().size(), 2);
+    }
+
     void auditionFillsAutoFrontEndsWithTheBest() {
         QTemporaryDir tmp;
         FakeTciServer tci;
