@@ -27,6 +27,7 @@ QString agcName(int agc)
     switch (agc) {
     case 1: return "Long";
     case 2: return "Slow";
+    case 0: return "Off";
     case 4: return "Fast";
     default: return "Med";
     }
@@ -45,6 +46,19 @@ std::optional<std::pair<double, double>> bandRange(const QString &band)
     const auto it = bands.constFind(b);
     if (it == bands.constEnd()) return std::nullopt;
     return *it;
+}
+
+/// What the scope keys step through: zoom, dB span, averaging, waterfall speed and the knobs' step.
+const QVector<int> zoomSteps = {1, 2, 4, 8};
+const QVector<int> dbSpanSteps = {60, 80, 100, 40};
+const QVector<int> averageSteps = {0, 2, 4, 8};
+const QVector<int> speedSteps = {1, 2, 4};
+const QVector<int> knobSteps = {10, 50, 100};
+
+int nextIn(const QVector<int> &steps, int now)
+{
+    const int i = int(steps.indexOf(now));
+    return steps[(i + 1) % steps.size()];
 }
 
 /// Listening widths the BW / FIL keys step through (0: the radio's own filter).
@@ -126,6 +140,7 @@ void KiwiRadio::update(const RackState *state)
     m_snap.transmit.keyed = state->transmitting;
     m_snap.main.splitTx = state->split;
     m_snap.main.agc = agcName(m_fe.listen.agc);
+    m_snap.display.wheelStepHz = pref("step", 10);
     m_snap.main.ritEnabled = m_fe.listen.rit;
     m_snap.main.ritOffsetHz = m_fe.listen.ritHz;
     m_snap.frontEnd.autoLna = m_fe.listen.autoRf;
@@ -167,8 +182,11 @@ void KiwiRadio::update(const RackState *state)
         m_snap.display.mainPassHigh = std::max(a, b);
     }
     if (const auto sp = m_engine->spectrum(m_index)) {
-        m_snap.display.spanLowHz = qint64(std::llround(sp->centreHz - sp->spanHz / 2));
-        m_snap.display.spanHighHz = qint64(std::llround(sp->centreHz + sp->spanHz / 2));
+        // ZOOM / SPAN shows the middle of the Kiwi's I/Q.
+        const int zoom = pref("zoom", 1);
+        m_snap.display.zoom = zoom;
+        m_snap.display.spanLowHz = qint64(std::llround(sp->centreHz - sp->spanHz / 2 / zoom));
+        m_snap.display.spanHighHz = qint64(std::llround(sp->centreHz + sp->spanHz / 2 / zoom));
         // The noise sits low on the screen on every Kiwi, however quiet its site is. The range moves
         // only when the noise has really moved.
         QVector<float> good;
@@ -178,11 +196,11 @@ void KiwiRadio::update(const RackState *state)
         if (!good.isEmpty()) {
             std::nth_element(good.begin(), good.begin() + good.size() / 2, good.end());
             const double floor = good[good.size() / 2];
-            if (std::abs(floor - 8 - m_snap.display.dbRange.floor) > 5) {
-                const double low = std::round((floor - 8) / 5) * 5;
-                m_snap.display.dbRange = {low, low + 60, true};
-                m_snap.display.waterfallRange = {low + 5, low + 50, true};
-            }
+            if (std::abs(floor - 8 - m_snap.display.dbRange.floor) > 5) m_floorDb = std::round((floor - 8) / 5) * 5;
+            // dB SPAN / REF.LEV sets how many dB the scope shows above the noise.
+            const double span = pref("dbSpan", 60);
+            m_snap.display.dbRange = {m_floorDb, m_floorDb + span, true};
+            m_snap.display.waterfallRange = {m_floorDb + 5, m_floorDb + 5 + span * 0.75, true};
         }
     }
 }
@@ -192,14 +210,73 @@ void KiwiRadio::tick()
     ++m_frame;
     if (const auto sp = m_engine->spectrum(m_index); sp && sp->serial != m_spectrumSerial) {
         m_spectrumSerial = sp->serial;
-        if (m_snap.phase == screens::Phase::Streaming) m_feed.take(sp->bins);
+        if (m_snap.phase == screens::Phase::Streaming) takeSpectrum(sp->bins);
     }
     if (m_snap.phase != screens::Phase::Streaming && m_feed.spectrum()) m_feed.clear();
     refreshFace();
     paintScreens();
 }
 
+void KiwiRadio::takeSpectrum(const QVector<float> &raw)
+{
+    if (raw.isEmpty()) return;
+    // AVG: a running average over about n spectra.
+    const int avg = pref("average", 0);
+    if (avg > 0 && m_average.size() == raw.size()) {
+        const float k = 1.0f / float(avg);
+        for (qsizetype i = 0; i < raw.size(); ++i) m_average[i] += (raw[i] - m_average[i]) * k;
+    } else {
+        m_average = raw;
+    }
+    QVector<float> bins = m_average;
+    // PEAK HOLD: the trace keeps its peaks and lets them fall back slowly.
+    if (pref("peakHold", 0)) {
+        if (m_peak.size() != bins.size()) m_peak = bins;
+        for (qsizetype i = 0; i < bins.size(); ++i) {
+            m_peak[i] = std::max(bins[i], m_peak[i] - 0.25f);
+            bins[i] = m_peak[i];
+        }
+    } else {
+        m_peak.clear();
+    }
+    // SPEED: a slower waterfall takes only every n-th spectrum.
+    if (++m_spectraSeen % pref("speed", 1) != 0) return;
+    // ZOOM / SPAN: the middle of the spectrum.
+    const int zoom = pref("zoom", 1);
+    if (zoom > 1) {
+        const qsizetype keep = std::max<qsizetype>(8, bins.size() / zoom);
+        bins = bins.mid((bins.size() - keep) / 2, keep);
+    }
+    m_feed.take(bins);
+}
+
+void KiwiRadio::zeroBeat()
+{
+    // Z-BEAT: the strongest signal in the passband is moved to its middle with RIT (the CW pitch in CW).
+    const auto sp = m_engine->spectrum(m_index);
+    if (!sp || sp->bins.isEmpty() || sp->spanHz <= 0) return;
+    const double low = double(m_snap.display.mainPassLow), high = double(m_snap.display.mainPassHigh);
+    const double binHz = sp->spanHz / double(sp->bins.size()), first = sp->centreHz - sp->spanHz / 2;
+    int best = -1;
+    for (int i = std::max(0, int((low - first) / binHz)); i < std::min(int(sp->bins.size()), int((high - first) / binHz) + 1); ++i)
+        if (best < 0 || sp->bins[i] > sp->bins[best]) best = i;
+    if (best < 0) return;
+    const double peakHz = first + (best + 0.5) * binHz;
+    const int moved = int(std::lround(peakHz - (low + high) / 2));
+    changeListen({{"ritHz", std::clamp((m_fe.listen.rit ? m_fe.listen.ritHz : 0) + moved, -9999, 9999)}, {"rit", true}});
+}
+
 // MARK: Prefs
+
+int KiwiRadio::pref(const char *name, int fallback) const
+{
+    return m_prefs.value(QString("radio%1/%2").arg(m_index).arg(QLatin1String(name)), fallback).toInt();
+}
+
+void KiwiRadio::setPref(const char *name, int value)
+{
+    m_prefs.setValue(QString("radio%1/%2").arg(m_index).arg(QLatin1String(name)), value);
+}
 
 ScreenView KiwiRadio::view(ScreenID screen) const
 {
@@ -237,8 +314,17 @@ bool KiwiRadio::lit(const Action &a) const
 {
     switch (a.kind) {
     case Act::Power: return m_snap.phase != screens::Phase::Disconnected;
-    case Act::Mute: return a.rx == Rx::Main && m_snap.audio.muted;
-    case Act::ReceiverOn: return a.rx == Rx::Main && !m_snap.audio.muted;
+    // A Kiwi has one receiver: the sub keys and knobs work the same sound.
+    case Act::Mute: return m_snap.audio.muted;
+    case Act::ReceiverOn: return !m_snap.audio.muted;
+    case Act::Zoom: return pref("zoom", 1) > 1;
+    case Act::Averaging: return pref("average", 0) > 0;
+    case Act::PeakHold: return pref("peakHold", 0);
+    case Act::WaterfallSpeed: return pref("speed", 1) > 1;
+    case Act::DbSpan: return pref("dbSpan", 60) != 60;
+    case Act::BandwidthLock: return pref("bwLock", 0);
+    case Act::AgcOff: return m_fe.listen.agc == 0;
+    case Act::AutoAgc: return m_fe.listen.agc == 3 && m_fe.listen.agcTopDb == ListenState{}.agcTopDb;
     case Act::Recording: return m_snap.session.recording;
     case Act::VfoLock: return m_snap.session.vfoLocked;
     case Act::LcdColour: return m_prefs.value(QString("radio%1/lcdAmber").arg(m_index)).toBool();
@@ -248,7 +334,8 @@ bool KiwiRadio::lit(const Action &a) const
         if (a.arg == "nnr") return l.nr == 2;
         if (a.arg == "nb") return l.nb;
         if (a.arg == "snb") return l.snb;
-        if (a.arg == "anf" || a.arg == "nf") return l.notch;
+        if (a.arg == "anf") return l.notch;
+        if (a.arg == "nf") return l.manualNotch;
         if (a.arg == "apf") return l.apf;
         if (a.arg == "sq") return l.squelch > 0;
         return false;
@@ -289,8 +376,35 @@ std::optional<QString> KiwiRadio::setting(const Action &a) const
 {
     switch (a.kind) {
     case Act::Volume:
-        if (a.rx == Rx::Main) return QString("%1%").arg(int(std::lround(m_snap.audio.volume * 100)));
+        if (m_snap.audio.muted) return QString("MUTED");
+        return QString("%1%").arg(int(std::lround(m_snap.audio.volume * 100)));
+    case Act::Zoom: return QString("x%1").arg(pref("zoom", 1));
+    case Act::DbSpan: return QString("%1 dB").arg(pref("dbSpan", 60));
+    case Act::Averaging: return pref("average", 0) ? QString("AVG %1").arg(pref("average", 0)) : QString("OFF");
+    case Act::PeakHold:
+    case Act::BandwidthLock:
+    case Act::AgcOff: return lit(a) ? "ON" : "OFF";
+    case Act::WaterfallSpeed: {
+        const int n = pref("speed", 1);
+        return n == 1 ? "FAST" : n == 2 ? "MED" : "SLOW";
+    }
+    case Act::TuningStep:
+    case Act::WheelStep: return QString("%1 Hz").arg(pref("step", 10));
+    case Act::AgcThreshold:
+    case Act::AutoAgc: return QString("%1 %2 dB").arg(agcName(m_fe.listen.agc).toUpper()).arg(m_fe.listen.agcTopDb);
+    case Act::NotchOffset:
+    case Act::NotchWidth:
+        return QString("%1 %2 Hz / %3 Hz").arg(m_fe.listen.manualNotch ? "ON" : "OFF").arg(m_fe.listen.notchHz).arg(m_fe.listen.notchWidthHz);
+    case Act::Level:
+        if (a.arg == "squelch") return m_fe.listen.squelch > 0 ? QString::number(m_fe.listen.squelch) : QString("OFF");
+        if (a.arg == "nb") return QString("%1%2").arg(m_fe.listen.nbThreshold).arg(m_fe.listen.nb ? "" : " (NB OFF)");
+        if (a.arg == "apfGainDb") return QString("%1 dB%2").arg(m_fe.listen.apfGainDb).arg(m_fe.listen.apf ? "" : " (APF OFF)");
         return std::nullopt;
+    case Act::ZeroBeat: return m_fe.listen.rit ? QString::asprintf("RIT %+d Hz", m_fe.listen.ritHz) : QString("NOTHING HEARD");
+    case Act::Exit:
+    case Act::Settings:
+        if (a.kind == Act::Settings && a.arg != "visuals") return std::nullopt;
+        return viewTitle(view(ScreenID::Main));
     case Act::LnaGain: return QString::asprintf("%+d dB", m_snap.frontEnd.lnaDb);
     case Act::Mute:
     case Act::ReceiverOn:
@@ -306,9 +420,10 @@ std::optional<QString> KiwiRadio::setting(const Action &a) const
     case Act::PassbandHigh:
     case Act::PassbandClear: {
         const ListenState &l = m_fe.listen;
-        if (l.widthHz == 0 && l.shiftHz == 0) return QString("RADIO %1").arg(screens::bandwidthLabel(radioWidthHz()));
+        const QString locked = pref("bwLock", 0) ? "LOCKED " : "";
+        if (l.widthHz == 0 && l.shiftHz == 0) return locked + QString("RADIO %1").arg(screens::bandwidthLabel(radioWidthHz()));
         const QString w = screens::bandwidthLabel(l.widthHz > 0 ? l.widthHz : radioWidthHz());
-        return l.shiftHz ? QString::asprintf("%s %+d", qPrintable(w), l.shiftHz) : w;
+        return locked + (l.shiftHz ? QString::asprintf("%s %+d", qPrintable(w), l.shiftHz) : w);
     }
     case Act::Squelch: return m_fe.listen.squelch > 0 ? QString::number(m_fe.listen.squelch) : QString("OFF");
     case Act::RitXitOffset:
@@ -381,7 +496,14 @@ void KiwiRadio::refreshFace()
         if (lit(c.action)) litIds.insert(c.id);
         if (c.hold && lit(*c.hold)) heldIds.insert(c.id);
         const Action a = encoderAction(c.action);
-        if (a.kind == Act::Volume && a.rx == Rx::Main && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_snap.audio.volume);
+        if (c.action.kind == Act::Encoder) continue;
+        if (a.kind == Act::Volume) m_face->setKnob(c.id, m_snap.audio.volume);
+        if (a.kind == Act::AgcThreshold) m_face->setKnob(c.id, (m_fe.listen.agcTopDb - 20) / 100.0);
+        if (a.kind == Act::NotchOffset) m_face->setKnob(c.id, (m_fe.listen.notchHz - 100) / 3900.0);
+        if (a.kind == Act::NotchWidth) m_face->setKnob(c.id, (m_fe.listen.notchWidthHz - 20) / 580.0);
+        if (a.kind == Act::Level && a.arg == "squelch") m_face->setKnob(c.id, m_fe.listen.squelch / 100.0);
+        if (a.kind == Act::Level && a.arg == "nb") m_face->setKnob(c.id, m_fe.listen.nbThreshold / 100.0);
+        if (a.kind == Act::Level && a.arg == "apfGainDb") m_face->setKnob(c.id, m_fe.listen.apfGainDb / 20.0);
         if (a.kind == Act::LnaGain && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_snap.frontEnd.lnaDb / 120.0);
         if (a.kind == Act::Squelch && c.action.kind != Act::Encoder) m_face->setKnob(c.id, m_fe.listen.squelch / 100.0);
     }
@@ -420,6 +542,24 @@ bool KiwiRadio::worksAction(const Action &a)
     case Act::Volume:
     case Act::Mute:
     case Act::ReceiverOn:
+    // The scope and the knobs' step.
+    case Act::Zoom:
+    case Act::DbSpan:
+    case Act::Averaging:
+    case Act::PeakHold:
+    case Act::WaterfallSpeed:
+    case Act::TuningStep:
+    case Act::WheelStep:
+    // AGC, the manual notch, zero beat and the filter lock.
+    case Act::AgcThreshold:
+    case Act::AgcOff:
+    case Act::AutoAgc:
+    case Act::NotchOffset:
+    case Act::NotchWidth:
+    case Act::ZeroBeat:
+    case Act::BandwidthLock:
+    case Act::Exit: return true;
+    case Act::Level: return a.arg == "squelch" || a.arg == "nb" || a.arg == "apfGainDb";
     case Act::Bandwidth:
     case Act::FilterCycle: return a.rx == Rx::Main;
     case Act::Dsp: return QStringList{"nr", "lms", "nnr", "nb", "snb", "anf", "nf", "apf", "sq"}.contains(a.arg);
@@ -440,7 +580,7 @@ bool KiwiRadio::worksAction(const Action &a)
     // Lamps for the radio program's state: a press says what they show.
     case Act::Transmit: return a.arg == "mox" || a.arg == "tune";
     case Act::TxOn: return a.n == 0;
-    case Act::Settings: return a.arg.isEmpty();
+    case Act::Settings: return a.arg.isEmpty() || a.arg == "visuals";
     case Act::Tool: return a.arg == "Voice Keyer";
     default: return false;
     }
@@ -487,9 +627,25 @@ void KiwiRadio::press(const Action &a)
         break;
     case Act::Mute:
     case Act::ReceiverOn:
-        if (a.rx != Rx::Main) break;
+    case Act::Volume: // a press on the AF knob
         m_snap.audio.muted = !m_snap.audio.muted;
         tellVolume();
+        break;
+    case Act::Zoom: setPref("zoom", nextIn(zoomSteps, pref("zoom", 1))); break;
+    case Act::DbSpan: setPref("dbSpan", nextIn(dbSpanSteps, pref("dbSpan", 60))); break;
+    case Act::Averaging: setPref("average", nextIn(averageSteps, pref("average", 0))); break;
+    case Act::PeakHold: setPref("peakHold", !pref("peakHold", 0)); break;
+    case Act::WaterfallSpeed: setPref("speed", nextIn(speedSteps, pref("speed", 1))); break;
+    case Act::TuningStep:
+    case Act::WheelStep: setPref("step", nextIn(knobSteps, pref("step", 10))); break;
+    case Act::BandwidthLock: setPref("bwLock", !pref("bwLock", 0)); break;
+    case Act::AgcOff: changeListen({{"agc", m_fe.listen.agc == 0 ? 3 : 0}}); break;
+    case Act::AutoAgc: changeListen({{"agc", 3}, {"agcTopDb", ListenState{}.agcTopDb}}); break;
+    case Act::ZeroBeat: zeroBeat(); break;
+    case Act::Exit:
+        // Back to the screen's first page.
+        if (const auto *spec = m_face->layout().screen(ScreenID::Main); spec && !spec->views.empty())
+            m_prefs.setValue(QString("radio%1/view.main").arg(m_index), int(spec->views.front()));
         break;
     case Act::Dsp: {
         const ListenState &l = m_fe.listen;
@@ -497,7 +653,8 @@ void KiwiRadio::press(const Action &a)
         else if (a.arg == "nnr") changeListen({{"nr", l.nr == 2 ? 0 : 2}});
         else if (a.arg == "nb") changeListen({{"nb", !l.nb}});
         else if (a.arg == "snb") changeListen({{"snb", !l.snb}});
-        else if (a.arg == "anf" || a.arg == "nf") changeListen({{"notch", !l.notch}});
+        else if (a.arg == "anf") changeListen({{"notch", !l.notch}});
+        else if (a.arg == "nf") changeListen({{"manualNotch", !l.manualNotch}});
         else if (a.arg == "apf") changeListen({{"apf", !l.apf}});
         else if (a.arg == "sq") changeListen({{"squelch", l.squelch > 0 ? 0 : 30}});
         break;
@@ -511,18 +668,23 @@ void KiwiRadio::press(const Action &a)
     }
     case Act::Bandwidth:
     case Act::FilterCycle: {
-        if (a.rx != Rx::Main) break;
+        if (a.rx != Rx::Main || pref("bwLock", 0)) break;
         const QVector<int> steps = widthSteps(m_snap.main.mode);
         const int now = int(steps.indexOf(m_fe.listen.widthHz));
         changeListen({{"widthHz", steps[(now + 1) % steps.size()]}, {"shiftHz", 0}});
         break;
     }
-    case Act::PassbandClear: changeListen({{"widthHz", 0}, {"shiftHz", 0}}); break;
+    case Act::PassbandClear:
+        if (!pref("bwLock", 0)) changeListen({{"widthHz", 0}, {"shiftHz", 0}});
+        break;
     case Act::Rit: changeListen({{"rit", !m_fe.listen.rit}}); break;
     case Act::ClearRitXit: changeListen({{"ritHz", 0}}); break;
     case Act::AutoLna: changeListen({{"autoRf", !m_fe.listen.autoRf}}); break;
     case Act::Input: emit pickStation(); break;
-    case Act::Settings: emit openSettings(); break;
+    case Act::Settings:
+        if (a.arg == "visuals") nextView(ScreenID::Main); // VISUALS steps the screen's pages
+        else emit openSettings();
+        break;
     case Act::GenSlot: {
         const bool store = m_holdFired;
         m_memoryNote = !store;
@@ -557,6 +719,12 @@ void KiwiRadio::changeListen(const QJsonObject &delta)
         else if (k == "rit") l.rit = it->toBool();
         else if (k == "ritHz") l.ritHz = it->toInt();
         else if (k == "autoRf") l.autoRf = it->toBool();
+        else if (k == "agcTopDb") l.agcTopDb = it->toInt();
+        else if (k == "manualNotch") l.manualNotch = it->toBool();
+        else if (k == "notchHz") l.notchHz = it->toInt();
+        else if (k == "notchWidthHz") l.notchWidthHz = it->toInt();
+        else if (k == "nbThreshold") l.nbThreshold = it->toInt();
+        else if (k == "apfGainDb") l.apfGainDb = it->toInt();
     }
     // The engine reports five times a second: a turning knob must not be put back in between.
     m_listenHeldUntil = m_clock.elapsed() + 800;
@@ -585,7 +753,7 @@ void KiwiRadio::turnControl(const Control &c, int detents)
     if (detents == 0) return;
     const Action a = encoderAction(c.action);
     m_worked = Worked{&c, a, m_clock.elapsed()};
-    if (a.kind == Act::Volume && a.rx == Rx::Main) {
+    if (a.kind == Act::Volume) {
         m_snap.audio.volume = std::clamp(m_snap.audio.volume + detents * audioStep, 0.0, 1.0);
         tellVolume();
     } else if (a.kind == Act::LnaGain) {
@@ -595,12 +763,26 @@ void KiwiRadio::turnControl(const Control &c, int detents)
         m_asked = std::pair{g, m_clock.elapsed() + 600};
         m_engine->gain(m_index, g);
     } else if (a.kind == Act::PassbandLow || a.kind == Act::PassbandHigh) {
-        movePassbandEdge(a.kind == Act::PassbandHigh, detents * 50);
-    } else if (a.kind == Act::Squelch) {
+        if (!pref("bwLock", 0)) movePassbandEdge(a.kind == Act::PassbandHigh, detents * 50);
+    } else if (a.kind == Act::Squelch || (a.kind == Act::Level && a.arg == "squelch")) {
         changeListen({{"squelch", std::clamp(m_fe.listen.squelch + detents * 2, 0, 100)}});
+    } else if (a.kind == Act::Level && a.arg == "nb") {
+        changeListen({{"nbThreshold", std::clamp(m_fe.listen.nbThreshold + detents * 2, 0, 100)}});
+    } else if (a.kind == Act::Level && a.arg == "apfGainDb") {
+        changeListen({{"apfGainDb", std::clamp(m_fe.listen.apfGainDb + detents, 0, 20)}});
     } else if (a.kind == Act::RitXitOffset) {
-        // Turning the RIT knob switches RIT on, as on a radio.
-        changeListen({{"ritHz", std::clamp(m_fe.listen.ritHz + detents * 10, -9999, 9999)}, {"rit", true}});
+        // Turning the RIT knob switches RIT on, as on a radio. STEP sets how far a detent goes.
+        changeListen({{"ritHz", std::clamp(m_fe.listen.ritHz + detents * pref("step", 10), -9999, 9999)}, {"rit", true}});
+    } else if (a.kind == Act::AgcThreshold) {
+        changeListen({{"agcTopDb", std::clamp(m_fe.listen.agcTopDb + detents, 20, 120)}});
+    } else if (a.kind == Act::NotchOffset) {
+        // Turning the notch knob switches the manual notch on.
+        changeListen({{"notchHz", std::clamp(m_fe.listen.notchHz + detents * pref("step", 10), 100, 4000)}, {"manualNotch", true}});
+    } else if (a.kind == Act::NotchWidth) {
+        changeListen({{"notchWidthHz", std::clamp(m_fe.listen.notchWidthHz + detents * 10, 20, 600)}});
+    } else if (a.kind == Act::Zoom) {
+        const int i = std::clamp(int(zoomSteps.indexOf(pref("zoom", 1))) + (detents > 0 ? 1 : -1), 0, int(zoomSteps.size()) - 1);
+        setPref("zoom", zoomSteps[i]);
     }
     if (c.action.kind == Act::Encoder) {
         // A free-running knob: its mark turns with the hand.
@@ -662,7 +844,15 @@ void KiwiRadio::pointerCancelled()
 void KiwiRadio::tap()
 {
     const Control *c = m_face->layout().control(m_pressId);
-    if (!c || c->isKnob()) return;
+    if (!c) return;
+    if (c->isKnob()) {
+        // A press on an AF knob (or E1 on VOL) mutes and un-mutes, as on many radios.
+        const Action a = encoderAction(c->action);
+        if (a.kind != Act::Volume) return;
+        m_worked = Worked{c, a, m_clock.elapsed()};
+        press(a);
+        return;
+    }
     m_worked = Worked{c, c->action, m_clock.elapsed()};
     press(c->action);
 }

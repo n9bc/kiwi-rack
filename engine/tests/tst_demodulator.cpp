@@ -146,6 +146,41 @@ private slots:
         QVERIFY2(heard > 0.005, qPrintable(QString::number(heard)));
         QVERIFY2(muted < heard / 20.0, qPrintable(QStringLiteral("%1 vs %2").arg(muted).arg(heard)));
     }
+    // The faces' MN key and NOTCH knobs: one notch at an audio pitch, on either sideband.
+    void manualNotchTakesOutOneTone() {
+        for (const bool lsb : {false, true}) {
+            auto rmsOf = [&](bool notch, double toneHz) {
+                Demodulator d(12000);
+                d.setMode(lsb ? DemodMode::LSB : DemodMode::USB);
+                lsb ? d.setFilter(-2800, -100) : d.setFilter(100, 2800);
+                d.setAgc(0);
+                d.setManualNotch(notch, lsb ? -1000.0 : 1000.0, 100.0);
+                return run(d, lsb ? -toneHz : toneHz).second;
+            };
+            const double open = rmsOf(false, 1000.0), notched = rmsOf(true, 1000.0);
+            QVERIFY2(notched < open / 10.0, qPrintable(QStringLiteral("lsb %1: %2 vs %3").arg(lsb).arg(notched).arg(open)));
+            // A tone away from the notch is still heard.
+            const double beside = rmsOf(true, 1600.0);
+            QVERIFY2(beside > rmsOf(false, 1600.0) / 2.0, qPrintable(QStringLiteral("lsb %1: %2").arg(lsb).arg(beside)));
+        }
+    }
+    // The faces' AGC-T knobs: less AGC gain leaves a weak signal quieter.
+    void agcTopLimitsTheGain() {
+        auto rmsAt = [](double top) {
+            Demodulator d(12000);
+            d.setMode(DemodMode::USB);
+            d.setFilter(100, 2800);
+            d.setAgcTop(top);
+            return run(d, 1000.0, 2.0, 3.0).second;
+        };
+        const double full = rmsAt(100), low = rmsAt(30);
+        QVERIFY2(low < full / 3.0, qPrintable(QStringLiteral("%1 vs %2").arg(low).arg(full)));
+        Demodulator d(12000);
+        d.setAgcTop(500);
+        QCOMPARE(d.agcTop(), 120.0);
+        d.setAgc(0);
+        QCOMPARE(d.agc(), 0);                  // AGC OFF
+    }
 };
 
 QTEST_GUILESS_MAIN(TestDemodulator)

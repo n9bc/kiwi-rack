@@ -87,11 +87,17 @@ Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label wh
 | **NR2**, **NNR**, **NR MODE** | The stronger spectral noise reduction; **NR MODE** steps off, NR, NR2. |
 | **NB**, **NB1** | The Kiwi's own noise blanker, for clicks and ignition noise. It runs at the Kiwi, so it stays on during an Over and the recording's info file says so. |
 | **SNB**, **NB2** | WDSP's spectral noise blanker. |
-| **NOTCH**, **ANF**, **A.NCH**, **NCH**, **MN** | Automatic notch for steady carriers. It stays off in CW, where it would notch the signal away. |
-| **APF** | CW peaking filter at your CW pitch. CW only. |
+| **NOTCH**, **ANF**, **A.NCH** | Automatic notch for steady carriers. It stays off in CW, where it would notch the signal away. |
+| **MN**, **NCH**, and a manual-notch **NOTCH** key | One manual notch. The **NOTCH** / **NTCH** knobs move it (turning one switches it on) and the **NOTCH W** / width knobs set its width. |
+| **APF** | CW peaking filter at your CW pitch. CW only. The **APF** gain knobs set how much it lifts the note. |
+| **NB** level knobs | The Kiwi's noise blanker threshold. |
 | **BW**, **FIL**, **FIL/SEL** | Steps the listening width: your radio's own filter, then narrower ones (2.4k, 1.8k, 1.2k and 500 Hz in SSB; 500, 250 and 100 Hz in CW). The key lights while a radio is narrower than yours. |
 | **TWIN-PBT**, **PBT LOW ◎ HIGH**, **HIGH ◎ LOW** knobs | Move the listening passband's low and high edges. **PBT CL** puts it back to your radio's filter. |
 | **AGC** | Steps fast, medium, slow and long. |
+| **AGC-T** knobs | The AGC's most gain, 20-120 dB (80 normally): turn it down to keep the band noise quieter between signals. **AGC OFF** switches the AGC off; **A-AGC** / **AUTO AGC** puts it back to medium at 80 dB. |
+| **Z-BEAT** | Moves the strongest signal in the passband to its middle with RIT: in CW, onto your pitch. |
+| **STEP**, **T.STEP**, **WHEEL** | How far a detent moves the RIT and notch knobs: 10, 50 or 100 Hz. |
+| **BW LOCK** | Locks the listening width: BW, FIL, the PBT knobs and PBT CL do nothing while it is lit. |
 | **SQL** knobs, **SQL** / **SQ** key | Squelch: the knob sets the level, the key switches it on and off. |
 | **RIT** key and knob, **CLEAR** / **CL** | A listening offset for a caller who is off frequency. The Kiwi is not retuned; the offset is kept when you tune. Turning the knob switches RIT on. |
 | **AUTO RF** (was A-LNA) | Automatic RF gain: lowers that Kiwi's gain when its signal clips and raises it again when quiet, only between Overs. |
@@ -101,6 +107,13 @@ Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label wh
 | **ANT**, **RX ANT**, **INPUT** | Opens that radio's station picker: choosing a Kiwi is choosing an antenna. |
 | **RACK 1**, **RACK 2**, **RACK 3** (were GEN 1-3) | Rack memories. Hold one to store all six stations, tap it to put them back. A station that timed you out is never reconnected. |
 | **MENU**, **SETTINGS** | Open Settings. |
+| **ZOOM**, **SPAN** | Zoom the scope and waterfall into the middle of the Kiwi's signal: x1, x2, x4, x8. |
+| **dB SPAN**, **REF.LEV** | How many dB the scope shows above the noise: 60, 80, 100 or 40. |
+| **AVG**, **PEAK HOLD**, **SPEED** / **WF SPD** | Average the scope, hold its peaks, or slow the waterfall (fast, medium, slow). |
+| **VISUALS**, **EXIT** | VISUALS steps the main screen's pages; EXIT goes back to the first. |
+| **DSP** | Steps the noise reduction: off, NR, NR2. |
+| AF / VOLUME knobs | Press one (click without turning) to mute and un-mute that radio. A Kiwi has one receiver, so the SUB AF knobs and MUTE B work the same sound. |
+| **REC** on the HL2 Robyn and HL2-DUO (was TOOLS) | Records the rack, as REC does on the other faces. On the DUO it is MENU's hold. |
 | **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light while your radio transmits or tunes. Nice Rack never keys your radio. VOX, 2-TONE and PS are blank. |
 
 ## AUDITION

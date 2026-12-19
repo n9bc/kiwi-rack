@@ -90,6 +90,12 @@ private:
     panel::ScreenView view(panel::ScreenID screen) const;
     void nextView(panel::ScreenID screen);
     int encoderJob(int e) const;
+    /// This radio's own setting (scope, knob step, filter lock), kept between runs.
+    int pref(const char *name, int fallback) const;
+    void setPref(const char *name, int value);
+    /// Averages, holds peaks, slows and zooms a new spectrum for the screens.
+    void takeSpectrum(const QVector<float> &raw);
+    void zeroBeat();
 
     int m_index;
     EngineLink *m_engine;
@@ -112,6 +118,9 @@ private:
     /// The RF gain just asked for, held until the engine has had time to confirm it.
     std::optional<std::pair<int, qint64>> m_asked;
     quint64 m_spectrumSerial = 0;
+    QVector<float> m_average, m_peak;
+    quint64 m_spectraSeen = 0;
+    double m_floorDb = -130;
     int m_frame = 0;
     QElapsedTimer m_clock;
 

@@ -66,7 +66,9 @@ RackState RackState::parse(const QJsonObject &o)
         const auto l = f["listen"].toObject();
         fe.listen = ListenState{l["nr"].toInt(), l["notch"].toBool(), l["nb"].toBool(), l["snb"].toBool(),
                                 l["apf"].toBool(), l["widthHz"].toInt(), l["shiftHz"].toInt(), l["agc"].toInt(3),
-                                l["squelch"].toInt(), l["ritHz"].toInt(), l["rit"].toBool(), l["autoRf"].toBool()};
+                                l["squelch"].toInt(), l["ritHz"].toInt(), l["rit"].toBool(), l["autoRf"].toBool(),
+                                l["agcTopDb"].toInt(80), l["manualNotch"].toBool(), l["notchHz"].toInt(1000),
+                                l["notchWidthHz"].toInt(100), l["nbThreshold"].toInt(50), l["apfGainDb"].toInt(6)};
         fe.listenLowHz = f["listenLowHz"].toDouble();
         fe.listenHighHz = f["listenHighHz"].toDouble();
         fe.overloaded = f["overloaded"].toBool();

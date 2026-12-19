@@ -26,13 +26,19 @@ QJsonObject listenToJson(const ListenConfig &l) {
     o[u"nb"] = l.nb;
     o[u"snb"] = l.snb;
     o[u"apf"] = l.apf;
+    o[u"apfGainDb"] = l.apfGainDb;
     o[u"widthHz"] = l.widthHz;
     o[u"shiftHz"] = l.shiftHz;
     o[u"agc"] = l.agc;
+    o[u"agcTopDb"] = l.agcTopDb;
     o[u"squelch"] = l.squelch;
     o[u"rit"] = l.rit;
     o[u"ritHz"] = l.ritHz;
     o[u"autoRf"] = l.autoRf;
+    o[u"manualNotch"] = l.manualNotch;
+    o[u"notchHz"] = l.notchHz;
+    o[u"notchWidthHz"] = l.notchWidthHz;
+    o[u"nbThreshold"] = l.nbThreshold;
     return o;
 }
 
@@ -42,13 +48,19 @@ ListenConfig listenFromJson(const QJsonObject &o, ListenConfig l) {
     if (o.contains(u"nb")) l.nb = o.value(u"nb").toBool();
     if (o.contains(u"snb")) l.snb = o.value(u"snb").toBool();
     if (o.contains(u"apf")) l.apf = o.value(u"apf").toBool();
+    if (o.contains(u"apfGainDb")) l.apfGainDb = std::clamp(o.value(u"apfGainDb").toInt(), 0, 20);
     if (o.contains(u"widthHz")) l.widthHz = std::clamp(o.value(u"widthHz").toInt(), 0, 10000);
     if (o.contains(u"shiftHz")) l.shiftHz = std::clamp(o.value(u"shiftHz").toInt(), -3000, 3000);
-    if (o.contains(u"agc")) l.agc = std::clamp(o.value(u"agc").toInt(), 1, 4);
+    if (o.contains(u"agc")) l.agc = std::clamp(o.value(u"agc").toInt(), 0, 4);
+    if (o.contains(u"agcTopDb")) l.agcTopDb = std::clamp(o.value(u"agcTopDb").toInt(), 20, 120);
     if (o.contains(u"squelch")) l.squelch = std::clamp(o.value(u"squelch").toInt(), 0, 100);
     if (o.contains(u"rit")) l.rit = o.value(u"rit").toBool();
     if (o.contains(u"ritHz")) l.ritHz = std::clamp(o.value(u"ritHz").toInt(), -9999, 9999);
     if (o.contains(u"autoRf")) l.autoRf = o.value(u"autoRf").toBool();
+    if (o.contains(u"manualNotch")) l.manualNotch = o.value(u"manualNotch").toBool();
+    if (o.contains(u"notchHz")) l.notchHz = std::clamp(o.value(u"notchHz").toInt(), 100, 4000);
+    if (o.contains(u"notchWidthHz")) l.notchWidthHz = std::clamp(o.value(u"notchWidthHz").toInt(), 20, 600);
+    if (o.contains(u"nbThreshold")) l.nbThreshold = std::clamp(o.value(u"nbThreshold").toInt(), 0, 100);
     return l;
 }
 

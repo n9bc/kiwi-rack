@@ -40,11 +40,11 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 500M
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install the build tools and Qt
         run: brew install cmake ninja qt fftw pkgconf ccache
       - name: Bring back the compiled files from earlier builds
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-macos-${{ github.sha }}
@@ -62,7 +62,7 @@ jobs:
       # Kept even when a later step fails, so the next run doesn't compile everything again.
       - name: Keep the compiled files for the next build
         if: always() && steps.build.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-macos-${{ github.sha }}
@@ -92,7 +92,7 @@ jobs:
           kill -0 "$engine" || { cat smoke/engine.out; exit 1; }
           kill "$engine" || true
           brew link qt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: nice-rack-macos

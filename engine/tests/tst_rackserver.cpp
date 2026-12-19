@@ -254,8 +254,17 @@ private slots:
         QCOMPARE(fe().value(u"listenHighHz").toDouble(), 1700.0);
         // The Kiwi's own noise blanker is switched on at the Kiwi.
         QTRY_VERIFY_WITH_TIMEOUT(kiwi.received().contains(QStringLiteral("SET nb type=0 en=1")), 2000);
+        // The NB level knob sets the Kiwi's blanker threshold; AGC-T, AGC OFF and the manual notch.
+        screen.sendTextMessage(QStringLiteral(
+            R"({"cmd":"listen","index":0,"nbThreshold":70,"agc":0,"agcTopDb":60,"manualNotch":true,"notchHz":1500,"notchWidthHz":80})"));
+        QTRY_VERIFY_WITH_TIMEOUT(kiwi.received().contains(QStringLiteral("SET nb type=0 param=1 pval=70")), 2000);
+        QTRY_COMPARE_WITH_TIMEOUT(fe().value(u"listen").toObject().value(u"notchHz").toInt(), 1500, 2000);
+        QCOMPARE(fe().value(u"listen").toObject().value(u"agc").toInt(), 0);
+        QCOMPARE(fe().value(u"listen").toObject().value(u"agcTopDb").toInt(), 60);
         auto saved = loadRackConfig(path, &error);
         QVERIFY2(saved, qPrintable(error));
+        QVERIFY(saved->frontEnds[0].listen.manualNotch);
+        QCOMPARE(saved->frontEnds[0].listen.notchWidthHz, 80);
         QCOMPARE(saved->frontEnds[0].listen.nr, 2);
         QCOMPARE(saved->frontEnds[0].listen.ritHz, 120);
         QVERIFY(saved->frontEnds[0].listen.rit);
