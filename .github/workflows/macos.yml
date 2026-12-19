@@ -1,0 +1,60 @@
+# Builds and tests Nice Rack (engine and window) on an Apple silicon Mac with Homebrew's Qt, and
+# makes NiceRack.app in a zip to try on a Mac. The app is not notarized: see packaging/macos/bundle.sh.
+name: macOS
+
+on:
+  push:
+    branches: ['claude/**', 'main']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: macOS build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the build tools and Qt
+        run: brew install cmake ninja qt fftw pkgconf
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake --build build
+          echo "VERSION=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+      - name: Test
+        run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Render the six faces
+        continue-on-error: true
+        run: |
+          mkdir -p faces
+          for s in blackTouch ts990 panel7851 panel9000d walnut5000 compactBlue; do
+            ./build/bin/nicerack-snapshot "$s" "faces/$s.png"
+          done
+      - name: Make NiceRack.app
+        run: |
+          packaging/macos/bundle.sh build dist/NiceRack.app
+          ditto -c -k --keepParent dist/NiceRack.app "dist/NiceRack-$VERSION-macos-arm64.zip"
+      - name: Check the app runs on its own
+        run: |
+          # Homebrew's Qt out of the way, so a missing library shows up here and not on Brent's Mac.
+          brew unlink qt
+          mkdir -p smoke
+          dist/NiceRack.app/Contents/MacOS/kiwi-rack-demo-radios "$PWD/smoke/rack.json" > smoke/demo.out 2>&1 &
+          sleep 3
+          dist/NiceRack.app/Contents/MacOS/kiwi-rack-engine --config "$PWD/smoke/rack.json" > smoke/engine.out 2>&1 &
+          engine=$!
+          sleep 3
+          kill -0 "$engine" || { cat smoke/engine.out; exit 1; }
+          kill "$engine" || true
+          brew link qt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nice-rack-macos
+          path: |
+            dist/*.zip
+            faces/*.png
+            smoke/*

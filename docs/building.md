@@ -42,7 +42,7 @@ packaging/windows/bundle.sh build dist/NiceRack
 
 ## macOS
 
-There's no macOS package yet. Nice Rack runs on the author's Mac from a source build, and that is the only Mac it has been tried on. With [Homebrew](https://brew.sh):
+Every build on GitHub makes a `NiceRack.app` for Apple silicon Macs (the **macOS** workflow's download), which isn't notarized by Apple yet: right-click it and choose **Open** the first time. To build it yourself with [Homebrew](https://brew.sh):
 
 ```sh
 brew install cmake ninja qt fftw
@@ -74,6 +74,6 @@ build/bin/nicerack --no-engine
 | `frontend/` | The window, the six faceplates and their screens. |
 | `docs/front-end-protocol.md` | How the window talks to the engine. |
 | `docs/adr/` | The design decisions and why. |
-| `packaging/` | The Arch package, the Linux desktop file and the Windows bundle and installer. |
+| `packaging/` | The Arch package, the Linux desktop file, the Windows bundle and installer, and the Mac app. |
 | `site/` | The website. |
 | `third_party/wdsp/` | WDSP, see [NOTICE.md](../NOTICE.md). |

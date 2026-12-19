@@ -1,0 +1,11 @@
+# Keeps the GitHub Actions the workflows use up to date. Its pull requests go through the same
+# checks as anyone else's.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

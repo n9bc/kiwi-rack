@@ -9,8 +9,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Windows build
     runs-on: windows-latest
     defaults:
       run:

@@ -1,0 +1,6 @@
+# Every change needs Brent's review before it can merge (with "Require review from Code Owners"
+# turned on for main, see docs/maintaining.md).
+*            @n9bc
+# Changes to how things are built, checked and shipped get a closer look.
+/.github/    @n9bc
+/packaging/  @n9bc
