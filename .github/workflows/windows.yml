@@ -8,6 +8,8 @@ on:
     branches: ['claude/**', 'main']
   pull_request:
   workflow_dispatch:
+  # release.yml builds the downloads for a release with this same workflow.
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,7 +36,8 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
-          echo "VERSION=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+          echo "VERSION=$(packaging/version.sh)" >> "$GITHUB_ENV"
+          echo "NUMERIC_VERSION=$(packaging/version.sh --numeric)" >> "$GITHUB_ENV"
       - name: Test
         # A failure is run again verbosely to show what it said; the step still fails.
         run: |
@@ -108,7 +111,7 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc /Q "/DAppVersion=$env:VERSION" "/DSource=$PWD\dist\NiceRack" packaging\windows\NiceRack.iss
+          & $iscc /Q "/DAppVersion=$env:VERSION" "/DNumericVersion=$env:NUMERIC_VERSION" "/DSource=$PWD\dist\NiceRack" packaging\windows\NiceRack.iss
           if ($LASTEXITCODE) { throw "ISCC failed ($LASTEXITCODE)" }
       - uses: actions/upload-artifact@v4
         if: always()

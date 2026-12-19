@@ -12,7 +12,7 @@ You only start Nice Rack. If no engine is running, the window starts one in the 
 
 ## Install
 
-Each build of the `Windows` workflow on GitHub (the Actions tab of the repository) leaves a `nice-rack-windows` download with two ways in:
+Download one of these from the newest release on the [Releases page](https://github.com/n9bc/kiwi-rack/releases):
 
 - `NiceRack-<version>-setup.exe`, an installer. It adds Nice Rack to the Start menu (and the desktop if you tick the box), and it can be removed from Settings > Apps.
 - `NiceRack-<version>-windows-x64.zip`, the same files with no installer. Unzip it anywhere and run `nicerack.exe`.

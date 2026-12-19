@@ -33,7 +33,7 @@ if(WIN32)
 endif()
 target_link_libraries(nicerack PRIVATE nicerack_panel Qt6::QuickControls2)
 # Shown in Help > About.
-target_compile_definitions(nicerack PRIVATE NICERACK_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(nicerack PRIVATE NICERACK_VERSION="${NICERACK_VERSION}")
 qt_add_qml_module(nicerack
     URI NiceRackApp
     VERSION 1.0

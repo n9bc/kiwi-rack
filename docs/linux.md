@@ -12,6 +12,14 @@ You only start `nicerack`. If no engine is running, the window starts one and st
 
 ## Install
 
+Download `nice-rack-<version>-1-x86_64.pkg.tar.zst` from the newest release on the [Releases page](https://github.com/n9bc/kiwi-rack/releases) and install it:
+
+```sh
+sudo pacman -U nice-rack-*.pkg.tar.zst
+```
+
+pacman installs the Qt and FFTW libraries it needs. To build the package yourself instead, from the newest code:
+
 ```sh
 git clone https://github.com/n9bc/kiwi-rack.git
 cd kiwi-rack/packaging/arch

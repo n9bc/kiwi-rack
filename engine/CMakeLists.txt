@@ -24,7 +24,7 @@ target_link_libraries(kiwirack_core PUBLIC Qt6::Core Qt6::Network Qt6::WebSocket
 
 add_executable(kiwi-rack-engine src/main.cpp)
 target_link_libraries(kiwi-rack-engine PRIVATE kiwirack_core)
-target_compile_definitions(kiwi-rack-engine PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(kiwi-rack-engine PRIVATE PROJECT_VERSION="${NICERACK_VERSION}")
 include(GNUInstallDirs)
 install(TARGETS kiwi-rack-engine RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 

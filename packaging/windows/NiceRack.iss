@@ -1,8 +1,12 @@
 ; Nice Rack installer (Inno Setup 6). Built by .github/workflows/windows.yml from the folder that
 ; packaging/windows/bundle.sh makes:
-;   iscc /DAppVersion=0.1.0 /DSource=dist\NiceRack packaging\windows\NiceRack.iss
+;   iscc /DAppVersion=0.9.0-beta.1 /DNumericVersion=0.9.0 /DSource=dist\NiceRack packaging\windows\NiceRack.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.9.0-beta.1"
+#endif
+; The file's version in Explorer's Properties, which takes numbers only.
+#ifndef NumericVersion
+  #define NumericVersion "0.9.0"
 #endif
 #ifndef Source
   #define Source "..\..\dist\NiceRack"
@@ -12,6 +16,7 @@
 AppId={{9BF1700B-B14F-418E-9F6A-0A08A3F2DFE9}
 AppName=Nice Rack
 AppVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 AppPublisher=N9BC
 DefaultDirName={autopf}\Nice Rack
 DefaultGroupName=Nice Rack

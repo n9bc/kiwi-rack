@@ -9,7 +9,8 @@ build=${1:?build folder}
 app=${2:?output .app}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-version=$(sed -n 's/^project(KiwiRack VERSION \([0-9.]*\).*/\1/p' "$root/CMakeLists.txt")
+# macOS takes only numbers here (0.9.0); the full version (0.9.0-beta.1) is in About and the zip's name.
+version=$("$root/packaging/version.sh" --numeric)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
