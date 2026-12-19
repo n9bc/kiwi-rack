@@ -29,7 +29,6 @@ Fill in the template. Then these run on their own:
 | **Arch Linux**, **Windows**, **macOS** | Build Nice Rack, run every test, and make an installable build for each system. |
 | **CodeQL** | GitHub's security scanner reads the C++ and the workflows. |
 | **Builds to try** | Puts download links for the three builds in a comment on your pull request. |
-| **Claude review** | A code review and a security review, posted as a comment, when Brent asks for one. |
 
 The first time you contribute, GitHub waits for Brent to approve running the checks. That's normal.
 
