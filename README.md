@@ -65,7 +65,7 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
    - **CachyOS and other Arch-based Linux:** `git clone https://github.com/n9bc/kiwi-rack.git && cd kiwi-rack/packaging/arch && makepkg -si`. Full steps: [docs/linux.md](docs/linux.md).
    - **Windows 10 and 11:** download the installer from the latest run of the **Windows** workflow in the [Actions tab](../../actions). Full steps: [docs/windows.md](docs/windows.md).
    - **macOS:** build from source for now; there's no package yet. See [docs/building.md](docs/building.md).
-2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
+2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `KA0XYZ`, a placeholder. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
 4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
 

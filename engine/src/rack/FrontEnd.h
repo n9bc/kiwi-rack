@@ -97,6 +97,8 @@ public:
     double sMeterDbm() const { return sMeterDbm_; }
     int manualGain() const { return favorite_.manualGain; }
     void setManualGain(int gain);
+    // Used from the next connection to the Kiwi; a live connection keeps the old name.
+    void setClientName(const QString &name) { clientName_ = name; }
 
 signals:
     void statusChanged(kr::rack::FrontEnd::Status status, const QString &detail);

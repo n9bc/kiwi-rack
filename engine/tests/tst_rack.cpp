@@ -60,7 +60,7 @@ private slots:
         Rack rack(configFor(tmp, tci, {{"Near / Kiwi", near.port()}, {"Far", far.port()}}));
         rack.start();
         QTRY_VERIFY_WITH_TIMEOUT(near.tunedHz() == 14230000.0 && far.tunedHz() == 14230000.0, 5000);
-        QVERIFY(near.received().contains(QStringLiteral("SET ident_user=N9BC")));
+        QVERIFY(near.received().contains(QStringLiteral("SET ident_user=KA0XYZ")));
         QVERIFY(near.received().contains(QStringLiteral("SET compression=0")));
         QTRY_VERIFY_WITH_TIMEOUT(
             rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving &&

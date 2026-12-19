@@ -74,7 +74,10 @@ void EngineStarter::startIfNeeded(bool connected)
         QDir().mkpath(QFileInfo(config).absolutePath());
         QFile f(config);
         if (f.open(QIODevice::WriteOnly))
-            f.write(QJsonDocument(QJsonObject{{"tci", "ws://127.0.0.1:40001"}, {"frontEnds", fronts}}).toJson());
+            f.write(QJsonDocument(QJsonObject{{"tci", "ws://127.0.0.1:40001"},
+                                               {"clientName", "KA0XYZ"},  // the user's callsign goes here
+                                               {"frontEnds", fronts}})
+                        .toJson());
     }
     QStringList args{"--config", config};
 #ifdef Q_OS_WIN

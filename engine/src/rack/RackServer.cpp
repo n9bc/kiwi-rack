@@ -164,6 +164,8 @@ void RackServer::onText(const QString &text) {
             sendError(qobject_cast<QWebSocket *>(sender()), err);
     } else if (cmd == u"auto" && fe) {
         rack_.setAuto(index);
+    } else if (cmd == u"callsign") {
+        rack_.setClientName(o.value(u"value").toString());
     } else if (cmd == u"region") {
         rack_.setAuditionRegion(o.value(u"value").toString());
     } else if (cmd == u"audition") {
@@ -190,6 +192,7 @@ QByteArray RackServer::stateJson() const {
     s[u"radioConnected"] = rack_.radioConnected();
     s[u"keyed"] = rack_.keyed();
     s[u"recordingsRoot"] = rack_.recordingsRoot();
+    s[u"clientName"] = rack_.clientName();
     const Tuning t = rack_.masterVfo().tuning();
     QJsonObject v;
     v[u"displayHz"] = rack_.masterVfo().displayHz();

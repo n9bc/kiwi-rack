@@ -117,6 +117,9 @@ int main(int argc, char **argv) {
         return 2;
     }
     if (args.isSet(arm)) cfg->armed = true;
+    if (cfg->clientName == kr::rack::defaultClientName())
+        qWarning("clientName is still %s: set your own callsign in %s", qPrintable(cfg->clientName),
+                 qPrintable(args.value(config)));
 
     kr::rack::Rack rack(*cfg);
     rack.setConfigPath(args.value(config));

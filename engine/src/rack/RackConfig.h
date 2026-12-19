@@ -5,7 +5,7 @@
 // {
 //   "tci": "ws://127.0.0.1:40001",
 //   "recordingsRoot": "~/Lyra/Rack",
-//   "clientName": "N9BC",
+//   "clientName": "KA0XYZ",
 //   "hearingThresholdDb": 15,
 //   "assumedDelaySeconds": 1.5,
 //   "armed": false,
@@ -31,10 +31,16 @@ struct FavoriteConfig {
     bool autoPick = false; // filled by Audition (ADR 0012) instead of pinned
 };
 
+// The callsign Nice Rack connects with until the user sets their own.
+inline QString defaultClientName() { return QStringLiteral("KA0XYZ"); }
+// Trims the callsign the user typed; an empty one becomes defaultClientName().
+QString normalizeClientName(const QString &name);
+
 struct RackConfig {
     QUrl tci = QUrl(QStringLiteral("ws://127.0.0.1:40001"));
     QString recordingsRoot;            // empty: ~/Lyra/Rack
-    QString clientName = QStringLiteral("N9BC");
+    // The callsign every Kiwi owner sees (ident_user). Users set their own.
+    QString clientName = defaultClientName();
     double hearingThresholdDb = 15.0;
     // Used for a Kiwi whose delay cannot be measured (no GPS timestamps).
     double assumedDelaySeconds = 1.5;
