@@ -14,6 +14,7 @@
     <nav>
       <a href="index.html#radios">Radios</a>
       <a href="howto.html">How-to</a>
+      <a href="walkthrough.html">Walkthrough</a>
       <a href="docs.html" class="here">Documentation</a>
       <a href="docs.html#install">Download</a>
     </nav>
@@ -23,6 +24,7 @@
 
 <div class="wrap doc">
   <aside>
+    <a href="walkthrough.html">Walkthrough ↗</a>
     <a href="#overview">Overview</a>
     <a href="#callsign">Your callsign</a>
     <a href="#install">Install</a>
@@ -88,19 +90,22 @@ build/bin/nicerack</code></pre>
     <table>
       <tr><th>Control</th><th>What it does</th></tr>
       <tr><td><strong>RECORD</strong></td><td>Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded.</td></tr>
-      <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs.</td></tr>
+      <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs. The <strong>▾</strong> beside it stops a run, picks United States, Australia or World, and opens the Area Audition settings.</td></tr>
       <tr><td><strong>RX</strong></td><td>Mutes and unmutes what you hear.</td></tr>
-      <tr><td><strong>⚙</strong> (top right)</td><td>Settings: <strong>Mute on TX</strong> (silences the rack while you transmit; recording carries on), <strong>Open settings folder</strong> (where <code>rack.json</code> lives), Mouse and keys, and About.</td></tr>
-      <tr><td><strong>Help</strong> (menu bar)</td><td>User guide (F1), How-to, Mouse and keys, Report a problem, and About Nice Rack.</td></tr>
+      <tr><td><strong>Last Over: 4 heard</strong></td><td>Shows once an Over is recorded: how many Kiwis heard you. Click it to open that Over's folder.</td></tr>
+      <tr><td><strong>⚙</strong> (top right)</td><td><strong>Settings…</strong> (callsign, grid square, TCI address, Hearing threshold, Audition region and area), <strong>Mute on TX</strong> (silences the rack while you transmit; recording carries on), <strong>Open settings folder</strong> (where <code>rack.json</code> lives), Mouse and keys, and About.</td></tr>
+      <tr><td><strong>Help</strong> (menu bar)</td><td><strong>Set up Nice Rack</strong> (a checklist that turns green as you go), <strong>Every screen</strong> (the <a href="walkthrough.html#every-screen">walkthrough</a>), User guide (F1), How-to, Mouse and keys, Report a problem, and About Nice Rack.</td></tr>
       <tr><td>Radio name beside the station (7760 ▾)</td><td>Choose which faceplate hangs in that slot. The station stays with the slot.</td></tr>
       <tr><td>Frequency and mode</td><td>Your radio's frequency and mode, as it reports them over TCI.</td></tr>
       <tr><td>Radio connected, Engine running</td><td>Green when the engine has your radio over TCI, and when the window has the engine.</td></tr>
       <tr><td>Station name above each face</td><td>Click it to open the station picker. <strong>PINNED</strong> means you chose the station; otherwise the radio is on Auto and AUDITION may change it. The signal in dBm and the radio's volume are on the right.</td></tr>
     </table>
 
-    <figure class="guide"><img width="1600" height="736" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
-    <figure class="guide narrow"><img width="1150" height="680" src="img/screen-keys.png" loading="lazy" alt="The Mouse and keys window from the Help menu"></figure>
-    <figure class="guide narrow"><img width="1160" height="685" src="img/screen-about.png" loading="lazy" alt="About Nice Rack, with the version, licence and credits"></figure>
+    <figure class="guide"><img width="1600" height="780" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
+    <figure class="guide narrow"><img width="660" height="500" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: five setup steps, each with a green tick when done"></figure>
+    <figure class="guide narrow"><img width="660" height="700" src="img/screen-keys.png" loading="lazy" alt="The Mouse and keys window from the Help menu"></figure>
+    <figure class="guide narrow"><img width="600" height="370" src="img/screen-about.png" loading="lazy" alt="About Nice Rack, with the version, licence and credits"></figure>
+    <p>Every other window, with what each part does, is in the <a href="walkthrough.html#every-screen">walkthrough</a>.</p>
 
     <h2 id="rack">Using the rack</h2>
     <figure class="guide"><img width="1675" height="1070" src="img/guide-face.png" loading="lazy" alt="One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob"></figure>
@@ -117,6 +122,8 @@ build/bin/nicerack</code></pre>
     <h2 id="audition">AUDITION</h2>
     <p>AUDITION answers "which Kiwis hear this frequency best right now?" It takes up to 50 candidates from the public KiwiSDR directory in the region you picked (United States, Australia or Worldwide), skipping any that need a password, are full, have timed you out or sit behind the kiwisdr.com shared proxy. It listens to them about 8 at a time for about 3.5 seconds each, ranks them by the signal on your frequency, and fills every radio set to Auto, never putting two radios on one Kiwi. Pinned radios keep their stations.</p>
     <p>A run takes about 25 seconds. If you key up during one, it keeps its scores and finishes after you unkey. It ranks best with a signal on the frequency: your own Over, a beacon, a net or FT8. Please don't run it back to back; some Kiwis limit how long one address may listen each day.</p>
+    <h3 id="area">Area Audition</h3>
+    <p>To hear yourself in one area, open <strong>Settings…</strong> (or <strong>Area and one ear per area…</strong> under AUDITION's <strong>▾</strong>). <strong>Area centre</strong> and <strong>Within</strong> keep AUDITION to Kiwis within that many miles of a grid square: centre <code>JO22</code> and 600 miles for "am I getting into Europe?". Leave the centre empty to measure from your own grid square. <strong>One ear per area</strong> keeps the Auto radios at least that many miles apart, so each one hears a different place.</p>
 
     <h2 id="recordings">Recordings</h2>
     <p>Each Over goes in its own folder, named for the UTC time and the frequency, for example <code>2026-12-14_180512Z_7151.000kHz</code>. Inside is one 48 kHz WAV file per radio, named for its station, with a JSON info file beside each.</p>
@@ -124,7 +131,7 @@ build/bin/nicerack</code></pre>
       <tr><th>Linux and macOS</th><td><code>~/Lyra/Rack</code></td></tr>
       <tr><th>Windows</th><td><code>C:\Users\&lt;you&gt;\Lyra\Rack</code></td></tr>
     </table>
-    <p>The <strong>Hearing test</strong> checks whether each Kiwi really heard you. Your signal must be at least 15 dB above the band just before you keyed up, and it must follow your keying: there while you talk and gone once you unkey, so another station on the frequency doesn't count. Recordings that fail go into <code>Not heard</code>, which is emptied after 24 hours. Noise reduction and notch are switched off while recording, so the files are what the Kiwi heard.</p>
+    <p>The <strong>Hearing test</strong> checks whether each Kiwi really heard you. Your signal must be at least 15 dB above the band just before you keyed up, and it must follow your keying: there while you talk and gone once you unkey, so another station on the frequency doesn't count. Recordings that fail go into <code>Not heard</code>, which is emptied after 24 hours. While recording, every radio goes back to your radio's filter and medium AGC, with noise reduction, notch, squelch and RIT off, so the files are what the Kiwi heard, whatever each radio is set to for listening.</p>
 
     <h2 id="settings">Settings file</h2>
     <p>The first time, Nice Rack writes its settings with six radios set to Auto and no stations yet.</p>
@@ -133,15 +140,18 @@ build/bin/nicerack</code></pre>
       <tr><th>macOS</th><td><code>~/Library/Preferences/nice-rack/rack.json</code></td></tr>
       <tr><th>Windows</th><td><code>%LOCALAPPDATA%\nice-rack\rack.json</code></td></tr>
     </table>
-    <p>Most of it is set from the window. These keys are worth knowing about:</p>
+    <p>Most of it is set from the window and the <strong>Settings</strong> window. These keys are worth knowing about:</p>
     <table>
       <tr><th>Key</th><th>Meaning</th></tr>
-      <tr><td><code>clientName</code></td><td>The name every Kiwi owner sees. <strong>Set it to your callsign.</strong> Default <code>"KA0XYZ"</code>; an empty value also means <code>"KA0XYZ"</code>.</td></tr>
-      <tr><td><code>homeGrid</code></td><td>Your Maidenhead grid square, such as <code>"EN52"</code>. Shows distances in the station picker.</td></tr>
+      <tr><td><code>clientName</code></td><td>The name every Kiwi owner sees: your callsign, from the Welcome or Settings window. Until it is set (it starts as the placeholder <code>"KA0XYZ"</code>), Nice Rack connects to no Kiwi.</td></tr>
+      <tr><td><code>homeGrid</code></td><td>Your Maidenhead grid square, such as <code>"EN52"</code>. Shows distances in the station picker and centres Area Audition.</td></tr>
       <tr><td><code>tci</code></td><td>Where your SDR program's TCI server is. Default <code>"ws://127.0.0.1:40001"</code>.</td></tr>
       <tr><td><code>recordingsRoot</code></td><td>Where recordings go. Default <code>"~/Lyra/Rack"</code>.</td></tr>
       <tr><td><code>auditionRegion</code></td><td><code>"us"</code>, <code>"au"</code> or <code>"world"</code>: where AUDITION looks for Kiwis. Default <code>"us"</code>.</td></tr>
-      <tr><td><code>auditionRadiusMiles</code></td><td>Only audition Kiwis within this many miles of <code>homeGrid</code>. <code>0</code> means no limit.</td></tr>
+      <tr><td><code>auditionRadiusMiles</code></td><td>Only audition Kiwis within this many miles of <code>auditionGrid</code>, or of <code>homeGrid</code>. <code>0</code> means no limit.</td></tr>
+      <tr><td><code>auditionGrid</code></td><td>The centre of Area Audition, a grid square. Empty: <code>homeGrid</code>.</td></tr>
+      <tr><td><code>auditionSpreadMiles</code></td><td>One ear per area: Auto radios at least this many miles apart. <code>0</code> means off.</td></tr>
+      <tr><td><code>listen</code> (on a radio)</td><td>That radio's noise keys, listening filter, AGC, squelch, RIT and AUTO RF, as the faceplate sets them.</td></tr>
       <tr><td><code>hearingThresholdDb</code></td><td>How far above the band your signal must be to count as heard. Default <code>15</code>.</td></tr>
       <tr><td><code>assumedDelaySeconds</code></td><td>The Kiwi delay used when a station doesn't send GPS time. Default <code>1.5</code>.</td></tr>
     </table>
@@ -192,9 +202,10 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
     <h2 id="trouble">Troubleshooting</h2>
     <table>
       <tr><th>What you see</th><th>What to do</th></tr>
-      <tr><td>Radio connected stays off</td><td>Turn TCI on in your SDR program and check its port is 40001, or set <code>tci</code> in the settings file.</td></tr>
+      <tr><td>Radio connected stays off</td><td>Turn TCI on in your SDR program and check its port is 40001, or change <strong>Radio (TCI)</strong> in <strong>Settings…</strong>. <strong>Help &gt; Set up Nice Rack</strong> shows which step is missing.</td></tr>
       <tr><td>Engine running stays off</td><td>Another program may be using port 40110. On Windows, look in <code>engine.log</code>.</td></tr>
       <tr><td>A radio stays dark</td><td>Its Kiwi may be full, offline or unable to receive your frequency. Pick another station, or press AUDITION.</td></tr>
+      <tr><td>The radios don't follow my VFO</td><td>Check the mode is USB, LSB, CW, AM, DIGU or DIGL. During an Over the frequency is held until you unkey.</td></tr>
       <tr><td>Every recording lands in Not heard</td><td>The far Kiwis may simply not hear you on that band right now. Try AUDITION on the band you're using, or lower <code>hearingThresholdDb</code>.</td></tr>
       <tr><td>Windows says it protected your PC</td><td>Click More info, then Run anyway. The installer isn't signed yet.</td></tr>
     </table>
@@ -203,8 +214,7 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
     <ul>
       <li>The HL2-9000D's world clock pages. Its DISP key steps past them.</li>
       <li>A signed Windows installer, so SmartScreen stops warning.</li>
-      <li>A macOS package.</li>
-      <li>Many faceplate controls are drawn but don't act on a Kiwi yet.</li>
+      <li>About half the faceplate controls: 243 of the 496 keys and knobs act on a Kiwi, and the rest are drawn but do nothing yet.</li>
       <li>Playback inside the rack, and the CW skimmer windows.</li>
     </ul>
 

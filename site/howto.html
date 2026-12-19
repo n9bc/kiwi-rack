@@ -14,6 +14,7 @@
     <nav>
       <a href="index.html#radios">Radios</a>
       <a href="howto.html" class="here">How-to</a>
+      <a href="walkthrough.html">Walkthrough</a>
       <a href="docs.html">Documentation</a>
       <a href="docs.html#install">Download</a>
     </nav>
@@ -24,7 +25,7 @@
 <div class="wrap hero">
   <div class="eyebrow">How-to</div>
   <h1>Your first Overs with Nice Rack</h1>
-  <p class="lead">From a fresh install to six recordings of your own signal, in about ten minutes. You need Nice Rack installed (<a href="docs.html#install">see Install</a>) and an SDR program with TCI.</p>
+  <p class="lead">From a fresh install to six recordings of your own signal, in about ten minutes. You need Nice Rack installed (<a href="docs.html#install">see Install</a>) and an SDR program with TCI. For a picture of every screen, see the <a href="walkthrough.html">walkthrough</a>.</p>
 
   <ol class="steps">
     <li>
@@ -34,14 +35,15 @@
     <li>
       <h3>Start Nice Rack</h3>
       <p>Open it from the application menu on Linux or the Start menu on Windows. You only start the window. It starts the engine behind it and stops it again when you close the window.</p>
-      <p>The first time, it writes its settings with six empty radios and isn't connected to any KiwiSDR yet.</p>
+      <p>The first time, its six radios are empty and set to Auto, and it isn't connected to any KiwiSDR yet.</p>
     </li>
     <li>
       <h3>Put in your callsign</h3>
-      <p>Every KiwiSDR owner sees the name you connect with, so the first time Nice Rack starts, a <strong>Welcome</strong> window asks for your callsign and grid square. Nice Rack connects to nothing until you set the callsign. Press <strong>Start</strong>.</p>
+      <p>Every KiwiSDR owner sees the name you connect with, so the first time Nice Rack starts, a <strong>Welcome</strong> window asks for your callsign and grid square. Nice Rack connects to nothing until you set the callsign. If your SDR program is on another computer or port, change <strong>Radio (TCI)</strong>. Press <strong>Start</strong>.</p>
+      <figure class="guide narrow"><img width="660" height="540" src="img/screen-welcome.png" alt="The Welcome window: callsign, grid square, radio address, Hearing test, and where AUDITION looks"></figure>
       <p>You can change them later under the <strong>⚙</strong> gear, <strong>Settings…</strong>.</p>
       <figure class="guide"><img width="1600" height="632" src="img/guide-top.png" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
-      <p>At the top right, <strong>Radio connected</strong> and <strong>Engine running</strong> should both turn green. If the radio light stays off, TCI isn't on yet.</p>
+      <p>At the top right, <strong>Radio connected</strong> and <strong>Engine running</strong> should both turn green. If the radio light stays off, TCI isn't on yet, or the address in <strong>Settings…</strong> is wrong. <strong>Help &gt; Set up Nice Rack</strong> shows the same steps as a checklist that turns green as you go.</p>
     </li>
     <li>
       <h3>Fill the rack with AUDITION</h3>
@@ -55,7 +57,7 @@
     </li>
     <li>
       <h3>Listen</h3>
-      <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. The <strong>RX</strong> switch in the top bar turns the sound on and off. Double-click a radio to zoom in on it; <strong>Esc</strong> goes back. The knobs and keys on each faceplate change only that radio's Kiwi.</p>
+      <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. The <strong>RX</strong> switch in the top bar turns the sound on and off. Double-click a radio to zoom in on it; <strong>Esc</strong> goes back. The knobs and keys on each faceplate change only what you hear from that radio, never your recordings, and the big main tuning knob tunes your own radio.</p>
       <figure class="guide"><img width="1675" height="1070" src="img/guide-face.png" loading="lazy" alt="One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob"></figure>
     </li>
     <li>

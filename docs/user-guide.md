@@ -3,6 +3,8 @@
 > [!WARNING]
 > Nice Rack is beta software and a work in progress. Use it at your own risk. Things in this guide may change between versions.
 
+New to Nice Rack? The [walkthrough](walkthrough.md) sets it up step by step and shows every screen with a picture. In the program, **Help > Set up Nice Rack** shows a checklist that turns green as you go.
+
 - [What Nice Rack is](#what-nice-rack-is)
 - [Your callsign](#your-callsign)
 - [The window](#the-window)
@@ -28,7 +30,7 @@ Nice Rack is two programs that install together:
 
 You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over `ws://127.0.0.1:40110`, on your own computer only.
 
-Nice Rack is a TCI **client**. It listens to your SDR program and never keys it, tunes it or changes its settings. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
+Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings. The only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
 
 ## Your callsign
 
@@ -47,12 +49,13 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
 | **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. |
 | **RX** | Mutes and unmutes what you hear. |
+| **Last Over: 4 heard** | Shows once an Over is recorded: how many Kiwis heard you. Click it to open that Over's folder. |
 | **⚙** (top right) | **Settings…** (callsign, grid square, TCI address, Hearing threshold, Audition region and area), **Mute on TX** (silences the rack while you transmit; recording carries on), **Open settings folder** (where `rack.json` lives), Mouse and keys, and About. |
-| **Help** (menu bar) | User guide (**F1**), How-to, Mouse and keys, Report a problem, and About Nice Rack. |
+| **Help** (menu bar) | **Set up Nice Rack** (a checklist that turns green as you go), **Every screen** (the [walkthrough](walkthrough.md#every-screen)), User guide (**F1**), How-to, Mouse and keys, Report a problem, and About Nice Rack. |
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
 | Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. **OVL** in red means the Kiwi is overloading. **⏳ 14 min** is the time that Kiwi's owner allows each listener before it disconnects you (orange in the last 5 minutes). The signal in dBm and the radio's volume are on the right. |
-| Radio name beside it (990 ▾) | Linux and Windows. Click it to choose which radio hangs in that slot: 7760, 990, 7851, 9000D, HL2 Robyn or HL2-DUO. Any radio can go in any slot, and the same radio can fill several slots. The station stays with the slot; only the face changes. Nice Rack remembers your choice. |
+| Radio name beside it (990 ▾) | Click it to choose which radio hangs in that slot: 7760, 990, 7851, 9000D, HL2 Robyn or HL2-DUO. Any radio can go in any slot, and the same radio can fill several slots. The station stays with the slot; only the face changes. Nice Rack remembers your choice. |
 
 ## Using the rack
 
@@ -62,14 +65,17 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 - The **RX** switch in the top bar mutes and unmutes what you hear. It's remembered for next time.
 - The **⚙** gear in the top-right corner holds **Settings…**, **Mute on TX**, a shortcut to the folder with your settings file, and About Nice Rack.
 - Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio, so you keep hearing it while the others stay silent. Double-click it again, or press **Esc**, to see the whole rack; it stays the Solo radio.
-- The **Help** menu opens this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
+- The **Help** menu has **Set up Nice Rack**, a checklist that turns green as each step is done (engine, callsign, radio, stations, RECORD), **Every screen**, which opens the [walkthrough](walkthrough.md#every-screen), this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
 
 ![The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio](../site/img/guide-menus.png)
+
+![Set up Nice Rack: a checklist of five steps that turn green as they are done](../site/img/screen-setup.png)
 
 ![The Mouse and keys window from the Help menu](../site/img/screen-keys.png)
 
 ![About Nice Rack, with the version, licence and credits](../site/img/screen-about.png)
-- The knobs, keys and soft keys that mean something on a KiwiSDR work, and say what they do: see [The faceplate keys and knobs](#the-faceplate-keys-and-knobs). Drag a knob or use the scroll wheel over it. Hold a key for its second job. Some controls are still drawn but don't do anything.
+
+- The knobs, keys and soft keys that mean something on a KiwiSDR work, and say what they do: see [The faceplate keys and knobs](#the-faceplate-keys-and-knobs). Drag a knob or use the scroll wheel over it. Hold a key for its second job. Some controls are still drawn but don't do anything yet.
 - The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.
 - Band and mode follow your radio, so the band and mode keys are lamps: they light for your radio's band and mode, and a click only selects the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
@@ -227,7 +233,7 @@ KiwiSDRs are run by volunteers, so Nice Rack is polite with them:
 | Radio connected stays off | Turn TCI on in your SDR program and check its port is 40001, or set `tci` in the settings file. |
 | Engine running stays off | Another program may be using port 40110. On Windows, look in `engine.log`. |
 | A radio stays dark | Its Kiwi may be full, offline or unable to receive your frequency. Pick another station, or press AUDITION. |
-| The radios don't follow my VFO | Check the mode is USB, LSB, CW or AM. During an Over the frequency is held until you unkey. |
+| The radios don't follow my VFO | Check the mode is USB, LSB, CW, AM, DIGU or DIGL. During an Over the frequency is held until you unkey. |
 | AUDITION doesn't change anything | Only radios set to **Auto** change. Click a pinned radio's name and choose Auto. |
 | Every recording lands in Not heard | The far Kiwis may not hear you on that band right now. Try AUDITION while you transmit, make longer Overs, or lower `hearingThresholdDb`. |
 | I hear stations that aren't my radio | That's the Solo radio's Kiwi. Switch **RX** off in the top bar to hear nothing. |
@@ -237,8 +243,8 @@ Still stuck? [Open an issue](https://github.com/n9bc/kiwi-rack/issues) with your
 
 ## Known limits
 
-- Many faceplate controls are drawn but don't act on a Kiwi yet.
-- No macOS package yet; build from source.
+- About half the faceplate controls are still drawn but don't act on a Kiwi: 243 of the 496 keys and knobs work.
+- The macOS app is for Apple silicon only.
 - The Windows installer isn't signed.
 - The HL2-9000D's world clock pages aren't drawn; its DISP key steps past them.
 - Playback inside the rack, and the CW skimmer windows on the 7760, 7851, 9000D and 990 faces, are planned but not built.

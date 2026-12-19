@@ -39,19 +39,20 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 | | |
 |---|---|
-| **Six receivers, one frequency** | Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio and all six retune with it, in USB, LSB, CW or AM. |
+| **Six receivers, one frequency** | Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio, or turn the big tuning knob on any face, and all six retune with it, in USB, LSB, CW, AM or data (DIGU and DIGL). |
 | **AUDITION** | One press tries up to 50 Kiwis on your frequency, about 8 at a time for 3.5 seconds each, ranks them by what they actually hear, and puts the best in every radio set to Auto. About 25 seconds for 50 stations. United States by default, Australia or worldwide on request. |
 | **RECORD every Over** | Arm RECORD and every transmission is saved from all six at once: one folder per Over, one 48 kHz WAV per Kiwi, and an info file beside each. |
 | **The Hearing test** | Your signal must be 15 dB over the band and follow your keying (there while you talk, gone when you unkey), so a stranger on the frequency doesn't count. Recordings that fail go to `Not heard`, which empties itself after a day. |
 | **Sound made on your computer** | Each Kiwi sends raw I/Q, and WDSP demodulates it locally with the same AGC on all six, so the comparison is fair. |
 | **Solo, zoom and Mute on TX** | Click a radio to make it the one you hear, or double-click it to fill the window. Mute on TX, in the ⚙ gear menu, silences the rack while you talk; the recording carries on. |
 | **Pick your faceplates** | Click the model name above any radio to hang a different faceplate in that slot. |
-| **Help built in** | The Help menu opens the user guide (F1), the how-to, Mouse and keys, and About. |
+| **Faceplates that work** | The keys and knobs that mean something on a Kiwi work, each radio on its own: noise reduction and blanker, notch, APF, listening width and PBT, AGC, squelch, RIT, REPLAY of the last 30 seconds, the scope keys and RACK 1-3 memories. They change only what you hear, never your recordings. |
+| **Help built in** | A Welcome window for your callsign, and a Settings window, so there's no file to edit. The Help menu has a setup checklist that turns green as you go, the walkthrough of every screen, the user guide (F1), the how-to, Mouse and keys, and About. |
 | **Polite to Kiwi owners** | One channel per Kiwi at most, no password-protected stations, and never a reconnect to a station that timed you out. |
 
 ## The six radios
 
-Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
+Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 243 of the 496 on the six faces, from power, volume and RF gain to the noise keys, the listening width, RIT and the scope. A key that would mean nothing on a Kiwi is relabelled (MOX is ON AIR, GEN 1-3 are RACK 1-3) or left blank. The [user guide](docs/user-guide.md#the-faceplate-keys-and-knobs) lists every one. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
 
 | | |
 |---|---|
@@ -71,6 +72,8 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
 
 ![The Help menu, the settings gear and the radio picker](site/img/guide-menus.png)
 
+Every other window, from the Welcome window to the station picker and Settings, is in the [walkthrough](docs/walkthrough.md#every-screen).
+
 ## Get started
 
 1. **Install Nice Rack** from the newest release on the [Releases page](../../releases). Each one is listed in [CHANGELOG.md](CHANGELOG.md).
@@ -79,14 +82,15 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
    - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and open **NiceRack**. Releases are signed and notarized by Apple. Or build it: [docs/building.md](docs/building.md).
 2. **Put your own callsign in.** Nice Rack shows your callsign to every KiwiSDR owner, so the first time it starts it asks for it, and connects to no Kiwi until you set it: [more](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
-4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
+4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over. **Help > Set up Nice Rack** shows each step turning green.
 
-The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
+Every step and every screen, with pictures: [docs/walkthrough.md](docs/walkthrough.md). Your first Overs in ten minutes: [docs/howto.md](docs/howto.md).
 
 ## Documentation
 
 | | |
 |---|---|
+| [Walkthrough: set up, then every screen](docs/walkthrough.md) | Install, TCI and the Welcome window step by step, then a picture of every window and menu with what each part does. |
 | [How-to: your first Overs](docs/howto.md) | From a fresh install to six recordings of your own signal. |
 | [User guide](docs/user-guide.md) | Every control, recordings, the settings file, AUDITION, the Hearing test and troubleshooting. |
 | [Install on Linux](docs/linux.md) | CachyOS and other Arch-based systems. |
@@ -103,8 +107,8 @@ What works today, and what doesn't yet:
 
 | | |
 |---|---|
-| Works | Following your radio over TCI, six live Kiwis, AUDITION, RECORD, the Hearing test, Solo, Mute on TX, the station picker, all six faceplates with live spectrum and waterfall. |
-| Partly | Many faceplate controls are drawn but don't act on a Kiwi yet. Windows live screens have had little testing on real PCs. |
+| Works | Following your radio over TCI, tuning it from any face's main dial, six live Kiwis, AUDITION and Area Audition, RECORD, the Hearing test, Solo, zoom, Mute on TX, the station and radio pickers, the Settings window, all six faceplates with live spectrum and waterfall, and a signed and notarized Mac app in releases. |
+| Partly | About half the faceplate controls (243 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
 | Not yet | A signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
 Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nice Rack walkthrough: set up, then every screen</title>
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Made from docs/walkthrough.md: change that file, then this one to match. -->
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">Nice Rack</a>
+    <nav>
+      <a href="index.html#radios">Radios</a>
+      <a href="howto.html">How-to</a>
+      <a href="walkthrough.html" class="here">Walkthrough</a>
+      <a href="docs.html">Documentation</a>
+      <a href="docs.html#install">Download</a>
+    </nav>
+  </div>
+</header>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
+
+<div class="wrap hero">
+  <div class="eyebrow">Walkthrough</div>
+  <h1>Set up Nice Rack, then every screen</h1>
+  <div class="lead"><p>This page has two parts. <strong><a href="#set-up">Set up</a></strong> takes you from the download to a rack that follows your radio. <strong><a href="#every-screen">Every screen</a></strong> shows each window and menu in Nice Rack and says what everything on it does.</p>
+<p>The screenshots were taken on Linux with the six fake Kiwis that come with Nice Rack (see <a href="docs.html#demo">Try it without a radio</a>). Windows and macOS look the same.</p></div>
+</div>
+
+<div class="wrap doc">
+  <aside>
+    <a href="#set-up">Set up</a>
+    <a href="#1-install-nice-rack">&nbsp;&nbsp;1. Install Nice Rack</a>
+    <a href="#2-turn-on-tci-in-your-sdr-program">&nbsp;&nbsp;2. Turn on TCI in your SDR program</a>
+    <a href="#3-start-nice-rack-and-fill-in-the-welcome-window">&nbsp;&nbsp;3. Start Nice Rack and fill in the Welcome window</a>
+    <a href="#4-check-the-two-lights">&nbsp;&nbsp;4. Check the two lights</a>
+    <a href="#5-fill-the-rack-with-audition">&nbsp;&nbsp;5. Fill the rack with AUDITION</a>
+    <a href="#6-ready-for-your-first-over">&nbsp;&nbsp;6. Ready for your first Over</a>
+    <a href="#every-screen">Every screen</a>
+    <a href="#the-rack">&nbsp;&nbsp;The rack</a>
+    <a href="#the-top-bar">&nbsp;&nbsp;The top bar</a>
+    <a href="#auditions-menu">&nbsp;&nbsp;AUDITION's menu</a>
+    <a href="#the-strip-above-each-radio">&nbsp;&nbsp;The strip above each radio</a>
+    <a href="#the-station-picker">&nbsp;&nbsp;The station picker</a>
+    <a href="#the-radio-picker">&nbsp;&nbsp;The radio picker</a>
+    <a href="#a-radio-zoomed-in">&nbsp;&nbsp;A radio, zoomed in</a>
+    <a href="#the-settings-window">&nbsp;&nbsp;The Settings window</a>
+    <a href="#the--gear-menu">&nbsp;&nbsp;The ⚙ gear menu</a>
+    <a href="#the-help-menu">&nbsp;&nbsp;The Help menu</a>
+    <a href="#mouse-and-keys">&nbsp;&nbsp;Mouse and keys</a>
+    <a href="#about-nice-rack">&nbsp;&nbsp;About Nice Rack</a>
+    <a href="#messages-on-the-faces">&nbsp;&nbsp;Messages on the faces</a>
+  </aside>
+  <main>
+<h2 id="set-up">Set up</h2>
+<p>You need:</p>
+<ul>
+<li>A computer running Linux (CachyOS or another Arch-based system), Windows 10 or 11, or macOS 13 or later on Apple silicon.</li>
+<li>An SDR program with a TCI server on the same computer: Lyra, ArcturusSDR, Thetis, ExpertSDR or anything else that speaks TCI.</li>
+<li>An internet connection, for the KiwiSDRs.</li>
+<li>Your callsign. Nice Rack shows it to every KiwiSDR owner.</li>
+</ul>
+<h3 id="1-install-nice-rack">1. Install Nice Rack</h3>
+<p>Download the newest release from the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a>. Betas are marked as pre-releases.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CachyOS and other Arch-based Linux</strong></td>
+<td>Download <code>nice-rack-….pkg.tar.zst</code> and run <code>sudo pacman -U nice-rack-*.pkg.tar.zst</code>. Nice Rack shows in your application menu. Full steps: <a href="docs.html#linux">linux.md</a>.</td>
+</tr>
+<tr>
+<td><strong>Windows 10 and 11</strong></td>
+<td>Download <code>NiceRack-…-setup.exe</code> and run it. If SmartScreen says it "protected your PC", click <strong>More info</strong>, then <strong>Run anyway</strong>: the installer isn't signed yet. There is also a zip with no installer. Full steps: <a href="docs.html#windows">windows.md</a>.</td>
+</tr>
+<tr>
+<td><strong>macOS (Apple silicon)</strong></td>
+<td>Download <code>NiceRack-…-macos-arm64.zip</code>, unzip it and drag <strong>NiceRack</strong> to Applications. Releases from 0.9.0-beta.2 on are signed and notarized by Apple, so it opens with a double-click. For 0.9.0-beta.1, right-click it and choose <strong>Open</strong> the first time. Or <a href="docs.html#macos">build it yourself</a>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-turn-on-tci-in-your-sdr-program">2. Turn on TCI in your SDR program</h3>
+<p>Nice Rack follows your radio over TCI, so your SDR program's TCI server has to be on. Find its TCI setting (usually in its setup or options window), switch the server on and note its port. Most programs use <strong>40001</strong>, which is where Nice Rack looks.</p>
+<ul>
+<li><strong>Lyra:</strong> TCI is off until you turn it on.</li>
+<li><strong>Another computer or another port:</strong> that's fine. You'll put the address in the Welcome window in the next step, such as <code>ws://192.168.1.20:40001</code>.</li>
+</ul>
+<p>Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio. It retunes it only when you turn a face's main tuning knob.</p>
+<h3 id="3-start-nice-rack-and-fill-in-the-welcome-window">3. Start Nice Rack and fill in the Welcome window</h3>
+<p>Open <strong>Nice Rack</strong> from the application menu (Linux), the Start menu (Windows) or Applications (macOS). You only start the window: it starts the engine behind it and stops it again when you close the window.</p>
+<p>The first time, the <strong>Welcome to Nice Rack</strong> window opens by itself:</p>
+<figure class="guide narrow"><img width="660" height="540" src="img/screen-welcome.png" loading="lazy" alt="The Welcome window: callsign, grid square, radio address, Hearing test, and where AUDITION looks"></figure>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What to put in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Callsign</strong></td>
+<td>Your own callsign. Every KiwiSDR owner sees it in their list of listeners. Nice Rack connects to no Kiwi until it is set.</td>
+</tr>
+<tr>
+<td><strong>Grid square</strong></td>
+<td>Your Maidenhead locator, such as <code>EN52</code>. It gives the station picker its distances and Area Audition its centre. You can leave it empty.</td>
+</tr>
+<tr>
+<td><strong>Radio (TCI)</strong></td>
+<td>Where your SDR program's TCI server is. Leave <code>ws://127.0.0.1:40001</code> if it's on this computer on the usual port.</td>
+</tr>
+<tr>
+<td><strong>Hearing test</strong></td>
+<td>How far over the noise your signal must be for a recording to count as heard. 15 dB is a good start.</td>
+</tr>
+<tr>
+<td><strong>Audition</strong></td>
+<td>Where AUDITION looks for Kiwis. The defaults (United States, no area) are fine for a first run. See <a href="#the-settings-window">The Settings window</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>Press <strong>Start</strong>. It stays greyed out, with "Enter your callsign to start", until there is a callsign. Everything is saved to the settings file, and you can change it later from the <strong>⚙</strong> gear, <strong>Settings…</strong>.</p>
+<h3 id="4-check-the-two-lights">4. Check the two lights</h3>
+<p>At the top right of the window, two lights should turn green:</p>
+<ul>
+<li><strong>Radio connected</strong>: the engine has your SDR program over TCI. Your frequency and mode appear in the middle of the top bar.</li>
+<li><strong>Engine running</strong>: the window has the engine.</li>
+</ul>
+<p>If <strong>Radio connected</strong> stays red, TCI isn't on, or the address in <strong>Settings…</strong> is wrong. If <strong>Engine running</strong> stays red, see <a href="docs.html#trouble">Troubleshooting</a>.</p>
+<p>You can check every step at once in <strong>Help &gt; Set up Nice Rack</strong>. Each step turns green when it's done, and the buttons beside them open Settings, run AUDITION and arm RECORD:</p>
+<figure class="guide narrow"><img width="660" height="500" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: the engine, your callsign, your radio, stations on the radios and RECORD, each with a green tick when done"></figure>
+<h3 id="5-fill-the-rack-with-audition">5. Fill the rack with AUDITION</h3>
+<p>The first time, the six radios have no stations and are set to <strong>Auto</strong>. Tune your own radio to the band you'll use, ideally where there's a signal (your own Over, a beacon, a net or FT8), and press <strong>AUDITION</strong>. It tries up to 50 Kiwis, about 8 at a time, and puts the best in every radio set to Auto. A full run takes about 25 seconds.</p>
+<p>Please don't run AUDITION over and over: each run briefly takes a channel on dozens of volunteer-run receivers.</p>
+<h3 id="6-ready-for-your-first-over">6. Ready for your first Over</h3>
+<p>The rack is set up. Next:</p>
+<ul>
+<li>Click a radio to hear it, and pin the stations you like (see <a href="#the-station-picker">The station picker</a>).</li>
+<li>Arm <strong>RECORD</strong>, turn on <strong>Mute on TX</strong> in the <strong>⚙</strong> gear, and transmit an Over.</li>
+</ul>
+<p>The <a href="howto.html">how-to</a> walks through your first Overs and where the recordings go.</p>
+<h2 id="every-screen">Every screen</h2>
+<h3 id="the-rack">The rack</h3>
+<figure class="guide"><img width="1600" height="1000" src="img/screen-rack.jpg" loading="lazy" alt="The whole window: the top bar over two racks of three radios each"></figure>
+<p>The window is a top bar over two racks of three radios. Each radio is one public KiwiSDR somewhere else, and all six follow your own radio's frequency and mode.</p>
+<ul>
+<li><strong>Click</strong> a radio anywhere off its controls to make it the <strong>Solo</strong> radio, outlined in cyan. It's the one you hear.</li>
+<li><strong>Double-click</strong> a radio to <a href="#a-radio-zoomed-in">zoom in</a>.</li>
+<li>The knobs and keys on each face work that radio's Kiwi. The <a href="https://github.com/n9bc/kiwi-rack/blob/main/docs/user-guide.md#the-faceplate-keys-and-knobs">user guide</a> lists every one.</li>
+<li>Make the window bigger or smaller and the rack scales to fit.</li>
+</ul>
+<h3 id="the-top-bar">The top bar</h3>
+<figure class="guide"><img width="1600" height="632" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
+<p>From left to right:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Help</strong></td>
+<td>The <a href="#the-help-menu">Help menu</a>, in the menu bar above.</td>
+</tr>
+<tr>
+<td><strong>RECORD</strong></td>
+<td>Click to arm. Dim and "Off" when off, a red ring when armed, solid red and pulsing while an Over is being recorded. Every powered-on radio records each Over you transmit.</td>
+</tr>
+<tr>
+<td><strong>AUDITION</strong></td>
+<td>Tries up to 50 Kiwis on your frequency and fills the radios set to Auto with the best ones. While it runs it shows a bar and a count, such as "Audition 18/50".</td>
+</tr>
+<tr>
+<td><strong>▾</strong></td>
+<td><a href="#auditions-menu">AUDITION's menu</a>.</td>
+</tr>
+<tr>
+<td><strong>RX</strong></td>
+<td>Mutes and unmutes what you hear. Remembered for next time.</td>
+</tr>
+<tr>
+<td>Frequency and mode</td>
+<td>Your radio's frequency and mode, as it reports them over TCI. The mode turns orange when Nice Rack can't follow it (FM, for example).</td>
+</tr>
+<tr>
+<td><strong>Last Over: 4 heard</strong></td>
+<td>Shows after an Over is recorded: how many Kiwis heard you. Click it to open that Over's folder.</td>
+</tr>
+<tr>
+<td><strong>Radio connected</strong>, <strong>Engine running</strong></td>
+<td>Green when the engine has your radio, and when the window has the engine.</td>
+</tr>
+<tr>
+<td><strong>⚙</strong></td>
+<td>The <a href="#the--gear-menu">gear menu</a>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="auditions-menu">AUDITION's menu</h3>
+<figure class="guide narrow"><img width="560" height="250" src="img/screen-audition-menu.png" loading="lazy" alt="The menu beside AUDITION: Stop Audition, United States, Australia, World, and Area and one ear per area"></figure>
+<p>The <strong>▾</strong> beside AUDITION opens:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stop Audition</strong></td>
+<td>Stops a run. Nothing it scored is used.</td>
+</tr>
+<tr>
+<td><strong>United States</strong>, <strong>Australia</strong>, <strong>World</strong></td>
+<td>Where AUDITION looks. The tick shows the one in use.</td>
+</tr>
+<tr>
+<td><strong>Area and one ear per area…</strong></td>
+<td>Opens <a href="#the-settings-window">Settings</a> at the Audition settings: keep to Kiwis near one grid square, and keep the Auto radios apart.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-strip-above-each-radio">The strip above each radio</h3>
+<figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Station name</td>
+<td>The Kiwi this radio listens to. Click it to open <a href="#the-station-picker">the station picker</a>.</td>
+</tr>
+<tr>
+<td><strong>PINNED</strong> or <strong>AUTO</strong></td>
+<td>PINNED: you chose this station and it stays. AUTO: AUDITION may change it.</td>
+</tr>
+<tr>
+<td>Radio name (<strong>7760 ▾</strong>)</td>
+<td>Which radio face hangs in this slot. Click it for <a href="#the-radio-picker">the radio picker</a>.</td>
+</tr>
+<tr>
+<td><strong>SOLO</strong></td>
+<td>This is the radio you hear. <strong>SOLO, MUTED</strong> means its AF knob is pressed to mute.</td>
+</tr>
+<tr>
+<td><strong>OVL</strong></td>
+<td>Red when this Kiwi is overloading.</td>
+</tr>
+<tr>
+<td><strong>⏳ 14 min</strong></td>
+<td>How long this Kiwi's owner lets each listener stay. Orange in the last 5 minutes.</td>
+</tr>
+<tr>
+<td><strong>REC</strong></td>
+<td>This radio is recording an Over.</td>
+</tr>
+<tr>
+<td><strong>-110 dBm</strong>, <strong>Vol 50</strong></td>
+<td>The signal this Kiwi hears on your frequency, and this radio's volume.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-station-picker">The station picker</h3>
+<figure class="guide narrow"><img width="900" height="660" src="img/screen-picker.png" loading="lazy" alt="The station picker for radio 1: Auto switch, search box, Run Audition, and a list of stations with audition score, listed SNR, distance and users"></figure>
+<p>Click a station name above a radio, or press its <strong>ANT</strong>, <strong>RX ANT</strong> or <strong>INPUT</strong> key.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Station for radio 1</strong>, <strong>Now:</strong></td>
+<td>Which radio you are choosing for, and the Kiwi it has now.</td>
+</tr>
+<tr>
+<td><strong>Auto (Audition picks)</strong></td>
+<td>On: AUDITION chooses this radio's station. Off: the radio is pinned to the station it has now.</td>
+</tr>
+<tr>
+<td>Search box</td>
+<td>Filters by name, place or antenna.</td>
+</tr>
+<tr>
+<td><strong>Run Audition</strong></td>
+<td>Starts AUDITION from here, and shows its progress.</td>
+</tr>
+<tr>
+<td>The list</td>
+<td>The 60 best stations for your frequency. Each shows its last <strong>audition</strong> score (— if it hasn't been auditioned), its <strong>listed SNR</strong> from the KiwiSDR directory, its <strong>distance</strong> from your grid square, and how many <strong>users</strong> it has of how many it allows.</td>
+</tr>
+<tr>
+<td><strong>Pin</strong></td>
+<td>Puts that station on this radio and pins it.</td>
+</tr>
+<tr>
+<td><strong>Pinned</strong>, <strong>On radio 5</strong>, <strong>Full</strong></td>
+<td>It's this radio's pinned station, it's already on another radio (Nice Rack never puts one Kiwi on two radios), or it has no free channel.</td>
+</tr>
+<tr>
+<td><strong>Done</strong></td>
+<td>Closes the picker. So does <strong>Esc</strong>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-radio-picker">The radio picker</h3>
+<figure class="guide narrow"><img width="480" height="260" src="img/screen-radio-picker.png" loading="lazy" alt="The radio picker open above a slot: 7760, 990, 7851, 9000D, HL2 Robyn and HL2-DUO"></figure>
+<p>Click the radio name beside the station name (such as <strong>7760 ▾</strong>) to choose which face hangs in that slot: <strong>7760</strong>, <strong>990</strong>, <strong>7851</strong>, <strong>9000D</strong>, <strong>HL2 Robyn</strong> or <strong>HL2-DUO</strong>. Any face can go in any slot, and the same face can fill several. The station stays with the slot; only the face changes. Nice Rack remembers your choice.</p>
+<h3 id="a-radio-zoomed-in">A radio, zoomed in</h3>
+<figure class="guide"><img width="1600" height="1000" src="img/screen-zoom.jpg" loading="lazy" alt="The HL2 Robyn zoomed in to fill the window, with &quot;Double-click the radio or press Esc to see the whole rack&quot; at the bottom"></figure>
+<p>Double-click a radio and it fills the window. It becomes the Solo radio, so you keep hearing it while the others stay silent. Every control is big enough to use easily:</p>
+<ul>
+<li>Drag a knob or use the scroll wheel over it. Hold a key for its second job.</li>
+<li>The big main tuning knob tunes your own radio: 10 Hz a step when you drag it, 50 Hz a notch of the wheel. Your radio retunes, and the top bar and all six Kiwis follow it. It shows <strong>LOCK</strong> and won't move while you transmit or while your radio isn't connected.</li>
+<li>Band and mode keys are lamps that light for your radio's band and mode. <strong>ON AIR</strong>, <strong>TX</strong> and <strong>TUNE</strong> light while your radio transmits or tunes.</li>
+</ul>
+<p>Double-click again, or press <strong>Esc</strong>, to see the whole rack. The radio stays the Solo radio.</p>
+<h3 id="the-settings-window">The Settings window</h3>
+<figure class="guide narrow"><img width="660" height="480" src="img/screen-settings.png" loading="lazy" alt="The Settings window: callsign, grid square, radio address, Hearing test, and the Audition region, area centre, radius and one ear per area"></figure>
+<p>Open it from the <strong>⚙</strong> gear, <strong>Settings…</strong>, from <strong>Area and one ear per area…</strong> in AUDITION's menu, or with any radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It's the same window as the Welcome window.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Callsign</strong></td>
+<td>The name every Kiwi owner sees. Each Kiwi uses a new callsign from its next connection.</td>
+</tr>
+<tr>
+<td><strong>Grid square</strong></td>
+<td>Your Maidenhead locator: distances in the station picker, and the centre of Area Audition when the area centre is empty.</td>
+</tr>
+<tr>
+<td><strong>Radio (TCI)</strong></td>
+<td>Your SDR program's TCI address. A new address reconnects at once.</td>
+</tr>
+<tr>
+<td><strong>Hearing test</strong></td>
+<td>dB over the noise that counts as heard. Lower it if good recordings land in <code>Not heard</code>.</td>
+</tr>
+<tr>
+<td><strong>Region</strong></td>
+<td>United States, Australia or World.</td>
+</tr>
+<tr>
+<td><strong>Area centre</strong></td>
+<td>A grid square to audition around, such as <code>JO22</code> to hear yourself in Europe. Empty: your own grid square.</td>
+</tr>
+<tr>
+<td><strong>Within</strong></td>
+<td>Only Kiwis within this many miles of the area centre. 0: anywhere in the region.</td>
+</tr>
+<tr>
+<td><strong>One ear per area</strong></td>
+<td>Keeps the Auto radios at least this many miles apart, so each hears a different place. 0: off, the loudest win.</td>
+</tr>
+<tr>
+<td><strong>Cancel</strong>, <strong>Save</strong></td>
+<td>Save writes everything to the <a href="docs.html#settings">settings file</a>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the--gear-menu">The ⚙ gear menu</h3>
+<figure class="guide narrow"><img width="560" height="250" src="img/screen-gear-menu.png" loading="lazy" alt="The gear menu: Settings, Mute on TX, Open settings folder, Mouse and keys, and About Nice Rack"></figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Settings…</strong></td>
+<td><a href="#the-settings-window">The Settings window</a>.</td>
+</tr>
+<tr>
+<td><strong>Mute on TX</strong></td>
+<td>Silences the rack while you transmit, so you don't hear yourself coming back late from six places. Recording carries on.</td>
+</tr>
+<tr>
+<td><strong>Open settings folder (rack.json)</strong></td>
+<td>Opens the folder with the settings file, for a backup or a hand edit. Close Nice Rack before you edit it.</td>
+</tr>
+<tr>
+<td><strong>Mouse and keys</strong>, <strong>About Nice Rack</strong></td>
+<td>The same windows as in the Help menu.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-help-menu">The Help menu</h3>
+<figure class="guide narrow"><img width="420" height="290" src="img/screen-help-menu.png" loading="lazy" alt="The Help menu: Set up Nice Rack, Walkthrough of every screen, User guide, How-to, Mouse and keys, Report a problem, About Nice Rack"></figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Set up Nice Rack</strong></td>
+<td>The <a href="#4-check-the-two-lights">setup checklist</a>: five steps that turn green as they're done.</td>
+</tr>
+<tr>
+<td><strong>Every screen</strong></td>
+<td>Opens this page.</td>
+</tr>
+<tr>
+<td><strong>User guide</strong> (<strong>F1</strong>)</td>
+<td>The full <a href="docs.html">user guide</a>.</td>
+</tr>
+<tr>
+<td><strong>How-to</strong></td>
+<td><a href="howto.html">Your first Overs</a>.</td>
+</tr>
+<tr>
+<td><strong>Mouse and keys</strong></td>
+<td><a href="#mouse-and-keys">Mouse and keys</a>.</td>
+</tr>
+<tr>
+<td><strong>Report a problem</strong></td>
+<td>Opens a new issue on GitHub.</td>
+</tr>
+<tr>
+<td><strong>About Nice Rack</strong></td>
+<td><a href="#about-nice-rack">About Nice Rack</a>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mouse-and-keys">Mouse and keys</h3>
+<figure class="guide narrow"><img width="660" height="700" src="img/screen-keys.png" loading="lazy" alt="The Mouse and keys window"></figure>
+<p>A one-page summary of how to drive the rack with the mouse and keyboard: click, double-click, drag and scroll, the keys that change only what you hear, <strong>Esc</strong> and <strong>F1</strong>.</p>
+<h3 id="about-nice-rack">About Nice Rack</h3>
+<figure class="guide narrow"><img width="600" height="370" src="img/screen-about.png" loading="lazy" alt="About Nice Rack, with the version, licence and credits"></figure>
+<p>The version you are running (give it when you report a problem), the licence, the credits and a link to the project.</p>
+<h3 id="messages-on-the-faces">Messages on the faces</h3>
+<p>A radio that isn't receiving shows why, in a label across its face:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Waiting for the engine</strong></td>
+<td>The window is starting the engine, or lost it.</td>
+</tr>
+<tr>
+<td><strong>Connecting: waiting for your callsign (Settings)</strong></td>
+<td>Put your callsign in <a href="#the-settings-window">Settings</a>. Nice Rack connects to no Kiwi until it is set.</td>
+</tr>
+<tr>
+<td><strong>Connecting: waiting for the radio's frequency</strong></td>
+<td>Your SDR program isn't connected over TCI yet, or hasn't sent its frequency.</td>
+</tr>
+<tr>
+<td><strong>Connecting</strong></td>
+<td>It's reaching its Kiwi.</td>
+</tr>
+<tr>
+<td><strong>Off: no station yet</strong></td>
+<td>This radio has no station. Press AUDITION, or pick one in <a href="#the-station-picker">the station picker</a>.</td>
+</tr>
+<tr>
+<td><strong>Off</strong></td>
+<td>Its power key is off, so its Kiwi channel is free for someone else.</td>
+</tr>
+<tr>
+<td><strong>Unavailable: full</strong> (or <strong>inactivity timeout</strong>, <strong>IP time limit</strong>, <strong>down</strong>, <strong>password required</strong>)</td>
+<td>Its Kiwi can't be used now. Nice Rack tries a full or dropped Kiwi again after 1 minute, then 2, 4 and so on up to 15, and never reconnects to one that timed you out. Pick another station, or press AUDITION.</td>
+</tr>
+<tr>
+<td><strong>Out of coverage: 50313.000 kHz is outside this Kiwi's range</strong></td>
+<td>That Kiwi doesn't cover your frequency. It sits out until you tune back.</td>
+</tr>
+<tr>
+<td><strong>Not following: Kiwis can't do FM</strong></td>
+<td>Your radio is in a mode Nice Rack doesn't follow. The radios hold their last setting until you go back to USB, LSB, CW, AM, DIGU or DIGL.</td>
+</tr>
+</tbody>
+</table>
+<p>Next: <a href="howto.html">the how-to</a> for your first Overs, or <a href="docs.html">the user guide</a> for everything else.</p>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>Next: <a href="howto.html">your first Overs</a>, or <a href="docs.html">the full documentation</a>.</span>
+    <img width="985" height="200" src="img/six-ears.png" alt="Six Ears">
+  </div>
+</footer>
+</body>
+</html>
