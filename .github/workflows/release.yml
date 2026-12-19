@@ -95,7 +95,7 @@ jobs:
           if [ "${MAC_SIGNED:-}" = true ]; then
             mac="Unzip and open **NiceRack**. It's signed and notarized by Apple."
           else
-            mac="Unzip, then right-click **NiceRack** and choose **Open** the first time (it isn't notarized by Apple)."
+            mac="Unzip and drag **NiceRack** to Applications. It isn't notarized by Apple, so the first time macOS blocks it: click **Done**, then **System Settings → Privacy & Security → Open Anyway**. Or run \`xattr -dr com.apple.quarantine /Applications/NiceRack.app\` in Terminal."
           fi
           cat >> notes.md <<EOF
 

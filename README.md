@@ -79,7 +79,7 @@ Every other window, from the Welcome window to the station picker and Settings, 
 1. **Install Nice Rack** from the newest release on the [Releases page](../../releases). Each one is listed in [CHANGELOG.md](CHANGELOG.md).
    - **CachyOS and other Arch-based Linux:** download `nice-rack-….pkg.tar.zst` and run `sudo pacman -U nice-rack-*.pkg.tar.zst`, or build the package yourself. Full steps: [docs/linux.md](docs/linux.md).
    - **Windows 10 and 11:** download `NiceRack-…-setup.exe` and run it. Full steps: [docs/windows.md](docs/windows.md).
-   - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and the first time right-click **NiceRack** and choose **Open** (it isn't notarized by Apple yet). Or build it: [docs/building.md](docs/building.md).
+   - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and drag **NiceRack** to Applications. It isn't notarized by Apple yet: the first time you open it, macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or in Terminal, run `xattr -dr com.apple.quarantine` followed by the app's path (such as `/Applications/NiceRack.app`). Right-click **Open** no longer gets past this on recent macOS. Or build it: [docs/building.md](docs/building.md).
 2. **Put your own callsign in.** Nice Rack shows your callsign to every KiwiSDR owner, so the first time it starts it asks for it, and connects to no Kiwi until you set it: [more](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
 4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over. **Help > Set up Nice Rack** shows each step turning green.

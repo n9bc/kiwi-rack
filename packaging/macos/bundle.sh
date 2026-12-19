@@ -3,7 +3,8 @@
 # Run after building with Homebrew's Qt:
 #   packaging/macos/bundle.sh build dist/NiceRack.app
 # The app is signed only ad hoc, not by a registered developer, so the first time it is opened
-# macOS asks: right-click it and choose Open (or run xattr -dr com.apple.quarantine NiceRack.app).
+# macOS blocks it: System Settings > Privacy & Security > Open Anyway (or run
+# xattr -dr com.apple.quarantine NiceRack.app). Right-click Open no longer gets past it on recent macOS.
 # Releases are then signed with a Developer ID by sign.sh and notarized by Apple (see macos.yml).
 set -euo pipefail
 build=${1:?build folder}

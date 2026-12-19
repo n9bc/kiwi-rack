@@ -46,7 +46,7 @@ Download the newest release from the [Releases page](https://github.com/n9bc/kiw
 |---|---|
 | **CachyOS and other Arch-based Linux** | Download `nice-rack-….pkg.tar.zst` and run `sudo pacman -U nice-rack-*.pkg.tar.zst`. Nice Rack shows in your application menu. Full steps: [linux.md](linux.md). |
 | **Windows 10 and 11** | Download `NiceRack-…-setup.exe` and run it. If SmartScreen says it "protected your PC", click **More info**, then **Run anyway**: the installer isn't signed yet. There is also a zip with no installer. Full steps: [windows.md](windows.md). |
-| **macOS (Apple silicon)** | Download `NiceRack-…-macos-arm64.zip`, unzip it and drag **NiceRack** to Applications. It isn't notarized by Apple yet, so the first time, right-click it and choose **Open**. Or [build it yourself](building.md#macos). |
+| **macOS (Apple silicon)** | Download `NiceRack-…-macos-arm64.zip`, unzip it and drag **NiceRack** to Applications. It isn't notarized by Apple yet. The first time you open it, macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or in Terminal, run `xattr -dr com.apple.quarantine` followed by the app's path (such as `/Applications/NiceRack.app`). Right-click **Open** no longer gets past this on recent macOS. Or [build it yourself](building.md#macos). |
 
 ### 2. Turn on TCI in your SDR program
 

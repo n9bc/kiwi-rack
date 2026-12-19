@@ -13,7 +13,7 @@ You don't need to watch for them. GitHub emails you, and a daily check posts any
    - **CodeQL**: GitHub's security scanner found nothing new.
    - A red ❌ means don't merge yet. Click **Details** to see why, or ask the contributor to fix it.
 3. **Try it.** A comment called **Builds to try** has a download link for the Linux build, and for Windows and Mac if you ran them. Take the one for your computer:
-   - Mac: unzip `NiceRack-…-macos-arm64.zip`, right-click **NiceRack** and choose **Open** the first time (only releases are signed and notarized).
+   - Mac: unzip `NiceRack-…-macos-arm64.zip`, then the first time, **System Settings → Privacy & Security → Open Anyway** (or `xattr -dr com.apple.quarantine NiceRack.app`), because only signed releases skip that.
    - Linux (CachyOS): unzip, then `sudo pacman -U nice-rack-*.pkg.tar.zst`.
    - Windows: run `NiceRack-…-setup.exe`.
 
@@ -69,7 +69,7 @@ These are GitHub settings only you can change. Each takes a minute.
 
 ### 4. Sign and notarize the Mac app
 
-Each release's Mac app is signed with your Developer ID and notarized by Apple, so it opens with a double-click. GitHub's Mac signs it with your certificate and an App Store Connect API key, kept as secrets of an environment called `release` that only `v*` tags can use: pull requests, `main` and hand-run builds never see them, and stay signed only ad hoc. This is optional: without the five secrets below, releases ship the unsigned app (right-click **Open** the first time), and the release notes say so. With only some of them, the release stops, so a typo doesn't quietly ship an unsigned app.
+Each release's Mac app is signed with your Developer ID and notarized by Apple, so it opens with a double-click. GitHub's Mac signs it with your certificate and an App Store Connect API key, kept as secrets of an environment called `release` that only `v*` tags can use: pull requests, `main` and hand-run builds never see them, and stay signed only ad hoc. This is optional: without the five secrets below, releases ship the unsigned app (**Privacy & Security → Open Anyway** the first time), and the release notes say so. With only some of them, the release stops, so a typo doesn't quietly ship an unsigned app.
 
 **a. The Developer ID certificate.** On your Mac, open **Keychain Access → login → My Certificates** and look for **Developer ID Application: Your Name (TEAMID)**. If it isn't there, make one: **Xcode → Settings → Accounts →** your Apple ID **→ Manage Certificates → + → Developer ID Application**. Then:
 
