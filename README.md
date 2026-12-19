@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/img/banner.jpg" alt="SixEars: hear your own signal from six places at once" width="100%">
+  <img src="site/img/banner.jpg" alt="Nice Rack: hear your own signal from six places at once" width="100%">
 </p>
 
 <p align="center">
@@ -10,12 +10,12 @@
 </p>
 
 > [!WARNING]
-> **SixEars is beta software and a work in progress. Use it at your own risk.**
-> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: SixEars only listens to your radio and never keys it, but what you transmit while you use it is your responsibility.
+> **Nice Rack is beta software and a work in progress. Use it at your own risk.**
+> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it, but what you transmit while you use it is your responsibility.
 
-# SixEars
+# Nice Rack
 
-**How do I sound?** SixEars answers that by letting you hear your own signal from six places at once.
+**How do I sound?** Nice Rack answers that by letting you hear your own signal from six places at once.
 
 It fills a rack with six receivers, each one a public [KiwiSDR](http://kiwisdr.com/) somewhere else in the country. All six follow your radio's frequency and mode over TCI. Press **AUDITION** and it finds the six Kiwis that hear your frequency best. Press **RECORD**, key up, and it saves what each of them heard, keeping only the ones that really heard you.
 
@@ -23,7 +23,7 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## See it work
 
-[![Watch the 56-second demo: N9BC sends CW on 40 m and SixEars finds the Kiwis that hear it](site/img/demo-poster.jpg)](site/img/demo-40m-cw.mp4)
+[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](site/img/demo-40m-cw.mp4)
 
 *56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Open the video](site/img/demo-40m-cw.mp4).*
 
@@ -33,7 +33,7 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## How it works
 
-![Your radio sends its frequency and keying to the SixEars engine over TCI. Your signal goes out on the air to six public KiwiSDRs, which stream I/Q back to the engine. The engine demodulates it with WDSP, shows it in six faceplates and records each Over.](site/img/how-it-works.svg)
+![Your radio sends its frequency and keying to the Nice Rack engine over TCI. Your signal goes out on the air to six public KiwiSDRs, which stream I/Q back to the engine. The engine demodulates it with WDSP, shows it in six faceplates and records each Over.](site/img/how-it-works.svg)
 
 ## What it does
 
@@ -49,7 +49,7 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## The six radios
 
-Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. The Hermanati seal is on the tuning knobs and the SixEars logo is on the rack ears.
+Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
 
 | | |
 |---|---|
@@ -61,13 +61,13 @@ The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
 
 ## Get started
 
-1. **Install SixEars.**
+1. **Install Nice Rack.**
    - **CachyOS and other Arch-based Linux:** `git clone https://github.com/n9bc/kiwi-rack.git && cd kiwi-rack/packaging/arch && makepkg -si`. Full steps: [docs/linux.md](docs/linux.md).
    - **Windows 10 and 11:** download the installer from the latest run of the **Windows** workflow in the [Actions tab](../../actions). Full steps: [docs/windows.md](docs/windows.md).
    - **macOS:** build from source for now; there's no package yet. See [docs/building.md](docs/building.md).
-2. **Put your own callsign in.** SixEars shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
+2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
 3. **Turn on TCI** in your SDR program (port 40001).
-4. **Start SixEars**, press **AUDITION**, arm **RECORD** and make an Over.
+4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
 
 The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
 
@@ -100,6 +100,6 @@ Found a bug? [Open an issue](../../issues) with your operating system, your SDR 
 
 Copyright (C) 2026 Brent, N9BC.
 
-SixEars is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See [`LICENSE`](LICENSE) for the full text and [`NOTICE.md`](NOTICE.md) for the third-party code it includes, such as WDSP.
+Nice Rack is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See [`LICENSE`](LICENSE) for the full text and [`NOTICE.md`](NOTICE.md) for the third-party code it includes, such as WDSP.
 
-KiwiSDR is a trademark of its owners. SixEars is not affiliated with KiwiSDR, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios.
+KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios.

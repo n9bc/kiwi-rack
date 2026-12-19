@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The wood-grain face (HL2 Robyn): a 1970s mobile rig blown up to rack width. A walnut plate inside
 // a chrome bezel, one chrome-framed window holding a lit S/TX-PWR meter and a red LED readout,
 // chrome pointer knobs, black push keys, and green RX and red TX lamps beside a big tuning knob.

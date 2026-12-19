@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: Audition mode (ADR 0012). Listens to many Kiwis briefly, a few at
 // a time, on the Master VFO, and ranks them by measured signal.
 #pragma once

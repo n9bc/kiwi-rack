@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The 9000D face: a big black HF transceiver with twin analog meters top left, a frequency LCD over
 // a large main dial in the middle, a wide TFT with band keys down both sides at the right, rows of
 // dual knobs at the left and a sub-receiver knob row along the bottom. Positions were measured on

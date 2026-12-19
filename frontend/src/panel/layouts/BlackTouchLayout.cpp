@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The 7760 face: a black touch-screen transceiver face with two analog multi-meters over a
 // bandscope, a big dial at the right with its keys around it, keys and dual knobs at the left.
 // Positions were measured on a front photo 788 px wide for a 340 x 118 mm face, then turned into

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The 9000D style's three windows. Meters: the twin analog meters, black faces with white scales and
 // a red needle (S on the left, the sub receiver's S on the right; Po and ALC while keyed). Sub: the
 // frequency LCD, VFO A in large slanted segment digits over VFO B. Main: both VFO blocks across the

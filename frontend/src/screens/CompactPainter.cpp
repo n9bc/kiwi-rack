@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The compact face's one screen (HL2-DUO): dark segments on a cyan or amber backlight. A bar S meter
 // (power on transmit) with its reading, the focused VFO in kHz, and what the two encoders turn. DISP
 // puts the bandscope, its waterfall or both where the meter is. Ported from CompactScreenPainter.swift.

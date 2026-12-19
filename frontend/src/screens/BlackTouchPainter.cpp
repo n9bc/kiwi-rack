@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // The black touch panel's screens (7760, and 7851 with bar meters and stacked panes): two analog
 // multi-meters and the VFO readouts over a bandscope and royal-blue waterfall, soft tabs down the
 // left and along the bottom; the sub screen shows the passband over a mini waterfall, the audio

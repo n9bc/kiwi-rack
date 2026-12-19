@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SixEars: hear your signal from six places at once</title>
-<meta name="claude:search" content="Landing page for SixEars, a public-beta ham radio companion app that tunes six remote KiwiSDR receivers to your own radio over TCI and records how each one heard your transmission. Dark rack-themed page with a demo video, a how-it-works diagram, annotated screenshots and the six radio faceplates. Similar to a product homepage for SDR software.">
-<meta name="description" content="SixEars runs six public KiwiSDR receivers at once, follows your radio over TCI, and records how each one heard you. Public beta for Linux, Windows and macOS.">
+<title>Nice Rack: hear your signal from six places at once</title>
+<meta name="claude:search" content="Landing page for Nice Rack, a public-beta ham radio companion app that tunes six remote KiwiSDR receivers to your own radio over TCI and records how each one heard your transmission. Dark rack-themed page with a demo video, a how-it-works diagram, annotated screenshots and the six radio faceplates. Similar to a product homepage for SDR software.">
+<meta name="description" content="Nice Rack runs six public KiwiSDR receivers at once, follows your radio over TCI, and records how each one heard you. Public beta for Linux, Windows and macOS.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="SixEars: hear your own signal from six places at once">
+<meta property="og:title" content="Nice Rack: hear your own signal from six places at once">
 <meta property="og:description" content="Six public KiwiSDRs follow your radio over TCI. AUDITION finds the ones that hear you best; RECORD saves how each heard you. Public beta for Linux, Windows and macOS.">
 <meta property="og:image" content="img/banner.jpg">
 <meta property="og:type" content="website">
@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">SixEars</a>
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">Nice Rack</a>
     <nav>
       <a href="#demo">Demo</a>
       <a href="#radios">Radios</a>
@@ -27,19 +27,19 @@
     </nav>
   </div>
 </header>
-<div class="beta"><div class="wrap"><strong>Public beta.</strong> SixEars is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
 
 <div class="wrap hero">
   <div class="eyebrow"><span class="pill">Public beta</span>For Linux, Windows and macOS</div>
   <h1>Hear your own signal from six places at once.</h1>
-  <p class="lead">SixEars fills a rack with six receivers, each one a public KiwiSDR somewhere else in the world. All six follow your radio's frequency over TCI. When you key up, SixEars records how each of them heard you and keeps the recordings from the ones that heard you clearly.</p>
+  <p class="lead">Nice Rack fills a rack with six receivers, each one a public KiwiSDR somewhere else in the world. All six follow your radio's frequency over TCI. When you key up, Nice Rack records how each of them heard you and keeps the recordings from the ones that heard you clearly.</p>
   <div class="buttons">
     <a class="button solid" href="howto.html">Get started in 10 minutes</a>
     <a class="button" href="#demo">Watch it work</a>
     <a class="button" href="https://github.com/n9bc/kiwi-rack">GitHub</a>
   </div>
   <a class="shot" href="img/rack.jpg" style="display:block" title="Open the full-size picture">
-    <img src="img/rack-2400.jpg" srcset="img/rack-2400.jpg 2400w, img/rack.jpg 4800w" sizes="(max-width: 1180px) 100vw, 1132px" width="2400" height="1500" alt="The SixEars window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top">
+    <img src="img/rack-2400.jpg" srcset="img/rack-2400.jpg 2400w, img/rack.jpg 4800w" sizes="(max-width: 1180px) 100vw, 1132px" width="2400" height="1500" alt="The Nice Rack window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top">
   </a>
 </div>
 
@@ -65,8 +65,8 @@
 <section id="how">
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="lead">SixEars only listens to your radio. It never keys it or changes its settings.</p>
-    <div class="diagram"><img src="img/how-it-works.svg" width="1200" height="600" alt="Your radio sends its frequency and keying to the SixEars engine over TCI. Your signal goes out on the air to six public KiwiSDRs, which stream I/Q back to the engine. The engine demodulates it with WDSP, shows it in six faceplates and records each Over."></div>
+    <p class="lead">Nice Rack only listens to your radio. It never keys it or changes its settings.</p>
+    <div class="diagram"><img src="img/how-it-works.svg" width="1200" height="600" alt="Your radio sends its frequency and keying to the Nice Rack engine over TCI. Your signal goes out on the air to six public KiwiSDRs, which stream I/Q back to the engine. The engine demodulates it with WDSP, shows it in six faceplates and records each Over."></div>
   </div>
 </section>
 
@@ -77,7 +77,7 @@
       <div class="card"><h3>Six receivers, one frequency</h3><p>Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio and all six retune with it, in USB, LSB, CW or AM.</p></div>
       <div class="card"><h3>Sound made on your computer</h3><p>Each Kiwi sends raw I/Q, and WDSP demodulates it on your machine with the same AGC on all six, so the far stations sound like your own receiver.</p></div>
       <div class="card"><h3>RECORD every Over</h3><p>Arm RECORD and each transmission is saved from all six at once, one folder per Over, as 48 kHz WAV files.</p></div>
-      <div class="card"><h3>The Hearing test</h3><p>SixEars measures whether each Kiwi really heard you. Recordings that didn't pass go to a Not heard folder that clears itself after a day.</p></div>
+      <div class="card"><h3>The Hearing test</h3><p>Nice Rack measures whether each Kiwi really heard you. Recordings that didn't pass go to a Not heard folder that clears itself after a day.</p></div>
       <div class="card"><h3>AUDITION</h3><p>One press tries up to 50 Kiwis on your frequency, ranks them by measured signal, and puts the best in the radios set to Auto.</p></div>
       <div class="card"><h3>Mute on TX and Solo</h3><p>Click any radio to make it the one you hear. Mute on TX silences the rack while you transmit, and the recording carries on.</p></div>
     </div>
@@ -156,7 +156,7 @@
       <div class="card"><h3>CachyOS and Arch Linux</h3><p>Build and install the package with <code>makepkg -si</code>. <a href="docs.html#linux">Linux install steps</a></p></div>
       <div class="card"><h3>Windows 10 and 11</h3><p>An installer and a zip come from every Windows build. <a href="docs.html#windows">Windows install steps</a></p></div>
       <div class="card"><h3>macOS</h3><p>Builds from source with Homebrew. No package yet. <a href="docs.html#macos">macOS build steps</a></p></div>
-      <div class="card"><h3>Your radio</h3><p>Any SDR program with a TCI server: Lyra, ArcturusSDR, Thetis, ExpertSDR and others. Turn TCI on and SixEars finds it on port 40001.</p></div>
+      <div class="card"><h3>Your radio</h3><p>Any SDR program with a TCI server: Lyra, ArcturusSDR, Thetis, ExpertSDR and others. Turn TCI on and Nice Rack finds it on port 40001.</p></div>
       <div class="card"><h3>Your callsign</h3><p>Every KiwiSDR owner sees the name you connect with. Set <code>clientName</code> to your own call before you press AUDITION. <a href="docs.html#callsign">How</a></p></div>
     </div>
   </div>
@@ -165,10 +165,10 @@
 <footer>
   <div class="wrap">
     <div>
-      <span>SixEars is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
-      <p class="legal">Public beta, provided as is, with no warranty of any kind: use it at your own risk. You are the control operator of your own station. KiwiSDR is a trademark of its owners; SixEars is not affiliated with KiwiSDR, Lyra or any radio maker.</p>
+      <span>Nice Rack is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
+      <p class="legal">Public beta, provided as is, with no warranty of any kind: use it at your own risk. You are the control operator of your own station. KiwiSDR is a trademark of its owners; Nice Rack is not affiliated with KiwiSDR, Lyra or any radio maker.</p>
     </div>
-    <img src="img/six-ears.png" alt="SixEars">
+    <img src="img/six-ears.png" alt="Six Ears">
   </div>
 </footer>
 
