@@ -34,12 +34,13 @@ jobs:
       - name: Install the build tools and Qt
         run: brew install cmake ninja qt fftw pkgconf ccache
       - name: Bring back the compiled files from earlier builds
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-macos-${{ github.sha }}
           restore-keys: ccache-macos-
       - name: Build
+        id: build
         run: |
           ccache --zero-stats
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
@@ -47,6 +48,13 @@ jobs:
           cmake --build build
           echo "VERSION=$(packaging/version.sh)" >> "$GITHUB_ENV"
           ccache --show-stats
+      # Kept even when a later step fails, so the next run doesn't compile everything again.
+      - name: Keep the compiled files for the next build
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-macos-${{ github.sha }}
       - name: Test
         run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       - name: Render the six faces
