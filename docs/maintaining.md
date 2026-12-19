@@ -43,24 +43,6 @@ Each release is a GitHub Release with downloads for Linux, Windows and macOS, ma
 
 If a build fails, fix it on `main`, then move the tag to the fixed commit (`git tag -fa v0.9.0-beta.2 -m …` and `git push -f origin v0.9.0-beta.2`) before anyone has downloaded it, or make the next beta. Re-running a failed **Release** run replaces the files of a release it already made.
 
-## Making a release
-
-Each release is a GitHub Release with downloads for Linux, Windows and macOS, made by `release.yml` when a version tag is pushed. Versions follow [Semantic Versioning](https://semver.org): betas are `0.9.0-beta.1`, `0.9.0-beta.2` and so on, and **1.0.0** is the first finished one.
-
-1. **Set the version** in `CMakeLists.txt`, in a pull request. The numbers go in the `project(KiwiRack VERSION 0.9.0 …)` line and a beta's suffix in `set(NICERACK_VERSION_SUFFIX "-beta.1")`; leave the suffix `""` for a final release. Everything else (About, `--version`, the installer, the Arch package, the Mac app and the downloads' names) reads it from there.
-2. **Write the notes** in `CHANGELOG.md`, in the same pull request: move what's under **Unreleased** into a new `## [0.9.0-beta.2] - 2027-01-15` section, and add its link at the bottom.
-3. **Merge it**, then tag that commit on `main` and push the tag:
-
-   ```sh
-   git checkout main && git pull
-   git tag -a v0.9.0-beta.2 -m "Nice Rack 0.9.0-beta.2"
-   git push origin v0.9.0-beta.2
-   ```
-
-4. **Wait about half an hour.** The **Release** workflow checks that the tag matches `CMakeLists.txt` and that `CHANGELOG.md` has a section for it, builds and tests all three systems, and publishes the release with this version's notes, the four downloads and their checksums. A version with a hyphen is marked as a **pre-release**, so GitHub doesn't offer it as the latest finished version.
-
-If a build fails, fix it on `main`, then move the tag to the fixed commit (`git tag -fa v0.9.0-beta.2 -m …` and `git push -f origin v0.9.0-beta.2`) before anyone has downloaded it, or make the next beta. Re-running a failed **Release** run replaces the files of a release it already made.
-
 ## One-time setup
 
 These are GitHub settings only you can change. Each takes a minute.
