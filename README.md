@@ -83,6 +83,7 @@ The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
 | [Website](site/index.html) | The landing page in [`site/`](site/), ready for GitHub Pages. |
 | [Glossary](CONTEXT.md) and [decisions](docs/adr/) | The words the code uses and why it works the way it does. |
 | [Engine](engine/README.md) and [Front End protocol](docs/front-end-protocol.md) | For developers. |
+| [Contributing](CONTRIBUTING.md) | How to suggest a feature or send a change. |
 
 ## Beta status
 
@@ -94,7 +95,7 @@ What works today, and what doesn't yet:
 | Partly | Many faceplate controls are drawn but don't act on a Kiwi yet. Windows live screens have had little testing on real PCs. |
 | Not yet | A macOS package, a signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
-Found a bug? [Open an issue](../../issues) with your operating system, your SDR program, and what you saw.
+Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

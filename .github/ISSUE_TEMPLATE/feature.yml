@@ -1,0 +1,27 @@
+name: Feature idea
+description: Suggest something Nice Rack should do
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks! If you'd like to build it yourself, say so below, and wait for a yes before starting so your work isn't wasted.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like it to do?
+      description: Describe it as someone using the rack, not in code.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter to you?
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it?
+      options:
+        - No, just suggesting it
+        - Yes, I'd like to send a pull request
+    validations:
+      required: true

@@ -1,0 +1,27 @@
+name: Something's wrong
+description: Report a bug or a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+  - type: input
+    id: system
+    attributes:
+      label: Your computer and Nice Rack version
+      placeholder: e.g. CachyOS, Windows 11, macOS 15 on Apple silicon; Nice Rack 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Engine log, if you have it
+      description: On Windows it is in %LOCALAPPDATA%\nice-rack\engine.log. Remove anything private, such as passwords.
+      render: text

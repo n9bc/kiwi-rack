@@ -1,0 +1,80 @@
+# After the Linux, Windows or macOS build of a pull request finishes, keeps one comment on that pull
+# request up to date with whether each build passed and a download link for each, so Brent can
+# try the change without building it. It reads only run results; it never checks out or runs
+# the pull request's code.
+name: Builds to try
+
+on:
+  workflow_run:
+    workflows: [Arch Linux, Windows, macOS]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-builds-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          # The pull request whose head is this commit (forks' runs don't name it, so look it up).
+          pr=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)
+          [ -n "$pr" ] || { echo "No open pull request has head $SHA"; exit 0; }
+
+          # Only fixed labels and numbers go into the comment, never names a pull request can set.
+          row() {  # workflow file, label, what to do with it
+            local run id status conclusion artifact cell
+            run=$(gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$SHA&event=pull_request&per_page=1" \
+                    --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion // "none")"')
+            if [ -z "$run" ]; then echo "| $2 | not started | |"; return; fi
+            read -r id status conclusion <<<"$run"
+            [[ "$id" =~ ^[0-9]+$ ]] || return
+            case "$status/$conclusion" in
+              completed/success) cell="✅ passed" ;;
+              completed/failure) cell="❌ failed" ;;
+              completed/*)       cell="⚠️ ${conclusion//[^a-z_]/}" ;;
+              *)                 cell="⏳ running" ;;
+            esac
+            artifact=$(gh api "repos/$REPO/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+            if [[ "$artifact" =~ ^[0-9]+$ ]]; then
+              echo "| $2 | [$cell](https://github.com/$REPO/actions/runs/$id) | [Download](https://github.com/$REPO/actions/runs/$id/artifacts/$artifact) $3 |"
+            else
+              echo "| $2 | [$cell](https://github.com/$REPO/actions/runs/$id) | |"
+            fi
+          }
+
+          marker='<!-- nice-rack-builds -->'
+          {
+            echo "$marker"
+            echo "### Builds to try"
+            echo "For commit ${SHA:0:7}. Downloads need you to be signed in to GitHub, and last 90 days."
+            echo
+            echo "| | Build and tests | Download |"
+            echo "|---|---|---|"
+            row arch.yml    "Linux (Arch / CachyOS)" "(install with \`sudo pacman -U nice-rack-*.pkg.tar.zst\`)"
+            row windows.yml "Windows"                "(\`NiceRack-*-setup.exe\` or the zip)"
+            row macos.yml   "Mac (Apple silicon)"    "(unzip, then right-click NiceRack and choose Open)"
+            echo
+            echo "See [docs/maintaining.md](https://github.com/$REPO/blob/main/docs/maintaining.md) for how to test and merge."
+          } > body.md
+
+          existing=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
+                       --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F body=@body.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -F body=@body.md > /dev/null
+          fi
