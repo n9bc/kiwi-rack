@@ -8,7 +8,7 @@ The engine listens on `ws://127.0.0.1:40110` (`--port` changes it). Any number o
 
 ```json
 {"type":"state","armed":true,"muteOnTx":false,"solo":0,"radioConnected":true,"keyed":false,
- "recordingsRoot":"/Users/x/Lyra/Rack",
+ "recordingsRoot":"/Users/x/Lyra/Rack","clientName":"W1AW",
  "vfo":{"displayHz":7151000,"centerHz":7151700,"mode":"CWU","supported":true,"filterLowHz":-250,"filterHighHz":250},
  "frontEnds":[{"index":0,"name":"Eureka","host":"…","port":8073,"status":"receiving","detail":"",
                "poweredOn":true,"kiwiHz":7151700,"sMeterDbm":-97.4,"gain":50,"recording":false,"delaySeconds":1.2,"auto":false}],
@@ -58,6 +58,7 @@ Text, JSON:
 - `{"cmd":"audition"}`: runs an Audition now. Refused only while one is already running.
 - `{"cmd":"auditionStop"}`: stops a running Audition; nothing it scored is used. Also drops one waiting for the Over to end.
 - `{"cmd":"auditionRestart"}`: stops any running Audition and starts a fresh one.
+- `{"cmd":"callsign","value":"W1AW"}`: the callsign every Kiwi owner sees. Saved as `clientName` in rack.json and shown as `clientName` in the state. Each Kiwi uses it from its next connection; an empty value means the default, `KA0XYZ`.
 - `{"cmd":"region","value":"us"}`: where Audition looks: `us` (default), `au` or `world`. Saved as `auditionRegion` in rack.json and shown as `audition.region` in the state.
 
 A refused command gets `{"type":"error","message":"…"}`.

@@ -35,7 +35,7 @@ Set `"clientName"` to your own callsign, and add your grid square so the station
 "homeGrid": "FN31",
 ```
 
-Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `N9BC`, the author's call, so please change it before you connect to anything. Save the file and start Nice Rack again.
+Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `KA0XYZ`, a placeholder, so please change it before you connect to anything. Save the file and start Nice Rack again.
 
 ![The top bar](../site/img/guide-top.png)
 

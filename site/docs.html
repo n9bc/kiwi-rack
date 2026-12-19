@@ -53,7 +53,7 @@
     <p class="note"><strong>Beta.</strong> Nice Rack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
 
     <h2 id="callsign">Your callsign</h2>
-    <p>Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>N9BC</code>, the author's call. Start Nice Rack once so it writes the file, close it, and set your own call before you press AUDITION:</p>
+    <p>Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>KA0XYZ</code>, a placeholder. Start Nice Rack once so it writes the file, close it, and set your own call before you press AUDITION:</p>
 <pre><code>"clientName": "W1AW"</code></pre>
 
     <h2 id="install">Install</h2>
@@ -123,7 +123,7 @@ build/bin/nicerack</code></pre>
     <p>Most of it is set from the window. These keys are worth knowing about:</p>
     <table>
       <tr><th>Key</th><th>Meaning</th></tr>
-      <tr><td><code>clientName</code></td><td>The name every Kiwi owner sees. <strong>Set it to your callsign.</strong> Default <code>"N9BC"</code>.</td></tr>
+      <tr><td><code>clientName</code></td><td>The name every Kiwi owner sees. <strong>Set it to your callsign.</strong> Default <code>"KA0XYZ"</code>; an empty value also means <code>"KA0XYZ"</code>.</td></tr>
       <tr><td><code>homeGrid</code></td><td>Your Maidenhead grid square, such as <code>"EN52"</code>. Shows distances in the station picker.</td></tr>
       <tr><td><code>tci</code></td><td>Where your SDR program's TCI server is. Default <code>"ws://127.0.0.1:40001"</code>.</td></tr>
       <tr><td><code>recordingsRoot</code></td><td>Where recordings go. Default <code>"~/Lyra/Rack"</code>.</td></tr>

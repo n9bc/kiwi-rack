@@ -31,13 +31,13 @@ Nice Rack is a TCI **client**. It listens to your SDR program and never keys it,
 
 ## Your callsign
 
-Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses the `clientName` in the [settings file](#settings-file), and it starts out as `N9BC`, the author's callsign. Set it to your own before you connect to any Kiwi:
+Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses the `clientName` in the [settings file](#settings-file), and it starts out as `KA0XYZ`, a placeholder that Nice Rack writes into the file the first time it runs. Set it to your own before you connect to any Kiwi:
 
 ```json
 "clientName": "W1AW"
 ```
 
-Close Nice Rack before you edit the file, then start it again.
+Close Nice Rack before you edit the file, then start it again. Until you change it, the engine log warns that the callsign is still `KA0XYZ`.
 
 ## The window
 
@@ -112,7 +112,7 @@ Most of it is set from the window. These keys are worth knowing:
 
 | Key | Meaning |
 |---|---|
-| `clientName` | The name every Kiwi owner sees. **Set it to your callsign.** Default `"N9BC"`. |
+| `clientName` | The name every Kiwi owner sees. **Set it to your callsign.** Default `"KA0XYZ"`; an empty value also means `"KA0XYZ"`. |
 | `homeGrid` | Your Maidenhead grid square, such as `"EN52"`. Shows distances in the station picker. |
 | `tci` | Where your SDR program's TCI server is. Default `"ws://127.0.0.1:40001"`. |
 | `recordingsRoot` | Where recordings go. Default `"~/Lyra/Rack"`. |
