@@ -41,7 +41,7 @@ You need:
 
 ### 1. Install Nice Rack
 
-Download the newest release from the [Releases page](https://github.com/n9bc/kiwi-rack/releases). Betas are marked as pre-releases.
+Download the newest release, [0.9.0-beta.2](https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2), or any release from the [Releases page](https://github.com/n9bc/kiwi-rack/releases). Betas are marked as pre-releases.
 
 | | |
 |---|---|

@@ -2,7 +2,7 @@
 # Builds Nice Rack (the engine and the window) from the checkout this file sits in:
 #   cd packaging/arch && makepkg -si
 pkgname=nice-rack
-pkgver=0.9.0beta.1
+pkgver=0.9.0beta.2
 pkgrel=1
 pkgdesc="Six KiwiSDR receivers that follow your radio over TCI and record how far stations heard you"
 arch=('x86_64')
