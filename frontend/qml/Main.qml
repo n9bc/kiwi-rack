@@ -24,6 +24,44 @@ ApplicationWindow {
     palette.highlight: "#00aac8"
     palette.placeholderText: "#8c8c8c"
 
+    readonly property string docs: "https://github.com/n9bc/kiwi-rack/blob/main/docs/"
+
+    menuBar: MenuBar {
+        Menu {
+            title: "&Help"
+            Action {
+                text: "User guide"
+                shortcut: StandardKey.HelpContents
+                onTriggered: Qt.openUrlExternally(win.docs + "user-guide.md")
+            }
+            Action {
+                text: "How-to"
+                onTriggered: Qt.openUrlExternally(win.docs + "howto.md")
+            }
+            Action {
+                text: "Mouse and keys"
+                onTriggered: helpDialogs.showControls()
+            }
+            MenuSeparator {}
+            Action {
+                text: "Report a problem"
+                onTriggered: Qt.openUrlExternally("https://github.com/n9bc/kiwi-rack/issues")
+            }
+            MenuSeparator {}
+            Action {
+                text: "About Nice Rack"
+                onTriggered: helpDialogs.showAbout()
+            }
+        }
+    }
+
+    // Esc leaves a zoomed radio (the station picker takes Esc for itself while it's open).
+    Shortcut {
+        sequence: StandardKey.Cancel
+        enabled: nicerack.zoomed >= 0 && nicerack.picking < 0
+        onActivated: nicerack.unzoom()
+    }
+
     header: Rectangle {
         height: 64
         color: "#171717"
@@ -77,16 +115,15 @@ ApplicationWindow {
                 onClicked: nicerack.audition()
             }
             Switch {
-                text: "Mute on TX"
-                enabled: nicerack.engineRunning
-                checked: nicerack.muteOnTx
+                text: "RX"
+                checked: !nicerack.rxMuted
                 onToggled: {
-                    nicerack.setMuteOnTx(checked)
-                    checked = Qt.binding(() => nicerack.muteOnTx)
+                    nicerack.rxMuted = !checked
+                    checked = Qt.binding(() => !nicerack.rxMuted)
                 }
                 hoverEnabled: true
                 ToolTip.visible: hovered
-                ToolTip.text: "Silence the rack while you transmit"
+                ToolTip.text: checked ? "You hear the selected radio. Switch off to mute." : "Muted. Switch on to hear the selected radio."
             }
             Item { Layout.fillWidth: true }
             Column {
@@ -121,6 +158,43 @@ ApplicationWindow {
                 spacing: 4
                 Lamp { on: nicerack.radioConnected; text: on ? "Radio connected" : "Radio disconnected" }
                 Lamp { on: nicerack.engineRunning; text: on ? "Engine running" : "Engine not running" }
+            }
+            ToolButton {
+                id: gear
+                text: "⚙"
+                font.pixelSize: 26
+                implicitWidth: 44
+                implicitHeight: 44
+                hoverEnabled: true
+                ToolTip.visible: hovered && !settingsMenu.visible
+                ToolTip.text: "Settings"
+                onClicked: settingsMenu.popup(gear, gear.width - settingsMenu.width, gear.height)
+                Menu {
+                    id: settingsMenu
+                    MenuItem {
+                        text: "Mute on TX"
+                        checkable: true
+                        enabled: nicerack.engineRunning
+                        checked: nicerack.muteOnTx
+                        onTriggered: {
+                            nicerack.setMuteOnTx(checked)
+                            checked = Qt.binding(() => nicerack.muteOnTx)
+                        }
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: "Open settings folder (rack.json)"
+                        onTriggered: Qt.openUrlExternally(settingsFolder)
+                    }
+                    MenuItem {
+                        text: "Mouse and keys"
+                        onTriggered: helpDialogs.showControls()
+                    }
+                    MenuItem {
+                        text: "About Nice Rack"
+                        onTriggered: helpDialogs.showAbout()
+                    }
+                }
             }
         }
     }
@@ -193,6 +267,7 @@ ApplicationWindow {
                 required property int index
                 readonly property rect r: { nicerack.placements; return nicerack.radioRect(index) }
                 readonly property var info: nicerack.radioInfo[index]
+                visible: r.width > 0
                 x: r.x
                 y: r.y
                 width: r.width
@@ -248,6 +323,7 @@ ApplicationWindow {
                 readonly property var info: nicerack.radioInfo[index]
                 readonly property real h: nicerack.stripHeight
                 readonly property real fontPx: Math.min(Math.max(h * 0.6, 9), 16)
+                visible: r.width > 0
                 x: r.x
                 y: r.y - h
                 width: r.width
@@ -379,6 +455,26 @@ ApplicationWindow {
             }
         }
 
+        // How to leave a zoomed radio.
+        Rectangle {
+            visible: nicerack.zoomed >= 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 12
+            width: zoomText.implicitWidth + 32
+            height: zoomText.implicitHeight + 14
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.75)
+            border.color: "#32d2ff"
+            Text {
+                id: zoomText
+                anchors.centerIn: parent
+                text: "Double-click the radio or press Esc to see the whole rack"
+                color: "white"
+                font.pixelSize: 13
+            }
+        }
+
         // Why the engine refused the last command, for a few seconds.
         Rectangle {
             visible: nicerack.refusal.length > 0 && nicerack.picking < 0
@@ -399,6 +495,8 @@ ApplicationWindow {
             }
         }
     }
+
+    HelpDialogs { id: helpDialogs }
 
     Loader {
         active: nicerack.picking >= 0

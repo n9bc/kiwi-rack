@@ -4,8 +4,10 @@
 
 #include <QDesktopServices>
 #include <QDir>
+#include <QGuiApplication>
 #include <QJsonObject>
 #include <QSettings>
+#include <QStyleHints>
 #include <QUrl>
 #include <cmath>
 
@@ -44,6 +46,9 @@ NiceRack::NiceRack(const QUrl &engine, QObject *parent)
     // One radio's screens (three of them a turn) redraw each 50 ms, not the whole rack.
     m_timer.setInterval(50);
     connect(&m_timer, &QTimer::timeout, this, &NiceRack::tick);
+    m_clock.start();
+    m_rxMuted = QSettings("NiceRack", "NiceRack").value("rxMuted", false).toBool();
+    m_audio.setMuted(m_rxMuted);
     fit(1600, 900);
 }
 
@@ -88,6 +93,8 @@ void NiceRack::arrange()
         const QSizeF fit = f->fitSizeMm(), head = f->headSizeMm();
         units.push_back({QString::number(i), float(fit.width() / 1000), float(std::max(fit.height(), head.height()) / 1000)});
     }
+    // Zoomed: a rack of one, so that radio fills the window and the others aren't drawn.
+    if (m_zoomed >= 0 && m_zoomed < int(units.size())) units = {units[m_zoomed]};
     const Arrangement next = Arrangement::best(units, m_view.width() / m_view.height(), m_gap);
     if (!(next == m_arr) || !m_frame->parts()) {
         m_arr = next;
@@ -291,8 +298,34 @@ void NiceRack::openLastOver()
 
 void NiceRack::solo(int i)
 {
-    const int now = state() ? state()->solo : -1;
-    m_engine.solo(now == i ? -1 : i);
+    if (!state() || state()->solo != i) m_engine.solo(i);
+}
+
+void NiceRack::setRxMuted(bool on)
+{
+    if (on == m_rxMuted) return;
+    m_rxMuted = on;
+    m_audio.setMuted(on);
+    QSettings("NiceRack", "NiceRack").setValue("rxMuted", on);
+    emit rxMutedChanged();
+}
+
+void NiceRack::zoom(int i)
+{
+    if (i < 0 || i >= int(m_radios.size())) return;
+    m_engine.solo(i);
+    if (i == m_zoomed) return;
+    m_zoomed = i;
+    m_press.reset();
+    arrange();
+}
+
+void NiceRack::unzoom()
+{
+    if (m_zoomed < 0) return;
+    m_zoomed = -1;
+    m_press.reset();
+    arrange();
 }
 
 // MARK: Pointer
@@ -344,8 +377,22 @@ void NiceRack::pointerReleased(double x, double y)
         emit radioInfoChanged();
         return;
     }
-    // A click anywhere else on a radio makes it the Solo radio (or none, if it was).
-    if (std::hypot(x - p.start.x(), y - p.start.y()) < 14) solo(p.radio);
+    if (std::hypot(x - p.start.x(), y - p.start.y()) >= 14) return;
+    // A second click soon after, near the first and on the same radio, is a double-click: it
+    // zooms in on that radio, or back out to the whole rack.
+    const qint64 now = m_clock.elapsed();
+    const bool twice = m_lastClick && m_lastClick->radio == p.radio && now - m_lastClick->ms <= QGuiApplication::styleHints()->mouseDoubleClickInterval()
+                    && std::hypot(x - m_lastClick->at.x(), y - m_lastClick->at.y()) < 14;
+    if (twice) {
+        m_lastClick.reset();
+        if (m_zoomed >= 0) unzoom();
+        else zoom(p.radio);
+        return;
+    }
+    m_lastClick = Click{p.radio, {x, y}, now};
+    // A click anywhere else on a radio selects it: it becomes the Solo radio, the one heard. A
+    // second click leaves it selected; the RX switch in the top bar silences the rack.
+    solo(p.radio);
 }
 
 void NiceRack::pointerCancelled()
