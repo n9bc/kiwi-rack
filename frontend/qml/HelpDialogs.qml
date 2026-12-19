@@ -35,7 +35,8 @@ Item {
             anchors.fill: parent
             spacing: 10
             Para { text: "<b>Click</b> a radio anywhere off its controls to select it. The selected radio, outlined in cyan, is the one you hear." }
-            Para { text: "The <b>RX</b> switch in the top bar mutes and unmutes what you hear. Mute on TX and the settings file are under the <b>⚙</b> gear, top right." }
+            Para { text: "The <b>RX</b> switch in the top bar mutes and unmutes what you hear. Settings (your callsign, grid square, radio address and Audition area), Mute on TX and the settings file are under the <b>⚙</b> gear, top right. A radio's <b>MENU</b> or <b>SETTINGS</b> key opens Settings too." }
+            Para { text: "The noise keys (<b>NR</b>, <b>NB</b>, <b>NOTCH</b>, <b>APF</b>), <b>BW</b>, the <b>PBT</b> knobs, <b>AGC</b>, <b>SQL</b> and <b>RIT</b> change only what you hear from that radio, never your recordings. <b>REPLAY</b> plays its last 30 seconds again. <b>ANT</b> chooses its station. Hold <b>RACK 1-3</b> to store the six stations, tap to recall them." }
             Para { text: "<b>Double-click</b> a radio to zoom in on it. It fills the window and becomes the Solo radio, so its audio keeps playing while the others stay silent." }
             Para { text: "<b>Double-click</b> again, or press <b>Esc</b>, to go back to the whole rack. The radio you zoomed stays the Solo radio." }
             Para { text: "<b>Drag</b> or <b>scroll</b> a knob that works, such as AF volume or RF gain, to turn it." }

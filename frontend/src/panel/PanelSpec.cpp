@@ -125,13 +125,15 @@ std::vector<const Control *> Layout::softTabs(ScreenID screen, TabEdge edge) con
 namespace catalog {
 const std::vector<StyleEntry> &all()
 {
+    // Printed for a Kiwi; kept for the life of the program.
+    auto kiwi = [](const Layout &l) { return new Layout(kiwiLabelled(l)); };
     static const std::vector<StyleEntry> v = {
-        {"blackTouch", "7760", &blackTouchLayout(), MeterStyle::AnalogMultiScale},
-        {"ts990", "990", &ts990Layout(), MeterStyle::AnalogMultiScale},
-        {"panel7851", "7851", &ic7851Layout(), MeterStyle::Bars},
-        {"panel9000d", "9000D", &ftdx9000dLayout(), MeterStyle::AnalogMultiScale},
-        {"walnut5000", "HL2 Robyn", &walnutLayout(), MeterStyle::AnalogMultiScale},
-        {"compactBlue", "HL2-DUO", &compactLayout(), MeterStyle::Bars},
+        {"blackTouch", "7760", kiwi(blackTouchLayout()), MeterStyle::AnalogMultiScale},
+        {"ts990", "990", kiwi(ts990Layout()), MeterStyle::AnalogMultiScale},
+        {"panel7851", "7851", kiwi(ic7851Layout()), MeterStyle::Bars},
+        {"panel9000d", "9000D", kiwi(ftdx9000dLayout()), MeterStyle::AnalogMultiScale},
+        {"walnut5000", "HL2 Robyn", kiwi(walnutLayout()), MeterStyle::AnalogMultiScale},
+        {"compactBlue", "HL2-DUO", kiwi(compactLayout()), MeterStyle::Bars},
     };
     return v;
 }
