@@ -43,12 +43,20 @@ public:
     void setSpectralBlanker(bool on);
     bool spectralBlanker() const { return snb_; }
     // CW peaking filter at `pitchHz` of audio.
-    void setPeakFilter(bool on, double pitchHz);
+    void setPeakFilter(bool on, double pitchHz, double gainDb = 6.0);
     bool peakFilter() const { return apf_; }
     // 1 long, 2 slow, 3 medium, 4 fast.
     void setAgc(int mode);
     int agc() const { return agc_; }
     // Mutes audio below `level`: 0 off, 1 (opens on almost anything) to 100 (only the loudest).
+    /// The AGC's most gain, dB (WDSP AGC top).
+    void setAgcTop(double db);
+    double agcTop() const { return agcTop_; }
+
+    /// One manual notch, centred at `centreHz` in the filter's terms (negative below the carrier).
+    void setManualNotch(bool on, double centreHz, double widthHz);
+    bool manualNotch() const { return manualNotch_ == 1; }
+
     void setSquelch(int level);
     int squelch() const { return squelch_; }
     // The squelch threshold for a level, in dB below full scale.
@@ -67,8 +75,13 @@ private:
     int snb_ = -1;
     int apf_ = -1;
     double apfPitch_ = -1.0;
+    double apfGainDb_ = -1.0;
     int agc_ = -1;
     int squelch_ = -1;
+    double agcTop_ = -1;
+    int manualNotch_ = -1;
+    double notchCentre_ = 0, notchWidth_ = 0;
+    bool notchAdded_ = false;
     std::optional<kr::rack::DemodMode> mode_;
     std::optional<std::pair<double, double>> filter_;
     std::optional<double> offset_;

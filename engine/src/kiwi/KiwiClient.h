@@ -29,7 +29,8 @@ public:
     void tune(double frequencyHz);
     void setManualGain(int manualGain);
     // The Kiwi's own noise blanker on this channel.
-    void setNoiseBlanker(bool on);
+    /// The Kiwi's own noise blanker, with its threshold (0-100).
+    void setNoiseBlanker(bool on, int threshold = 50);
 
     State state() const { return state_; }
     double sampleRate() const { return sampleRate_; }
@@ -76,6 +77,7 @@ private:
     double pendingHz_ = 0.0;
     int manualGain_ = 50;
     bool noiseBlanker_ = false;
+    int nbThreshold_ = 50;
     bool streaming_ = false;
     bool resent_ = false;
 };

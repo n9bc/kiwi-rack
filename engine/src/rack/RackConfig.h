@@ -32,11 +32,17 @@ struct ListenConfig {
     bool nb = false;          // the Kiwi's own noise blanker (a Station-side Control, kept during Overs)
     bool snb = false;         // spectral noise blanker (WDSP SNBA)
     bool apf = false;         // CW peaking filter at the CW pitch (WDSP SPCW); CW only
+    int apfGainDb = 6;        // the peaking filter's gain, 0-20 dB
     int widthHz = 0;          // 0: the Master VFO's filter; otherwise a narrower listening width
     int shiftHz = 0;          // passband shift of the listening filter
-    int agc = 3;              // WDSP AGC: 1 long, 2 slow, 3 medium, 4 fast
+    int agc = 3;              // WDSP AGC: 0 off, 1 long, 2 slow, 3 medium, 4 fast
+    int agcTopDb = 80;        // the AGC's most gain (WDSP AGC top, the faces' AGC-T knob), dB
     int squelch = 0;          // 0 off, 1-100: the squelch level
     int ritHz = 0;            // listening offset (RIT), Hz; the Kiwi is not retuned
+    bool manualNotch = false; // one manual notch (WDSP notched bandpass) at notchHz
+    int notchHz = 1000;       // the manual notch's audio pitch, Hz
+    int notchWidthHz = 100;   // the manual notch's width, Hz
+    int nbThreshold = 50;     // the Kiwi's noise blanker threshold, 0-100
     bool rit = false;
     // Automatic RF gain: lowers the Kiwi's manual gain when its I/Q clips and
     // raises it again when quiet, only between Overs.

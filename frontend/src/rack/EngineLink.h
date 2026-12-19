@@ -22,6 +22,9 @@ struct ListenState {
     bool notch = false, nb = false, snb = false, apf = false;
     int widthHz = 0, shiftHz = 0, agc = 3, squelch = 0, ritHz = 0;
     bool rit = false, autoRf = false;
+    int agcTopDb = 80;
+    bool manualNotch = false;
+    int notchHz = 1000, notchWidthHz = 100, nbThreshold = 50, apfGainDb = 6;
 };
 
 struct FrontEndState {

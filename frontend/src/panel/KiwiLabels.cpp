@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 #include "PanelSpec.h"
 
+#include <algorithm>
+
 // The faces are printed for a Kiwi: a control keeps its radio's label when that label says what
 // it does on a Kiwi, and is relabelled when it would not. Keys that do nothing on a receiver that
 // never transmits are left blank, so no label promises what Nice Rack does not do.
@@ -28,6 +30,25 @@ void blank(Control &c)
 Layout kiwiLabelled(const Layout &radio)
 {
     Layout l = radio;
+    // A face with no REC key records with its TOOLS key (key or hold), which has no tools to open here.
+    const bool hasRec = std::any_of(l.controls.begin(), l.controls.end(),
+                                    [](const Control &c) { return c.action.kind == Act::Recording; });
+    for (Control &c : l.controls) {
+        if (c.action.kind == Act::DspMenu) {
+            // DSP steps the noise reduction: off, NR, NR2.
+            c.action = Action{Act::NrMode};
+            c.function = "Noise reduction: off, NR, NR2";
+        }
+        if (hasRec) continue;
+        if (c.action.kind == Act::ToolsMenu) {
+            c.action = Action{Act::Recording};
+            relabel(c, "REC", "Record the rack");
+        } else if (c.hold && c.hold->kind == Act::ToolsMenu) {
+            c.hold = Action{Act::Recording};
+            c.holdFunction = "Record the rack";
+            if (c.subLegend) c.subLegend = "REC";
+        }
+    }
     for (Control &c : l.controls) {
         const Action &a = c.action;
         switch (a.kind) {
