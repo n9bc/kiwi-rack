@@ -105,7 +105,8 @@ The first time, Nice Rack writes its settings with six radios set to Auto and no
 
 | | |
 |---|---|
-| Linux and macOS | `~/.config/nice-rack/rack.json` |
+| Linux | `~/.config/nice-rack/rack.json` |
+| macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
 Most of it is set from the window. These keys are worth knowing:

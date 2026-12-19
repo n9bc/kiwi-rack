@@ -25,7 +25,8 @@ The first time, Nice Rack writes its settings file with six empty radios set to 
 
 | | |
 |---|---|
-| Linux and macOS | `~/.config/nice-rack/rack.json` |
+| Linux | `~/.config/nice-rack/rack.json` |
+| macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
 Set `"clientName"` to your own callsign, and add your grid square so the station picker can show distances:
