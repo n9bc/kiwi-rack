@@ -99,6 +99,9 @@ RackServer::RackServer(Rack &rack, QObject *parent)
     connect(&rack_, &Rack::overSaved, this, &RackServer::sendState);
     connect(&rack_, &Rack::radioConnectedChanged, this, &RackServer::sendState);
     connect(&rack_, &Rack::stationsChanged, this, &RackServer::sendState);
+    connect(&rack_, &Rack::notice, this, [this](const QString &text) {
+        for (QWebSocket *c : std::as_const(clients_)) sendError(c, text);
+    });
 }
 
 RackServer::~RackServer() {
@@ -135,6 +138,10 @@ void RackServer::onNewConnection() {
         connect(c, &QWebSocket::disconnected, this, [this, c] {
             clients_.removeAll(c);
             c->deleteLater();
+            // Nobody is watching: a transmitting Audition stops (ADR 0014).
+            if (clients_.isEmpty() && rack_.audition().running() &&
+                rack_.audition().mode() != kr::audition::TxMode::Listen)
+                rack_.stopAudition();
         });
         c->sendTextMessage(QString::fromUtf8(stateJson()));
     }
@@ -185,6 +192,15 @@ void RackServer::onText(const QString &text) {
         if (o.contains(u"tci") && !rack_.setTciUrl(o.value(u"tci").toString()))
             sendError(c, QStringLiteral("%1 is not a TCI address (ws://host:port)").arg(o.value(u"tci").toString()));
         if (o.contains(u"region")) rack_.setAuditionRegion(o.value(u"region").toString());
+        if (o.contains(u"auditionBurstSeconds"))
+            rack_.setAuditionBurstSeconds(o.value(u"auditionBurstSeconds").toInt(rack_.config().auditionBurstSeconds));
+        if (o.contains(u"tuneDrivePercent"))
+            rack_.setTuneDrivePercent(o.value(u"tuneDrivePercent").toInt(rack_.config().tuneDrivePercent));
+        if (o.contains(u"auditionTx")) {
+            QString why;
+            if (!rack_.setAuditionTx(o.value(u"auditionTx").toString(), o.value(u"confirmTune").toBool(), &why))
+                sendError(c, why);
+        }
         if (o.contains(u"auditionGrid") || o.contains(u"auditionRadiusMiles") || o.contains(u"auditionSpreadMiles")) {
             const RackConfig &cfg = rack_.config();
             const QString grid = o.value(u"auditionGrid").toString(cfg.auditionGrid);
@@ -198,7 +214,7 @@ void RackServer::onText(const QString &text) {
         rack_.setAuditionRegion(o.value(u"value").toString());
     } else if (cmd == u"audition") {
         QString why;
-        if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
+        if (!rack_.runAudition(&why, true)) sendError(qobject_cast<QWebSocket *>(sender()), why);
     } else if (cmd == u"tune") {
         QString why;
         if (!rack_.tuneRadio(o.value(u"hz").toDouble(), &why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
@@ -207,7 +223,7 @@ void RackServer::onText(const QString &text) {
         rack_.stopAudition();
     } else if (cmd == u"auditionRestart") {
         QString why;
-        if (!rack_.restartAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
+        if (!rack_.restartAudition(&why, true)) sendError(qobject_cast<QWebSocket *>(sender()), why);
     } else {
         qCInfo(lcServer) << "unknown command" << text.left(200);
         return;
@@ -239,6 +255,10 @@ QByteArray RackServer::stateJson() const {
         set[u"auditionGrid"] = cfg.auditionGrid;
         set[u"auditionRadiusMiles"] = cfg.auditionRadiusMiles;
         set[u"auditionSpreadMiles"] = cfg.auditionSpreadMiles;
+        set[u"auditionTx"] = cfg.auditionTx;
+        set[u"auditionBurstSeconds"] = cfg.auditionBurstSeconds;
+        set[u"tuneDrivePercent"] = cfg.tuneDrivePercent;
+        set[u"tuneConfirmed"] = cfg.tuneConfirmed;
         s[u"settings"] = set;
     }
     const Tuning t = rack_.masterVfo().tuning();
@@ -288,6 +308,16 @@ QByteArray RackServer::stateJson() const {
     a[u"frequencyHz"] = aud.frequencyHz();
     a[u"results"] = int(aud.results().size());
     a[u"region"] = rack_.auditionRegion();
+    a[u"mode"] = kr::audition::txModeName(aud.running() ? aud.mode()
+                                                         : kr::audition::txModeFromName(rack_.config().auditionTx));
+    a[u"phase"] = kr::audition::Audition::phaseName(aud.phase());
+    a[u"countdownMs"] = aud.countdownMs();
+    a[u"burstMs"] = aud.burstMs();
+    a[u"txUsedMs"] = aud.txUsedMs();
+    a[u"txLimitMs"] = kr::audition::Audition::kMaxTotalTxMs;
+    a[u"restMs"] = aud.restRemainingMs();
+    a[u"overrun"] = aud.overrun();
+    a[u"tuneKeyed"] = rack_.tuneKeyedByRack();
     s[u"audition"] = a;
     s[u"directoryStations"] = int(const_cast<Rack &>(rack_).directory().stations().size());
     const OverSummary &o = rack_.lastOver();

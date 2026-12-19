@@ -31,7 +31,7 @@ Nice Rack is two programs that install together:
 
 You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over `ws://127.0.0.1:40110`, on your own computer only.
 
-Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings. The only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
+Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings, unless you turn on [TUNE Audition](#transmitting-auditions). Otherwise the only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
 
 ## Your callsign
 
@@ -48,7 +48,7 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 | Control | What it does |
 |---|---|
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
-| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. |
+| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks [Listen only, Manual TX or TUNE](#transmitting-auditions), picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. The key shows which transmit mode is on. |
 | **AUDIO CHECK** | [How do I sound?](#audio-check-how-do-i-sound) A checklist that gets you ready, times your Over, and shows which Kiwis heard you with a play button for each. |
 | **REPLAY** | Plays the selected radio's last 30 seconds again (the same as its faceplate REPLAY key). It reads **■ STOP** while anything is replaying; click it to go back to the live audio. |
 | **RX** | Mutes and unmutes what you hear. |
@@ -125,7 +125,7 @@ Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label wh
 | **DSP** | Steps the noise reduction: off, NR, NR2. |
 | AF / VOLUME knobs | Press one (click without turning) to mute and un-mute that radio. A Kiwi has one receiver, so the SUB AF knobs and MUTE B work the same sound. |
 | **REC** on the HL2 Robyn and HL2-DUO (was TOOLS) | Records the rack, as REC does on the other faces. On the DUO it is MENU's hold. |
-| **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light while your radio transmits or tunes. Nice Rack never keys your radio. VOX, 2-TONE and PS are blank. |
+| **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light while your radio transmits or tunes. Nice Rack never keys your radio, except for a [TUNE Audition](#transmitting-auditions) you turn on. VOX, 2-TONE and PS are blank. |
 
 ## AUDITION
 
@@ -136,6 +136,28 @@ AUDITION answers "which Kiwis hear this frequency best right now?"
 3. It ranks them, and fills every radio set to **Auto** with the best ones, so no two radios share a Kiwi. **Pinned** radios keep their stations.
 
 A full run takes about 25 seconds. If you key up during a run, it keeps the scores it has and finishes after you unkey. It works best with a signal on the frequency: your own Over, a beacon, a net or FT8. On a dead frequency it can only rank by noise.
+
+### Transmitting Auditions
+
+On a quiet frequency, Audition has nothing to compare. Under AUDITION's **▾** (or in **Settings…**) you can choose how it gets a signal. The AUDITION key always shows which one is on.
+
+| Choice | What happens when you press AUDITION | Key shows |
+|---|---|---|
+| **Listen only** (default) | Compares the Kiwis on whatever is already on the frequency. Nothing is transmitted. | `LISTEN ONLY` |
+| **Manual TX** | Connects a batch of Kiwis, then tells you **KEY UP AND TALK NOW** with a countdown. You key and talk, with your callsign, and unkey when told. Nice Rack never keys your radio. | `TX: MANUAL` |
+| **TUNE** | Nice Rack keys your radio's TUNE carrier at low drive while the Kiwis measure it. The first time you choose it, it asks you to confirm. | `TX: TUNE` |
+
+Both transmitting modes work in short bursts: about 8 Kiwis plus your Auto radios listen to each burst, then the radio rests while the next ones connect. Fifty Kiwis take about seven bursts. These limits can't be raised:
+
+- No transmission lasts more than **10 seconds** (bursts are 5 seconds by default, 2 to 10 in Settings).
+- The radio rests at least as long as it just transmitted.
+- One Audition transmits for **60 seconds** at most.
+- TUNE uses **10%** tune drive by default (1 to 25% in Settings) and puts yours back afterwards.
+- TUNE listens for 2 seconds first, and doesn't transmit if the frequency is busy.
+
+While it runs, a panel covers the window with what the radio is doing and a countdown. **Click anywhere, press Esc or press STOP** to stop at once. TUNE also stops if you key your radio, if the radio's TCI connection drops, or if you close Nice Rack. Afterwards, give your callsign. Automatic Auditions (on a band change, or when a radio is set to Auto) always only listen.
+
+Before using TUNE, make sure your antenna, tuner and any amplifier are ready for a carrier. Your radio program must accept the standard TCI `tune` and `tune_drive` commands. If it doesn't report TUNE on within 3 seconds, the Audition stops.
 
 ### Area Audition
 

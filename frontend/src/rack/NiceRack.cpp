@@ -208,6 +208,12 @@ void NiceRack::takeState()
         return !x || (x->running == y->running && x->done == y->done && x->total == y->total && x->results == y->results);
     };
     const bool stale = (!same(a, m_lastAudition) && !(a && a->running)) || names != m_lastNames;
+    // A TUNE Audition has just ended after transmitting: time to identify.
+    if (m_lastAudition && m_lastAudition->running && m_lastAudition->mode == "tune" && a && !a->running &&
+        a->txUsedMs > 0 && !m_idReminder) {
+        m_idReminder = true;
+        emit idReminderChanged();
+    }
     m_lastAudition = a;
     m_lastNames = names;
     if (stale) askStations();
@@ -281,7 +287,21 @@ QVariantMap NiceRack::settings() const
             {"region", auditionRegion()},
             {"auditionGrid", t.auditionGrid},
             {"auditionRadiusMiles", t.auditionRadiusMiles},
-            {"auditionSpreadMiles", t.auditionSpreadMiles}};
+            {"auditionSpreadMiles", t.auditionSpreadMiles},
+            {"auditionTx", t.auditionTx},
+            {"auditionBurstSeconds", t.auditionBurstSeconds},
+            {"tuneDrivePercent", t.tuneDrivePercent},
+            {"tuneConfirmed", t.tuneConfirmed}};
+}
+
+QVariantMap NiceRack::auditionTx() const
+{
+    const RackState *s = state();
+    if (!s || !s->audition) return {{"mode", "listen"}, {"phase", "idle"}};
+    const auto &a = *s->audition;
+    return {{"mode", a.mode},           {"phase", a.phase},         {"countdownMs", a.countdownMs},
+            {"burstMs", a.burstMs},     {"txUsedMs", a.txUsedMs},   {"txLimitMs", a.txLimitMs},
+            {"restMs", a.restMs},       {"overrun", a.overrun},     {"tuneKeyed", a.tuneKeyed}};
 }
 
 QString NiceRack::auditionRegion() const
@@ -295,7 +315,7 @@ void NiceRack::saveSettings(const QVariantMap &values)
     const QVariantMap now = settings();
     QJsonObject changed;
     for (auto it = values.begin(); it != values.end(); ++it) {
-        if (now.value(it.key()) == it.value()) continue;
+        if (it.key() != "confirmTune" && now.value(it.key()) == it.value()) continue;
         changed[it.key()] = QJsonValue::fromVariant(it.value());
     }
     if (!changed.isEmpty()) m_engine.settings(changed);

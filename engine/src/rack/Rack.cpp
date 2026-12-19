@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QLoggingCategory>
 
+#include <algorithm>
 #include <cmath>
 
 Q_LOGGING_CATEGORY(lcRack, "kiwirack.rack")
@@ -124,6 +125,16 @@ Rack::Rack(RackConfig config, QObject *parent)
         QDir(root_).filePath(QStringLiteral(".directory-cache.js")));
     connect(directory_.get(), &kr::directory::StationDirectory::updated, this, &Rack::stationsChanged);
     connect(&audition_, &kr::audition::Audition::progress, this, &Rack::stationsChanged);
+    connect(&audition_, &kr::audition::Audition::phaseChanged, this, &Rack::stationsChanged);
+    connect(&audition_, &kr::audition::Audition::keyWanted, this, &Rack::keyTune);
+    connect(&audition_, &kr::audition::Audition::unkeyWanted, this, &Rack::unkeyTune);
+    connect(&audition_, &kr::audition::Audition::notice, this, &Rack::notice);
+    // Whatever asked for the carrier, one key-down never lasts past the hard ceiling.
+    tuneCeiling_.setSingleShot(true);
+    connect(&tuneCeiling_, &QTimer::timeout, this, [this] {
+        qCWarning(lcRack) << "TUNE reached the" << kr::audition::Audition::kHardCeilingMs << "ms ceiling";
+        unkeyTune();
+    });
     connect(&audition_, &kr::audition::Audition::finished, this, [this] {
         // Never connect again to a Station that timed the user out (ADR 0004).
         for (const auto &r : audition_.results())
@@ -155,6 +166,14 @@ Rack::Rack(RackConfig config, QObject *parent)
             bandWatch_.start();
         }
     });
+    // The user keyed during a TUNE Audition (armed or not): drop the carrier at once.
+    connect(&vfo_, &MasterVfo::overStarted, this, [this] {
+        if (!audition_.running() || audition_.mode() != kr::audition::TxMode::Tune) return;
+        // Some SDR programs report trx before tune for the carrier Nice Rack keyed itself.
+        if (tuneOwned_) return;
+        audition_.stopEarly();
+        emit notice(QStringLiteral("TUNE Audition stopped because you keyed the radio"));
+    });
     connect(&vfo_, &MasterVfo::overStarted, this, &Rack::onOverStarted);
     connect(&vfo_, &MasterVfo::overEnded, this, &Rack::onOverEnded);
 
@@ -168,7 +187,44 @@ Rack::Rack(RackConfig config, QObject *parent)
     armed_ = config_.armed;
 }
 
-Rack::~Rack() = default;
+Rack::~Rack() {
+    // Never leave the radio keyed behind.
+    audition_.disconnect(this);
+    tuneCeiling_.stop();
+    if (tuneOwned_ && tci_) tci_->send(QStringLiteral("tune:0,false;"));
+}
+
+void Rack::keyTune(int ms) {
+    if (!tci_ || !radioConnected_ || !config_.tuneConfirmed || vfo_.keyed()) {
+        audition_.stopEarly();
+        emit notice(QStringLiteral("TUNE Audition stopped: the radio is not ready"));
+        return;
+    }
+    driveBeforeTune_ = vfo_.tuneDrive();
+    tci_->send(QStringLiteral("tune_drive:0,%1;").arg(std::clamp(config_.tuneDrivePercent, 1, 25)));
+    tci_->send(QStringLiteral("tune:0,true;"));
+    tuneOwned_ = true;
+    tuneCeiling_.start(std::min(ms + 500, kr::audition::Audition::kHardCeilingMs));
+    qCInfo(lcRack) << "TUNE on for Audition," << ms << "ms at" << config_.tuneDrivePercent << "% drive";
+}
+
+void Rack::unkeyTune() {
+    tuneCeiling_.stop();
+    if (!tuneOwned_) return;
+    tuneOwned_ = false;
+    if (!tci_ || !radioConnected_) {
+        unkeyOnReconnect_ = true;     // sent again as soon as the radio is back
+        return;
+    }
+    tci_->send(QStringLiteral("tune:0,false;"));
+    if (driveBeforeTune_ >= 0) tci_->send(QStringLiteral("tune_drive:0,%1;").arg(driveBeforeTune_));
+    driveBeforeTune_ = -1;
+    qCInfo(lcRack) << "TUNE off";
+}
+
+void Rack::updateAuditionTx() {
+    audition_.setTransmitting(vfo_.transmitting() || vfo_.tuneOn());
+}
 
 void Rack::start() {
     kr::record::purgeNotHeard(root_, QDateTime::currentDateTimeUtc());
@@ -187,11 +243,22 @@ void Rack::openTci() {
     connect(tci_.get(), &kr::tci::TciClient::command, this, [this](const kr::tci::Command &c) {
         // Lamps on the faces follow the radio's transmit state.
         if (c.name == u"trx" || c.name == u"tune" || c.name == u"split_enable") emit settingsChanged();
+        if (c.name == u"trx" || c.name == u"tune") updateAuditionTx();
     });
     connect(tci_.get(), &kr::tci::TciClient::connectedChanged, this, [this](bool c) {
         // The Rack keeps receiving on the last Master VFO while the radio is gone.
         qCInfo(lcRack) << (c ? "radio connected" : "radio disconnected");
         radioConnected_ = c;
+        if (c && unkeyOnReconnect_) {
+            unkeyOnReconnect_ = false;
+            tci_->send(QStringLiteral("tune:0,false;"));
+        }
+        // A transmitting Audition stops the moment the radio is gone.
+        if (!c && audition_.running() && audition_.mode() != kr::audition::TxMode::Listen) {
+            if (tuneOwned_) unkeyOnReconnect_ = true;
+            audition_.stopEarly();
+            emit notice(QStringLiteral("Audition stopped: lost the connection to the radio"));
+        }
         emit radioConnectedChanged(c);
     });
     tci_->open();
@@ -268,7 +335,14 @@ void Rack::onOverStarted() {
     // An Audition never runs during an Over (ADR 0012).
     // Whatever it has scored is kept and used after the Over; it starts again
     // only if too little was scored to fill the Front Ends.
-    if (audition_.running() && audition_.stopEarly() < int(frontEnds_.size())) auditionAfterOver_ = true;
+    // A Manual TX Audition is the exception: this Over is what it measures (ADR 0014).
+    using kr::audition::TxMode;
+    // (A TUNE Audition has already stopped: see the constructor.)
+    if (audition_.running() && audition_.mode() != TxMode::Listen) {
+        // Manual: this Over is what it measures; it is recorded as usual.
+    } else if (audition_.running() && audition_.stopEarly() < int(frontEnds_.size())) {
+        auditionAfterOver_ = true;
+    }
     keyUpUtc_ = QDateTime::currentDateTimeUtc();
     overFrequencyHz_ = vfo_.tuning().centerHz;
     const double now = steadySeconds();

@@ -56,7 +56,7 @@ Nice Rack follows your radio over TCI, so your SDR program's TCI server has to b
 - **Lyra:** TCI is off until you turn it on.
 - **Another computer or another port:** that's fine. You'll put the address in the Welcome window in the next step, such as `ws://192.168.1.20:40001`.
 
-Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio. It retunes it only when you turn a face's main tuning knob.
+Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition (see [AUDITION](user-guide.md#transmitting-auditions)). It retunes it only when you turn a face's main tuning knob.
 
 ### 3. Start Nice Rack and fill in the Welcome window
 

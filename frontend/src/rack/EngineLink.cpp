@@ -42,7 +42,9 @@ RackState RackState::parse(const QJsonObject &o)
         const auto t = o["settings"].toObject();
         s.settings = SettingsState{t["tci"].toString(), t["homeGrid"].toString(), t["auditionGrid"].toString(),
                                    t["hasHome"].toBool(), t["hearingThresholdDb"].toDouble(15),
-                                   t["auditionRadiusMiles"].toDouble(), t["auditionSpreadMiles"].toDouble()};
+                                   t["auditionRadiusMiles"].toDouble(), t["auditionSpreadMiles"].toDouble(),
+                                   t["auditionTx"].toString("listen"), t["auditionBurstSeconds"].toInt(5),
+                                   t["tuneDrivePercent"].toInt(10), t["tuneConfirmed"].toBool()};
     }
     if (o["vfo"].isObject()) {
         const auto v = o["vfo"].toObject();
@@ -84,7 +86,10 @@ RackState RackState::parse(const QJsonObject &o)
     if (o["audition"].isObject()) {
         const auto a = o["audition"].toObject();
         s.audition = Audition{a["running"].toBool(), a["done"].toInt(), a["total"].toInt(), a["results"].toInt(),
-                              a["region"].toString()};
+                              a["region"].toString(), a["mode"].toString("listen"), a["phase"].toString("idle"),
+                              a["countdownMs"].toInt(-1), a["burstMs"].toInt(5000), a["txUsedMs"].toInt(),
+                              a["txLimitMs"].toInt(60000), a["restMs"].toInt(), a["overrun"].toBool(),
+                              a["tuneKeyed"].toBool()};
     }
     s.directoryStations = o["directoryStations"].toInt();
     return s;

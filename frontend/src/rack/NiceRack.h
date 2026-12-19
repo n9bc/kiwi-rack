@@ -71,6 +71,11 @@ class NiceRack : public QObject {
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
     /// Where Audition looks: "us", "au" or "world".
     Q_PROPERTY(QString auditionRegion READ auditionRegion NOTIFY stateChanged)
+    /// How a pressed AUDITION gets a signal, and a transmitting one's progress: mode ("listen",
+    /// "manual", "tune"), phase, countdownMs, burstMs, txUsedMs, txLimitMs, restMs, overrun, tuneKeyed.
+    Q_PROPERTY(QVariantMap auditionTx READ auditionTx NOTIFY stateChanged)
+    /// A TUNE Audition transmitted: remind the user to give their callsign.
+    Q_PROPERTY(bool idReminder READ idReminder NOTIFY idReminderChanged)
 
 public:
     /// Which face each slot wears until someone picks another, in the engine's order.
@@ -135,6 +140,13 @@ public:
     bool callsignSet() const { return !state() || state()->callsignSet; }
     QVariantMap settings() const;
     QString auditionRegion() const;
+    QVariantMap auditionTx() const;
+    bool idReminder() const { return m_idReminder; }
+    Q_INVOKABLE void dismissIdReminder()
+    {
+        m_idReminder = false;
+        emit idReminderChanged();
+    }
     /// Sends the settings that changed (the keys of `settings`).
     Q_INVOKABLE void saveSettings(const QVariantMap &values);
     Q_INVOKABLE void setAuditionRegion(const QString &region) { m_engine.settings({{"region", region}}); }
@@ -180,6 +192,7 @@ signals:
     void pickingChanged();
     void stationsChanged();
     void rxMutedChanged();
+    void idReminderChanged();
     void playbackChanged();
     /// No engine answered (see EngineLink::unreachable).
     void engineUnreachable(const QString &why);
@@ -214,6 +227,7 @@ private:
     QVariantList m_stations;
     bool m_stationsLoaded = false;
     std::optional<RackState::Audition> m_lastAudition;
+    bool m_idReminder = false;
     QStringList m_lastNames;
 
     struct Press {

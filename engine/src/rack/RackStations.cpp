@@ -74,10 +74,21 @@ QList<kr::directory::Station> Rack::auditionCandidates() const {
     return out;
 }
 
-bool Rack::runAudition(QString *why) {
+bool Rack::runAudition(QString *why, bool pressed) {
+    using kr::audition::TxMode;
     auto fail = [why](const QString &w) { if (why) *why = w; return false; };
     if (!callsignSet()) return fail(QStringLiteral("set your callsign in Settings first"));
     if (!vfo_.known() || !vfo_.tuning().supported) return fail(QStringLiteral("no supported frequency from the radio"));
+    const TxMode mode = pressed ? kr::audition::txModeFromName(config_.auditionTx) : TxMode::Listen;
+    if (mode != TxMode::Listen) {
+        if (overActive_ || tailPending_ || vfo_.transmitting() || vfo_.tuneOn())
+            return fail(QStringLiteral("unkey first: a transmitting Audition starts from receive"));
+        if (!radioConnected_) return fail(QStringLiteral("the radio is not connected"));
+        if (mode == TxMode::Tune && !config_.tuneConfirmed)
+            return fail(QStringLiteral("confirm TUNE Audition in Settings first"));
+        if (const int rest = audition_.restRemainingMs(); rest > 0)
+            return fail(QStringLiteral("the radio is resting for %1 more seconds").arg((rest + 999) / 1000));
+    }
     if (overActive_ || tailPending_) {
         auditionAfterOver_ = true;
         return fail(QStringLiteral("waits until the Over ends"));
@@ -94,7 +105,7 @@ bool Rack::runAudition(QString *why) {
         if (f.autoPick && !f.host.isEmpty() && fe->status() == FrontEnd::Status::Receiving)
             held.insert(keyOf(f.host, f.port));
     }
-    audition_.start(candidates, vfo_.tuning(), held);
+    audition_.start(candidates, vfo_.tuning(), held, mode, config_.auditionBurstSeconds * 1000);
     emit stationsChanged();
     return true;
 }
@@ -106,9 +117,38 @@ void Rack::stopAudition() {
     emit stationsChanged();
 }
 
-bool Rack::restartAudition(QString *why) {
+bool Rack::restartAudition(QString *why, bool pressed) {
     stopAudition();
-    return runAudition(why);
+    return runAudition(why, pressed);
+}
+
+bool Rack::setAuditionTx(const QString &mode, bool confirmTune, QString *why) {
+    auto fail = [why](const QString &w) { if (why) *why = w; return false; };
+    if (mode != u"listen" && mode != u"manual" && mode != u"tune")
+        return fail(QStringLiteral("%1 is not an Audition mode").arg(mode));
+    if (mode == u"tune" && !config_.tuneConfirmed) {
+        if (!confirmTune) return fail(QStringLiteral("TUNE Audition keys your radio: confirm it first"));
+        config_.tuneConfirmed = true;
+    }
+    // Changing the mode stops a transmitting Audition at once.
+    if (audition_.running() && audition_.mode() != kr::audition::TxMode::Listen) stopAudition();
+    config_.auditionTx = mode;
+    saveConfig();
+    emit settingsChanged();
+    return true;
+}
+
+void Rack::setAuditionBurstSeconds(int seconds) {
+    config_.auditionBurstSeconds = std::clamp(seconds, kr::audition::Audition::kMinBurstMs / 1000,
+                                              kr::audition::Audition::kHardCeilingMs / 1000);
+    saveConfig();
+    emit settingsChanged();
+}
+
+void Rack::setTuneDrivePercent(int percent) {
+    config_.tuneDrivePercent = std::clamp(percent, 1, 25);
+    saveConfig();
+    emit settingsChanged();
 }
 
 void Rack::assignAutoFrontEnds() {

@@ -136,7 +136,7 @@ Item {
                 Para { text: "The big <b>main tuning knob</b> tunes your own radio over TCI: 10 Hz a step when dragged, 50 Hz a notch of the wheel. All six Kiwis follow. It shows LOCK while you transmit or your radio isn't connected." }
                 Para { text: "The noise keys (<b>NR</b>, <b>NB</b>, <b>NOTCH</b>, <b>APF</b>), <b>BW</b>, the <b>PBT</b> knobs, <b>AGC</b> and <b>AGC-T</b>, <b>SQL</b>, <b>RIT</b> and <b>Z-BEAT</b> change only what you hear from that radio, never your recordings. Press an AF knob to mute that radio." }
                 Para { text: "<b>REPLAY</b> plays its last 30 seconds again. <b>ZOOM</b>, <b>dB SPAN</b>, <b>AVG</b>, <b>PEAK HOLD</b> and <b>SPEED</b> set its scope. <b>ANT</b> chooses its station. <b>MENU</b> or <b>SETTINGS</b> opens Settings. Hold <b>RACK 1-3</b> to store the six stations, tap to recall them." }
-                Para { text: "Band and mode keys, <b>ON AIR</b>, <b>TX</b> and <b>TUNE</b> are lamps that follow your radio. Nice Rack never keys it." }
+                Para { text: "Band and mode keys, <b>ON AIR</b>, <b>TX</b> and <b>TUNE</b> are lamps that follow your radio. Nice Rack never keys it, except for a TUNE Audition you turn on under AUDITION's ▾." }
                 Heading { text: "Keyboard" }
                 Para { text: "<b>Esc</b> leaves a zoomed radio or closes a window. <b>F1</b> opens the user guide." }
                 Para { text: "Every key and knob: <a href=\"" + help.docs + "user-guide.md#the-faceplate-keys-and-knobs\">the user guide</a>. Every screen: <a href=\"" + help.docs + "walkthrough.md#every-screen\">the walkthrough</a>." }

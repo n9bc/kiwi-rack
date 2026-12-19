@@ -29,6 +29,8 @@ void MasterVfo::apply(const kr::tci::Command &c) {
         changed = true;
     } else if (c.name == u"split_enable" && a.size() >= 2 && a[0] == u"0") {
         split_ = argBool(a[1]);
+    } else if (c.name == u"tune_drive" && a.size() >= 2 && a[0] == u"0") {
+        tuneDrive_ = a[1].toInt();
     } else if (c.name == u"tune" && a.size() >= 2 && a[0] == u"0") {
         tune_ = argBool(a[1]);
     } else if (c.name == u"trx" && a.size() >= 2 && a[0] == u"0") {

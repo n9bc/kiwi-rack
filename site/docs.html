@@ -54,7 +54,7 @@
     </ul>
     <p>You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over <code>ws://127.0.0.1:40110</code>, on your own computer only.</p>
 
-    <p class="note"><strong>Beta.</strong> Nice Rack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
+    <p class="note"><strong>Beta.</strong> Nice Rack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it unless you turn on TUNE Audition yourself; what you transmit is up to you as control operator.</p>
 
     <h2 id="callsign">Your callsign</h2>
     <p>Every KiwiSDR shows its owner the name each listener connects with. The first time you start Nice Rack, a <strong>Welcome</strong> window asks for your callsign, and Nice Rack connects to no Kiwi until you set it. Change it later under the <strong>⚙</strong> gear, <strong>Settings…</strong>, or with a radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It is saved as <code>clientName</code> in the <a href="#settings">settings file</a>.</p>
@@ -91,7 +91,7 @@ build/bin/nicerack</code></pre>
     <table>
       <tr><th>Control</th><th>What it does</th></tr>
       <tr><td><strong>RECORD</strong></td><td>Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded.</td></tr>
-      <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs. The <strong>▾</strong> beside it stops a run, picks United States, Australia or World, and opens the Area Audition settings.</td></tr>
+      <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs. The <strong>▾</strong> beside it stops a run, picks Listen only, Manual TX or TUNE (shown on the key; see the user guide for the limits on transmitting), picks United States, Australia or World, and opens the Area Audition settings.</td></tr>
       <tr><td><strong>AUDIO CHECK</strong></td><td><a href="#audio-check">How do I sound?</a> A checklist that gets you ready, times your Over, and shows which Kiwis heard you with a play button for each.</td></tr>
       <tr><td><strong>REPLAY</strong></td><td>Plays the selected radio's last 30 seconds again (the same as its faceplate REPLAY key). It reads <strong>■ STOP</strong> while anything is replaying; click it to go back to the live audio.</td></tr>
       <tr><td><strong>RX</strong></td><td>Mutes and unmutes what you hear.</td></tr>
@@ -118,7 +118,7 @@ build/bin/nicerack</code></pre>
       <li>Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio. Double-click again, or press <strong>Esc</strong>, to go back.</li>
       <li>The knobs, keys and soft keys that mean something on a KiwiSDR work and say what they do: power, volume, mute, RF gain, record, the screen keys, the noise keys (NR, NB, NOTCH, APF), BW and PBT, AGC and AGC-T, SQL, RIT, Z-BEAT, the manual notch, AUTO RF, REPLAY, the scope keys (ZOOM, dB SPAN, AVG, PEAK HOLD, SPEED), TIME LEFT, ANT (station picker) and RACK 1-3 (hold to store the six stations, tap to recall). They change only what you hear, never your recordings. Drag a knob or use the scroll wheel over it. Hold a key for its second job. The <a href="https://github.com/n9bc/kiwi-rack/blob/main/docs/user-guide.md#the-faceplate-keys-and-knobs">user guide</a> lists them all.</li>
       <li>The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.</li>
-      <li>Band and mode follow your radio, so the band and mode keys are lamps that light for your radio's band and mode. ON AIR, TX and TUNE light while your radio transmits or tunes; Nice Rack never keys it.</li>
+      <li>Band and mode follow your radio, so the band and mode keys are lamps that light for your radio's band and mode. ON AIR, TX and TUNE light while your radio transmits or tunes; Nice Rack never keys it, except for a TUNE Audition you turn on.</li>
       <li>Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow VFO B while you transmit.</li>
       <li>Nice Rack works in USB, LSB, CW, AM, DIGU and DIGL. Recordings always use your radio's filter and medium AGC, so the six compare fairly.</li>
     </ul>
