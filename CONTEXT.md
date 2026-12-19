@@ -30,7 +30,7 @@ The person or site that runs a Remote Receiver and sets its access rules (time l
 _Avoid_: Host, operator's server
 
 **Client name**:
-The name every connection shows to the Station: the user's callsign, `clientName` in rack.json (`KA0XYZ` until they set it).
+The name every connection shows to the Station: the user's callsign, `clientName` in rack.json. Until the user sets it (the placeholder is `KA0XYZ`), no Front End connects and no Audition runs.
 _Avoid_: User name, login
 
 **Out of coverage**:
@@ -50,7 +50,7 @@ _Avoid_: Spectrum, FFT, panadapter feed
 ### Processing
 
 **Local DSP**:
-The receive-audio processing (demodulation, filters, AGC, noise reduction, notch) that runs on the listener's machine using WDSP. AGC is fixed at medium on every Front End.
+The receive-audio processing (demodulation, filters, AGC, noise reduction, notch, squelch, RIT) that runs on the listener's machine using WDSP. Each Front End is listened to with its own settings, set from its faceplate; while recording an Over every Front End uses the Master VFO's filter and medium AGC with nothing else (ADR 0007).
 _Avoid_: Lyra audio, Lyra processing
 
 **Station-side Control**:

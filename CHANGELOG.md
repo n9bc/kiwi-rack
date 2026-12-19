@@ -6,6 +6,32 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
+The top 11 features from the eight-agent review: the faceplate keys and knobs now work a Kiwi and say what they do.
+
+### Added
+
+- **Noise keys on every radio:** NR, NR2, NB (the Kiwi's own noise blanker), SNB, NOTCH and APF, each radio set on its own. Auto-notch stays off in CW, where it would remove the signal.
+- **Listening trim:** BW and FIL step a narrower listening width, the PBT knobs move the passband's edges, AGC steps fast, medium, slow and long, and the SQL knobs set squelch.
+- **RIT** as a listening offset, with the RIT key, the RIT and clarifier knobs and CLEAR. The Kiwi isn't retuned, and the offset survives your tuning.
+- **OVL and AUTO RF:** the old P.AMP key is an OVL lamp that lights when a Kiwi overloads, and A-LNA is AUTO RF, which lowers a Kiwi's gain when it clips, only between Overs. Recordings note a Kiwi overload.
+- **Time left:** each radio shows how long its Kiwi allows you (⏳ 14 min), and TIME / WWV is now TIME LEFT.
+- **REPLAY:** VOICE KEYER, VK and VK REC play the last 30 seconds you heard from that radio.
+- **Area Audition:** a centre grid square, a radius, and "one ear per area" to keep the Auto radios apart. AUDITION has a **▾** menu for its region, area and Stop.
+- **Settings window and first-run setup:** callsign, grid square, TCI address, Hearing threshold and Audition settings, from the ⚙ gear or a radio's MENU or SETTINGS key. No more editing rack.json.
+- **Data modes:** DIGU and DIGL are followed and heard as USB and LSB.
+- **Rack memories:** GEN 1-3 are RACK 1-3; hold to store all six stations, tap to recall them. ANT, RX ANT and INPUT open that radio's station picker.
+- **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank: Nice Rack never keys your radio.
+
+### Changed
+
+- Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.
+- Recordings and the Hearing test always use your radio's filter and medium AGC with no noise reduction, notch, squelch or RIT, whatever each radio is set to for listening (ADR 0007).
+
+### Fixed
+
+- Noise reduction and notch, which the docs promised, could never be switched on.
+- Pinning or recalling a station that timed you out no longer reconnects to it, and pinning a radio to the station it already has no longer reconnects it.
+
 ## [0.9.0-beta.1] - 2026-12-19
 
 The first public beta.
