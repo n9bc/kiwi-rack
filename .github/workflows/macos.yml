@@ -18,7 +18,7 @@ jobs:
     name: macOS build
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install the build tools and Qt
         run: brew install cmake ninja qt fftw pkgconf
       - name: Build
@@ -52,7 +52,7 @@ jobs:
           kill -0 "$engine" || { cat smoke/engine.out; exit 1; }
           kill "$engine" || true
           brew link qt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: nice-rack-macos
