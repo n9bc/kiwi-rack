@@ -23,9 +23,9 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## See it work
 
-[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](site/img/demo-40m-cw.mp4)
+[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](https://n9bc.github.io/kiwi-rack/#demo)
 
-*56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Open the video](site/img/demo-40m-cw.mp4).*
+*56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Watch it on the website](https://n9bc.github.io/kiwi-rack/#demo) or [download the MP4](https://raw.githubusercontent.com/n9bc/kiwi-rack/main/site/img/demo-40m-cw.mp4) (5 MB).*
 
 | Your radio sends | AUDITION picks the best six | One Kiwi in the spotlight |
 |---|---|---|
@@ -80,7 +80,7 @@ The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
 | [Install on Linux](docs/linux.md) | CachyOS and other Arch-based systems. |
 | [Install on Windows](docs/windows.md) | The installer, the zip and SmartScreen. |
 | [Build it yourself](docs/building.md) | Linux, Windows (MSYS2) and macOS, plus the demo radios. |
-| [Website](site/index.html) | The landing page in [`site/`](site/), ready for GitHub Pages. |
+| [Website](https://n9bc.github.io/kiwi-rack/) | The landing page, how-to and docs, built from [`site/`](site/). |
 | [Glossary](CONTEXT.md) and [decisions](docs/adr/) | The words the code uses and why it works the way it does. |
 | [Engine](engine/README.md) and [Front End protocol](docs/front-end-protocol.md) | For developers. |
 
