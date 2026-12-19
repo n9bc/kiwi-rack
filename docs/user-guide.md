@@ -22,7 +22,7 @@
 
 Nice Rack is two programs that install together:
 
-- **`nicerack`**, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
+- **`nicerack`**, the window: the six radio faces in the rack, RECORD, AUDITION, RX, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.
 - **`kiwi-rack-engine`**, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.
 
 You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over `ws://127.0.0.1:40110`, on your own computer only.
@@ -37,21 +37,21 @@ Every KiwiSDR shows its owner the name each listener connects with. Nice Rack us
 "clientName": "W1AW"
 ```
 
-Close Nice Rack before you edit the file, then start it again. Until you change it, the engine log warns that the callsign is still `KA0XYZ`.
+The quickest way to the file is the **⚙** gear, then **Open settings folder (rack.json)**. Close Nice Rack before you edit the file, then start it again. Until you change it, the engine log warns that the callsign is still `KA0XYZ`.
 
 ## The window
 
-![The top bar: RECORD, AUDITION, Mute on TX, your frequency and mode, and the two status lights](../site/img/guide-top.png)
+![The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear](../site/img/guide-top.png)
 
-![Above every radio: station name, PINNED or AUTO, SOLO, signal and volume](../site/img/guide-station.png)
+![Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume](../site/img/guide-station.png)
 
 | Control | What it does |
 |---|---|
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
 | **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The menu under it picks United States, Australia or Worldwide. |
 | **RX** | Mutes and unmutes what you hear. |
-| **⚙** (top right) | Settings: **Mute on TX** (silences the rack while you transmit; recording carries on), the settings folder, and About. |
-| Speaker | Turns the rack's sound on and off. |
+| **⚙** (top right) | Settings: **Mute on TX** (silences the rack while you transmit; recording carries on), **Open settings folder** (where `rack.json` lives, for your callsign), Mouse and keys, and About. |
+| **Help** (menu bar) | User guide (**F1**), How-to, Mouse and keys, Report a problem, and About Nice Rack. |
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
 | Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. The signal in dBm and the radio's volume are on the right. |
@@ -59,13 +59,19 @@ Close Nice Rack before you edit the file, then start it again. Until you change 
 
 ## Using the rack
 
-![One radio, the HL2-7760, outlined as the Solo radio, with its power key, spectrum and waterfall, tuning knob and AF knob marked](../site/img/guide-face.png)
+![One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob](../site/img/guide-face.png)
 
 - Click anywhere on a radio that isn't a working control to select it: it becomes the **Solo** radio, the one you hear, outlined in cyan. Clicking it again leaves it selected.
 - The **RX** switch in the top bar mutes and unmutes what you hear. It's remembered for next time.
 - The **⚙** gear in the top-right corner holds **Mute on TX**, a shortcut to the folder with your settings file, and About Nice Rack.
 - Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio, so you keep hearing it while the others stay silent. Double-click it again, or press **Esc**, to see the whole rack; it stays the Solo radio.
 - The **Help** menu opens this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
+
+![The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio](../site/img/guide-menus.png)
+
+![The Mouse and keys window from the Help menu](../site/img/screen-keys.png)
+
+![About Nice Rack, with the version, licence and credits](../site/img/screen-about.png)
 - The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job. Many other controls are drawn but don't do anything yet.
 - Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
