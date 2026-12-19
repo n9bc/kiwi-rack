@@ -25,6 +25,7 @@ Node {
             required property real partOpacity
             required property real alphaCut
             required property QtObject baseTex
+            required property bool liveTex
             required property QtObject normalTex
             required property vector2d uvScale
             required property bool castsShadow
@@ -62,7 +63,8 @@ Node {
                 scaleV: part.uvScale.y
                 tilingModeHorizontal: Texture.Repeat
                 tilingModeVertical: Texture.Repeat
-                generateMipmaps: true
+                // Not for the screens and print layers: their mip levels would keep the first picture.
+                generateMipmaps: !part.liveTex
                 mipFilter: Texture.Linear
             }
             Texture {
