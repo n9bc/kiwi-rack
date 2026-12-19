@@ -13,7 +13,7 @@ You don't need to watch for them. GitHub emails you, and a daily check posts any
    - **CodeQL**: GitHub's security scanner found nothing new.
    - A red ❌ means don't merge yet. Click **Details** to see why, or ask the contributor to fix it.
 3. **Try it.** A comment called **Builds to try** has a download link for the Linux build, and for Windows and Mac if you ran them. Take the one for your computer:
-   - Mac: unzip `NiceRack-…-macos-arm64.zip`, right-click **NiceRack** and choose **Open** the first time (it isn't notarized by Apple).
+   - Mac: unzip `NiceRack-…-macos-arm64.zip`, right-click **NiceRack** and choose **Open** the first time (only releases are signed and notarized).
    - Linux (CachyOS): unzip, then `sudo pacman -U nice-rack-*.pkg.tar.zst`.
    - Windows: run `NiceRack-…-setup.exe`.
 
@@ -67,12 +67,41 @@ These are GitHub settings only you can change. Each takes a minute.
 
 **Settings → Advanced Security** (or **Code security**): turn on **Private vulnerability reporting**, **Dependabot alerts** and **Dependabot security updates**. CodeQL needs nothing more; its workflow is already in the repository.
 
+### 4. Sign and notarize the Mac app
+
+Each release's Mac app is signed with your Developer ID and notarized by Apple, so it opens with a double-click. GitHub's Mac signs it with your certificate and an App Store Connect API key, kept as secrets of an environment called `release` that only `v*` tags can use: pull requests, `main` and hand-run builds never see them, and stay signed only ad hoc. Until the five secrets below are there, the **Release** workflow stops at **macOS sign and notarize** and publishes nothing.
+
+**a. The Developer ID certificate.** On your Mac, open **Keychain Access → login → My Certificates** and look for **Developer ID Application: Your Name (TEAMID)**. If it isn't there, make one: **Xcode → Settings → Accounts →** your Apple ID **→ Manage Certificates → + → Developer ID Application**. Then:
+
+1. Right-click the certificate (with its private key under the arrow) → **Export…** → format **Personal Information Exchange (.p12)** → save it as `cert.p12` and choose a strong password.
+2. In Terminal: `base64 -i cert.p12 | pbcopy`. That's the certificate on your clipboard, as text.
+
+**b. The API key for notarizing.** At [App Store Connect → Users and Access → Integrations → App Store Connect API](https://appstoreconnect.apple.com/access/integrations/api) → **Team Keys** → **+**. Name it `Nice Rack notarize`, access **Developer**, **Generate**. Note the **Issuer ID** at the top and the key's **Key ID**, then **Download** the `AuthKey_….p8` file (Apple lets you download it only once). You can revoke it here any time without touching your Apple ID.
+
+**c. The environment.** **Settings → Environments → New environment** → name `release` → **Configure environment**:
+
+- **Deployment branches and tags → Selected branches and tags → Add deployment branch or tag rule → Ref type: Tag**, pattern `v*` → **Add rule**.
+- Optional: tick **Required reviewers** and add yourself, so each release waits for your OK before it signs.
+- Under **Environment secrets → Add environment secret**, add these five:
+
+| Name | Value |
+|---|---|
+| `MACOS_CERTIFICATE_P12` | Paste from step a.2 (the long text). |
+| `MACOS_CERTIFICATE_PASSWORD` | The password you chose in step a.1. |
+| `APPLE_API_KEY_P8` | The whole `AuthKey_….p8` file, opened in TextEdit, from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`. |
+| `APPLE_API_KEY_ID` | The Key ID, such as `2X9R4HXF34`. |
+| `APPLE_API_ISSUER_ID` | The Issuer ID, such as `57246542-96fe-1a63-e053-0824d011072a`. |
+
+Then delete `cert.p12` and keep the `.p8` file somewhere safe (or delete it too: you can always make a new key). If either ever leaks, revoke the key in App Store Connect and the certificate at [developer.apple.com → Certificates](https://developer.apple.com/account/resources/certificates/list), and make new ones.
+
+To sign on your own Mac instead, after a build: `packaging/macos/bundle.sh build dist/NiceRack.app`, then `packaging/macos/sign.sh dist/NiceRack.app "Developer ID Application: Your Name (TEAMID)"`, then `xcrun notarytool submit` and `xcrun stapler staple` as `macos.yml` does.
+
 ## What each workflow file does
 
 | File | Runs on | Does |
 |---|---|---|
 | `arch.yml` | pull requests, `main`, releases, by hand | Linux build, tests and package. The quick one, so it's the pull request check. |
-| `windows.yml`, `macos.yml` | `main`, releases, by hand | Windows and Mac builds, tests and downloads. |
+| `windows.yml`, `macos.yml` | `main`, releases, by hand | Windows and Mac builds, tests and downloads. For a release, `macos.yml` also signs and notarizes the app. |
 | `codeql.yml` | pull requests, `main`, weekly | Security scan of the C++ and the workflows. |
 | `release.yml` | a pushed `v*` tag | Builds all three with the workflows above and publishes a GitHub Release. |
 | `pr-builds.yml` | after each build of a pull request | Keeps the **Builds to try** comment up to date. |

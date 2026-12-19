@@ -26,6 +26,7 @@ The top 11 features from the eight-agent review: the faceplate keys and knobs no
 
 ### Changed
 
+- **The Mac app is signed and notarized:** each release's app is signed with a Developer ID and notarized by Apple, so it opens with a double-click instead of right-click Open.
 - MN, NCH and the faces' "manual notch" keys are a manual notch now, not a second automatic-notch key.
 - Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.
 - Recordings and the Hearing test always use your radio's filter and medium AGC with no noise reduction, notch, squelch or RIT, whatever each radio is set to for listening (ADR 0007).
