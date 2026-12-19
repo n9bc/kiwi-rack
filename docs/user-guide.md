@@ -54,6 +54,7 @@ Close Nice Rack before you edit the file, then start it again. Until you change 
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
 | Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. The signal in dBm and the radio's volume are on the right. |
+| Radio name beside it (990 ▾) | Linux and Windows. Click it to choose which radio hangs in that slot: 7760, 990, 7851, 9000D, HL2 Robyn or HL2-DUO. Any radio can go in any slot, and the same radio can fill several slots. The station stays with the slot; only the face changes. Nice Rack remembers your choice. |
 
 ## Using the rack
 
