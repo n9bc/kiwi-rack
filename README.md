@@ -96,10 +96,25 @@ What works today, and what doesn't yet:
 
 Found a bug? [Open an issue](../../issues) with your operating system, your SDR program, and what you saw.
 
+## Credits
+
+Nice Rack stands on the work of many hams and developers. Full details and licences are in [`NOTICE.md`](NOTICE.md).
+
+| | |
+|---|---|
+| **[WDSP](https://github.com/g0orx/wdsp)** | The receive DSP inside Nice Rack, by Warren Pratt, NR0V, with the Linux and macOS port by John Melton, G0ORX/N6LYT, and contributions by David McQuate, WA8YWQ, and Jae Stutzman, K5JAE. Included in `third_party/wdsp/` under GPL-2.0-or-later. |
+| **[Qt 6](https://www.qt.io)** | The window, the 3D faceplates, audio and networking. The Qt Company and contributors, LGPL-3.0 / GPL-3.0. |
+| **[FFTW 3](https://www.fftw.org)** | The FFTs behind every spectrum and filter, by Matteo Frigo and Steven G. Johnson, MIT. GPL-2.0-or-later. |
+| **[KiwiSDR](http://kiwisdr.com)** | The receivers themselves, by John Seamons, ZL4VO/KF6VO, and the protocol of its reference client [kiwiclient](https://github.com/jks-prv/kiwiclient). And thanks to every KiwiSDR owner who shares a receiver. |
+| **TCI** | The open Transceiver Control Interface by [Expert Electronics](https://eesdr.com), which Nice Rack uses to follow your radio. |
+| **[Lyra-SDR](https://github.com/N8SDR1/Lyra-SDR-cpp)** | The SDR program by Rick Langford, N8SDR, that Nice Rack was first built to run beside. |
+| **[Hermes Lite 2](http://www.hermeslite.com)** | The radio in the demo, by Steve Haynal, KF7O, and the Hermes Lite community. |
+| **Fonts** | [Inter](https://rsms.me/inter/) by Rasmus Andersson and [JetBrains Mono](https://www.jetbrains.com/lp/mono/), SIL Open Font License. |
+
 ## Licence
 
 Copyright (C) 2026 Brent, N9BC.
 
 Nice Rack is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See [`LICENSE`](LICENSE) for the full text and [`NOTICE.md`](NOTICE.md) for the third-party code it includes, such as WDSP.
 
-KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios.
+KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Expert Electronics, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios; Icom, Yaesu and Kenwood and their model names are trademarks of their owners.
