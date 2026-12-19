@@ -6,7 +6,7 @@
   <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-ffb547">
   <img alt="Platforms: Linux, Windows, macOS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-4fd1c5">
   <img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-8b949e">
-  <img alt="Radio link: TCI" src="https://img.shields.io/badge/radio%20link-TCI-4fd1c5">
+  <img alt="Radio link: TCI" src="https://img.shields.io/badge/radio%20link-TCI%20%7C%20Flex%20%7C%20Hamlib-4fd1c5">
 </p>
 
 > [!WARNING]
@@ -17,9 +17,9 @@
 
 **How do I sound?** Nice Rack answers that by letting you hear your own signal from six places at once.
 
-It fills a rack with six receivers, each one a public [KiwiSDR](http://kiwisdr.com/) somewhere else in the country. All six follow your radio's frequency and mode over TCI. Press **AUDITION** and it finds the six Kiwis that hear your frequency best. Press **RECORD**, key up, and it saves what each of them heard, keeping only the ones that really heard you.
+It fills a rack with six receivers, each one a public [KiwiSDR](http://kiwisdr.com/) somewhere else in the country. All six follow your radio's frequency and mode over TCI, a FlexRadio's own network API, or Hamlib. Press **AUDITION** and it finds the six Kiwis that hear your frequency best. Press **RECORD**, key up, and it saves what each of them heard, keeping only the ones that really heard you.
 
-It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anything else with a TCI server) on the same computer. The audio from every Kiwi is demodulated on your own machine by WDSP, so all six sound like your own receiver.
+It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anything else with a TCI server) on the same computer, or beside a FlexRadio, or any rig Hamlib's `rigctld` can drive (Icom, Yaesu, Kenwood, Elecraft…). The audio from every Kiwi is demodulated on your own machine by WDSP, so all six sound like your own receiver.
 
 ## See it work
 
@@ -81,7 +81,7 @@ Every other window, from the Welcome window to the station picker and Settings, 
    - **Windows 10 and 11:** download `NiceRack-…-setup.exe` and run it. Full steps: [docs/windows.md](docs/windows.md).
    - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and drag **NiceRack** to Applications. It isn't notarized by Apple yet: the first time you open it, macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or in Terminal, run `xattr -dr com.apple.quarantine` followed by the app's path (such as `/Applications/NiceRack.app`). Right-click **Open** no longer gets past this on recent macOS. Or build it: [docs/building.md](docs/building.md).
 2. **Put your own callsign in.** Nice Rack shows your callsign to every KiwiSDR owner, so the first time it starts it asks for it, and connects to no Kiwi until you set it: [more](docs/user-guide.md#your-callsign).
-3. **Turn on TCI** in your SDR program (port 40001).
+3. **Turn on TCI** in your SDR program (port 40001). With a FlexRadio or a Hamlib rig, pick it under **Your radio** in the Welcome window instead.
 4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over. **Help > Set up Nice Rack** shows each step turning green.
 
 Every step and every screen, with pictures: [docs/walkthrough.md](docs/walkthrough.md). Your first Overs in ten minutes: [docs/howto.md](docs/howto.md).
@@ -108,7 +108,7 @@ What works today, and what doesn't yet:
 | | |
 |---|---|
 | Works | Following your radio over TCI, tuning it from any face's main dial, six live Kiwis, AUDITION and Area Audition, RECORD, the Hearing test, Solo, zoom, Mute on TX, the station and radio pickers, the Settings window, all six faceplates with live spectrum and waterfall. |
-| Partly | About half the faceplate controls (243 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
+| Partly | Following a FlexRadio (SmartSDR API) or a rig through Hamlib's rigctld: built and tested against fake radios only, not yet on a real one. About half the faceplate controls (243 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
 | Not yet | A signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
 Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).

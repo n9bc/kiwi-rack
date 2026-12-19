@@ -33,6 +33,16 @@ You only start the window. If no engine is running, the window starts one and st
 
 Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings, unless you turn on [TUNE Audition](#transmitting-auditions). Otherwise the only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
 
+### Your radio: TCI, FlexRadio or Hamlib
+
+Choose under **Your radio** in Settings (or the Welcome window on a first run):
+
+- **SDR program over TCI** (Lyra, Thetis, ExpertSDR, ArcturusSDR…): turn on its TCI server; Nice Rack looks at `ws://127.0.0.1:40001` unless you change it.
+- **FlexRadio (SmartSDR):** Nice Rack talks to a FLEX-6000 or 8000 over your network itself and follows the active slice. Leave the address empty and it finds the radio; or type its IP address. SmartSDR can stay open, and you don't need SmartSDR CAT, on Mac, Windows or Linux.
+- **Other rigs through Hamlib:** start `rigctld` for your rig, for example `rigctld -m 3073 -r /dev/ttyUSB0` for an IC-7300 (`rigctl -l` lists the model numbers), and Nice Rack asks it for frequency, mode and PTT four times a second at `127.0.0.1:4532`. TUNE Audition isn't available this way; Listen only and Manual TX are.
+
+The faces' main tuning knobs tune all three.
+
 ## Your callsign
 
 Every KiwiSDR shows its owner the name each listener connects with. The first time you start Nice Rack, a **Welcome** window asks for your callsign. Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set it: the placeholder `KA0XYZ` has the form of a real callsign and could be someone else's.
@@ -216,7 +226,10 @@ Most of it is set from the window and the **Settings** window. These keys are wo
 |---|---|
 | `clientName` | The name every Kiwi owner sees: your callsign. Until it is set (it starts as the placeholder `"KA0XYZ"`), Nice Rack connects to no Kiwi. |
 | `homeGrid` | Your Maidenhead grid square, such as `"EN52"`. Shows distances in the station picker and centres Area Audition. |
+| `radio` | Which radio Nice Rack follows: `"tci"` (default), `"flex"` or `"hamlib"`. |
 | `tci` | Where your SDR program's TCI server is. Default `"ws://127.0.0.1:40001"`. |
+| `flexAddress` | Your FlexRadio's `host` or `host:port`. Empty (default): Nice Rack finds it on your network. |
+| `hamlibAddress` | Where Hamlib's `rigctld` listens. Default `"127.0.0.1:4532"`. |
 | `recordingsRoot` | Where recordings go. Default `"~/Lyra/Rack"`. |
 | `auditionRegion` | `"us"`, `"au"` or `"world"`: where AUDITION looks for Kiwis. Default `"us"`. |
 | `auditionRadiusMiles` | Only audition Kiwis within this many miles of `auditionGrid`, or of `homeGrid`. `0` means no limit. |
