@@ -1,10 +1,12 @@
 # Builds and tests Nice Rack (engine and window) on Arch Linux, which is what CachyOS follows, with
-# the newest Qt, and makes the package from packaging/arch/PKGBUILD.
+# the newest Qt, and makes the package from packaging/arch/PKGBUILD. It is the quick build, so it is
+# the one that runs on every pull request; Windows and macOS run on main, on releases and by hand.
+# ccache keeps the compiled files between runs, so only what changed is compiled again.
 name: Arch Linux
 
 on:
   push:
-    branches: ['claude/**', 'main']
+    branches: [main]
   pull_request:
   workflow_dispatch:
   # release.yml builds the downloads for a release with this same workflow.
@@ -18,15 +20,36 @@ jobs:
     name: Linux build
     runs-on: ubuntu-latest
     container: archlinux:latest
+    # A newer push to the same pull request stops the build of the older one.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('arch-{0}', github.ref) || format('arch-run-{0}', github.run_id) }}
+      cancel-in-progress: true
+    env:
+      CCACHE_DIR: /ccache
+      CCACHE_NOHASHDIR: 'true'
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 500M
+      CCACHE_UMASK: '000'
+      # CMake puts ccache in front of the compiler in every build, the package's included.
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - name: Install the build tools and Qt
         run: |
           pacman -Syu --noconfirm --needed base-devel git cmake ninja fftw \
             qt6-base qt6-declarative qt6-quick3d qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-shadertools \
-            hicolor-icon-theme xorg-server-xvfb mesa
+            hicolor-icon-theme xorg-server-xvfb mesa ccache
       - uses: actions/checkout@v4
+      - name: Bring back the compiled files from earlier builds
+        uses: actions/cache/restore@v4
+        with:
+          path: /ccache
+          key: ccache-arch-${{ github.sha }}
+          restore-keys: ccache-arch-
       - name: Build
+        id: build
         run: |
+          ccache --zero-stats
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
       - name: Test
@@ -42,7 +65,19 @@ jobs:
           useradd -m builder
           chown -R builder .
           cd packaging/arch
-          sudo -u builder makepkg --noconfirm --nocheck
+          chmod -R a+rwX /ccache
+          sudo -u builder --preserve-env=CCACHE_DIR,CCACHE_NOHASHDIR,CCACHE_COMPILERCHECK,CCACHE_MAXSIZE,CCACHE_UMASK,CMAKE_C_COMPILER_LAUNCHER,CMAKE_CXX_COMPILER_LAUNCHER \
+            makepkg --noconfirm --nocheck
+      # After the package, which compiles again with its own flags. Kept even when a step fails.
+      - name: Keep the compiled files for the next build
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: /ccache
+          key: ccache-arch-${{ github.sha }}
+      - name: How much ccache saved
+        if: always()
+        run: ccache --show-stats
       - uses: actions/upload-artifact@v4
         with:
           name: nice-rack-arch

@@ -38,7 +38,7 @@ cmake --build build
 packaging/windows/bundle.sh build dist/NiceRack
 ```
 
-`dist/NiceRack` is then the whole program, ready to copy to any Windows PC. `packaging/windows/NiceRack.iss` makes the installer from it with [Inno Setup](https://jrsoftware.org/isinfo.php). The **Windows** workflow in `.github/workflows/windows.yml` does the same on every push.
+`dist/NiceRack` is then the whole program, ready to copy to any Windows PC. `packaging/windows/NiceRack.iss` makes the installer from it with [Inno Setup](https://jrsoftware.org/isinfo.php). The **Windows** workflow in `.github/workflows/windows.yml` does the same on every push to `main` and for each release.
 
 ## macOS
 

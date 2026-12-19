@@ -1,7 +1,8 @@
 # After the Linux, Windows or macOS build of a pull request finishes, keeps one comment on that pull
 # request up to date with whether each build passed and a download link for each, so Brent can
-# try the change without building it. It reads only run results; it never checks out or runs
-# the pull request's code.
+# try the change without building it. Only Linux builds on its own for a pull request; Windows and
+# macOS build when someone runs them by hand on the pull request's branch, and then show here too.
+# It reads only run results; it never checks out or runs the pull request's code.
 name: Builds to try
 
 on:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   comment:
-    if: github.event.workflow_run.event == 'pull_request'
+    if: contains(fromJSON('["pull_request", "workflow_dispatch"]'), github.event.workflow_run.event)
     runs-on: ubuntu-latest
     steps:
       - name: Post or update the comment
@@ -35,11 +36,11 @@ jobs:
           [ -n "$pr" ] || { echo "No open pull request has head $SHA"; exit 0; }
 
           # Only fixed labels and numbers go into the comment, never names a pull request can set.
-          row() {  # workflow file, label, what to do with it
+          row() {  # workflow file, label, what to do with it, what to say when it hasn't run
             local run id status conclusion artifact cell
-            run=$(gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$SHA&event=pull_request&per_page=1" \
-                    --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion // "none")"')
-            if [ -z "$run" ]; then echo "| $2 | not started | |"; return; fi
+            run=$(gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$SHA&per_page=20" \
+                    --jq '[.workflow_runs[] | select(.event == "pull_request" or .event == "workflow_dispatch")][0] // empty | "\(.id) \(.status) \(.conclusion // "none")"')
+            if [ -z "$run" ]; then echo "| $2 | ${4:-not started} | |"; return; fi
             read -r id status conclusion <<<"$run"
             [[ "$id" =~ ^[0-9]+$ ]] || return
             case "$status/$conclusion" in
@@ -65,9 +66,12 @@ jobs:
             echo "| | Build and tests | Download |"
             echo "|---|---|---|"
             row arch.yml    "Linux (Arch / CachyOS)" "(install with \`sudo pacman -U nice-rack-*.pkg.tar.zst\`)"
-            row windows.yml "Windows"                "(\`NiceRack-*-setup.exe\` or the zip)"
-            row macos.yml   "Mac (Apple silicon)"    "(unzip, then right-click NiceRack and choose Open)"
+            later="not built for pull requests (see below)"
+            row windows.yml "Windows"                "(\`NiceRack-*-setup.exe\` or the zip)" "$later"
+            row macos.yml   "Mac (Apple silicon)"    "(unzip, then right-click NiceRack and choose Open)" "$later"
             echo
+            echo "To keep pull requests quick, only Linux builds on its own. Windows and Mac build once this is merged,"
+            echo "or now if this branch is in this repository and someone with write access runs **Windows** or **macOS** on it from the Actions tab."
             echo "See [docs/maintaining.md](https://github.com/$REPO/blob/main/docs/maintaining.md) for how to test and merge."
           } > body.md
 

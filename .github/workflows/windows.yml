@@ -3,10 +3,12 @@
 # screenshot), and makes a zip and an installer.
 name: Windows
 
+# It runs on main, for releases, and by hand (Actions > Windows > Run workflow, on any branch), but not
+# on every pull request, where the quicker Linux build stands in for it. ccache keeps the compiled
+# files between runs.
 on:
   push:
-    branches: ['claude/**', 'main']
-  pull_request:
+    branches: [main]
   workflow_dispatch:
   # release.yml builds the downloads for a release with this same workflow.
   workflow_call:
@@ -21,6 +23,11 @@ jobs:
     defaults:
       run:
         shell: msys2 {0}
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_NOHASHDIR: 'true'
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 500M
     steps:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
@@ -31,13 +38,30 @@ jobs:
           pacboy: >-
             toolchain:p cmake:p ninja:p pkgconf:p fftw:p
             qt6-base:p qt6-declarative:p qt6-quick3d:p qt6-websockets:p qt6-multimedia:p
-            qt6-shadertools:p qt6-tools:p
+            qt6-shadertools:p qt6-tools:p ccache:p
+      - name: Bring back the compiled files from earlier builds
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
       - name: Build
+        id: build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          ccache --zero-stats
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build
+          ccache --show-stats
           echo "VERSION=$(packaging/version.sh)" >> "$GITHUB_ENV"
           echo "NUMERIC_VERSION=$(packaging/version.sh --numeric)" >> "$GITHUB_ENV"
+      # Kept even when a later step fails, so the next run doesn't compile everything again.
+      - name: Keep the compiled files for the next build
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-windows-${{ github.sha }}
       - name: Test
         # A failure is run again verbosely to show what it said; the step still fails.
         run: |
