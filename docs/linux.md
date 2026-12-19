@@ -5,7 +5,7 @@
 
 Nice Rack on Linux is two programs that install together:
 
-- `nicerack`, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
+- `nicerack`, the window: the six radio faces in the rack, RECORD, AUDITION, RX, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.
 - `kiwi-rack-engine`, the engine: it holds the Kiwi connections, follows your radio over TCI, and records each Over.
 
 You only start `nicerack`. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded.
@@ -42,10 +42,10 @@ Recordings go to `~/Lyra/Rack`, one folder per Over.
 
 ## Using the rack
 
-- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Click it again to hear none.
+- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Double-click it to zoom in; **Esc** goes back. The **RX** switch in the top bar turns the sound on and off.
 - The knobs, keys and soft keys that work on a Kiwi are mapped as on the Mac: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.
 - Band, mode, filter and tuning follow your radio, so those controls only select the radio.
-- **Mute on TX** silences the rack while you transmit. Recording carries on.
+- **Mute on TX**, in the **⚙** gear menu, silences the rack while you transmit. Recording carries on.
 
 ## Run from a build folder
 

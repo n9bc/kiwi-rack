@@ -5,7 +5,7 @@
 
 Nice Rack on Windows 10 and 11 (64-bit) is the same two programs as on Linux:
 
-- `nicerack.exe`, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
+- `nicerack.exe`, the window: the six radio faces in the rack, RECORD, AUDITION, RX, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.
 - `kiwi-rack-engine.exe`, the engine: it holds the Kiwi connections, follows your radio over TCI, and records each Over.
 
 You only start Nice Rack. If no engine is running, the window starts one in the background and stops it again when you close the window. Closing the window also saves any Over that is being recorded.
@@ -33,10 +33,10 @@ Recordings go to `Lyra\Rack` in your user folder (`C:\Users\<you>\Lyra\Rack`), o
 
 It works as on Linux:
 
-- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Click it again to hear none.
+- Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Double-click it to zoom in; **Esc** goes back. The **RX** switch in the top bar turns the sound on and off.
 - The knobs, keys and soft keys that work on a Kiwi are mapped as on the Mac: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.
 - Band, mode, filter and tuning follow your radio, so those controls only select the radio.
-- **Mute on TX** silences the rack while you transmit. Recording carries on.
+- **Mute on TX**, in the **⚙** gear menu, silences the rack while you transmit. Recording carries on.
 
 ## Try it with no Kiwis and no radio
 

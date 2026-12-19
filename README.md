@@ -44,7 +44,9 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 | **RECORD every Over** | Arm RECORD and every transmission is saved from all six at once: one folder per Over, one 48 kHz WAV per Kiwi, and an info file beside each. |
 | **The Hearing test** | Your signal must be 15 dB over the band and follow your keying (there while you talk, gone when you unkey), so a stranger on the frequency doesn't count. Recordings that fail go to `Not heard`, which empties itself after a day. |
 | **Sound made on your computer** | Each Kiwi sends raw I/Q, and WDSP demodulates it locally with the same AGC on all six, so the comparison is fair. |
-| **Solo and Mute on TX** | Click a radio to make it the one you hear. Mute on TX silences the rack while you talk; the recording carries on. |
+| **Solo, zoom and Mute on TX** | Click a radio to make it the one you hear, or double-click it to fill the window. Mute on TX, in the ⚙ gear menu, silences the rack while you talk; the recording carries on. |
+| **Pick your faceplates** | Click the model name above any radio to hang a different faceplate in that slot. |
+| **Help built in** | The Help menu opens the user guide (F1), the how-to, Mouse and keys, and About. |
 | **Polite to Kiwi owners** | One channel per Kiwi at most, no password-protected stations, and never a reconnect to a station that timed you out. |
 
 ## The six radios
@@ -58,6 +60,16 @@ Each Kiwi gets its own faceplate. The knobs and keys that mean something on a Ki
 | [![HL2 Robyn](site/img/hl2-robyn.jpg)](site/img/hl2-robyn.jpg)<br>**HL2 Robyn**: a walnut front with a bar meter and a red LED readout. | [![HL2-DUO](site/img/hl2-duo.jpg)](site/img/hl2-duo.jpg)<br>**HL2-DUO**: a compact direct-sampling front with a backlit LCD and a big knurled knob. |
 
 The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
+
+### The window, explained
+
+![The top bar](site/img/guide-top.png)
+
+![Above every radio](site/img/guide-station.png)
+
+![One radio, zoomed in](site/img/guide-face.png)
+
+![The Help menu, the settings gear and the radio picker](site/img/guide-menus.png)
 
 ## Get started
 

@@ -105,6 +105,7 @@ footer img { height: 22px; width: auto; }
 .stills figcaption { font-size: 14px; color: var(--dim); margin-top: 6px; }
 .guide { margin: 22px 0 0; }
 .guide img { border-radius: 10px; border: 1px solid var(--line); }
+.guide.narrow { max-width: 620px; }
 .diagram { margin-top: 28px; }
 .diagram img { border-radius: 12px; border: 1px solid var(--line); width: 100%; }
 .legal { color: var(--dim); font-size: 13.5px; max-width: 900px; margin-top: 10px; }
