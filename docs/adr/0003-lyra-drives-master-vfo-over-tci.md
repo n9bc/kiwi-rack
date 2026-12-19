@@ -6,4 +6,4 @@ The Master VFO does not move during an Over: VFO changes that arrive while `trx`
 
 ## Considered Options
 
-- **Any Front End sets the Master VFO.** Rejected for now; it can be added later as a second source.
+- **Any Front End sets the Master VFO.** Rejected for now; it can be added later as a second source. (ADR 0013 lets a face's main dial tune the SDR program instead, which keeps it the one source.)

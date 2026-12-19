@@ -10,6 +10,7 @@ The top 11 features from the eight-agent review: the faceplate keys and knobs no
 
 ### Added
 
+- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar and all six Kiwis follow it. It is locked while you transmit and while the radio is disconnected.
 - **Noise keys on every radio:** NR, NR2, NB (the Kiwi's own noise blanker), SNB, NOTCH and APF, each radio set on its own. Auto-notch stays off in CW, where it would remove the signal.
 - **Listening trim:** BW and FIL step a narrower listening width, the PBT knobs move the passband's edges, AGC steps fast, medium, slow and long, and the SQL knobs set squelch.
 - **RIT** as a listening offset, with the RIT key, the RIT and clarifier knobs and CLEAR. The Kiwi isn't retuned, and the offset survives your tuning.
@@ -21,7 +22,6 @@ The top 11 features from the eight-agent review: the faceplate keys and knobs no
 - **Data modes:** DIGU and DIGL are followed and heard as USB and LSB.
 - **Rack memories:** GEN 1-3 are RACK 1-3; hold to store all six stations, tap to recall them. ANT, RX ANT and INPUT open that radio's station picker.
 - **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank: Nice Rack never keys your radio.
-
 - **More of every face works** (166 of the 496 keys and knobs before this, 243 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
 
 ### Changed

@@ -69,6 +69,7 @@ Text, JSON:
 - `{"cmd":"auditionStop"}`: stops a running Audition; nothing it scored is used. Also drops one waiting for the Over to end.
 - `{"cmd":"auditionRestart"}`: stops any running Audition and starts a fresh one.
 - `{"cmd":"callsign","value":"W1AW"}`: the callsign every Kiwi owner sees. Saved as `clientName` in rack.json and shown as `clientName` in the state. Each Kiwi uses it from its next connection; an empty value means the default, `KA0XYZ`.
+- `{"cmd":"tune","hz":7151050}`: a face's main dial. Asks the SDR program to tune VFO A to that frequency (the one it shows, `vfo.displayHz`) with TCI `vfo:0,0,<hz>;`, at most 20 times a second while the dial spins, the last one never dropped. Nothing else changes until the SDR program reports the new frequency, which then comes back in the state like any other move of its VFO (ADR 0013). Refused while `keyed`, while the radio is disconnected, and before its frequency is known.
 - `{"cmd":"region","value":"us"}`: where Audition looks: `us` (default), `au` or `world`. Saved as `auditionRegion` in rack.json and shown as `audition.region` in the state.
 - `{"cmd":"listen","index":2,"nr":1,"widthHz":500,…}`: changes only the `listen` keys sent (see the state). Saved with the Front End in rack.json.
 - `{"cmd":"settings","callsign":"W1AW","homeGrid":"EN52","hearingThresholdDb":12,"tci":"ws://127.0.0.1:40001","region":"world","auditionGrid":"JO22","auditionRadiusMiles":600,"auditionSpreadMiles":200}`: the Settings window. Any subset of the keys; each is saved to rack.json. A grid that is not a Maidenhead locator or a TCI address that is not `ws://` gets an error. A new TCI address reconnects at once.
@@ -85,7 +86,7 @@ A refused command gets `{"type":"error","message":"…"}`.
 - `"auditionGrid"`: Area Audition's centre. `"auditionSpreadMiles"`: Auto Front Ends at least this far apart (0: off).
 - `"listen"` on a Front End: its listening settings (see the state).
 
-The Front Ends never tune: the frequency always comes from the SDR program (ADR 0003).
+The Front Ends never tune the Kiwis themselves: the frequency always comes from the SDR program (ADR 0003). The `tune` command moves the SDR program, not the Rack (ADR 0013).
 
 ## Security
 

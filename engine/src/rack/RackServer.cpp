@@ -191,6 +191,10 @@ void RackServer::onText(const QString &text) {
     } else if (cmd == u"audition") {
         QString why;
         if (!rack_.runAudition(&why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
+    } else if (cmd == u"tune") {
+        QString why;
+        if (!rack_.tuneRadio(o.value(u"hz").toDouble(), &why)) sendError(qobject_cast<QWebSocket *>(sender()), why);
+        return;     // the state follows when the radio reports its new frequency
     } else if (cmd == u"auditionStop") {
         rack_.stopAudition();
     } else if (cmd == u"auditionRestart") {

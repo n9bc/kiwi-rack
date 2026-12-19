@@ -70,7 +70,8 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 
 ![About Nice Rack, with the version, licence and credits](../site/img/screen-about.png)
 - The knobs, keys and soft keys that mean something on a KiwiSDR work, and say what they do: see [The faceplate keys and knobs](#the-faceplate-keys-and-knobs). Drag a knob or use the scroll wheel over it. Hold a key for its second job. Some controls are still drawn but don't do anything.
-- Band, mode and tuning follow your radio, so the band and mode keys are lamps: they light for your radio's band and mode, and a click only selects the radio.
+- The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.
+- Band and mode follow your radio, so the band and mode keys are lamps: they light for your radio's band and mode, and a click only selects the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
 - Nice Rack works in **USB, LSB, CW, AM, DIGU and DIGL** (a data mode is heard as upper or lower sideband). In any other mode (FM and so on) the radios stay where they were and show "mode not supported".
 - Recordings and the Hearing test always use your radio's filter, medium AGC and no noise reduction, so the six radios compare fairly, whatever each one is set to for listening.

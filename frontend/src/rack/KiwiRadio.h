@@ -3,11 +3,12 @@
 #pragma once
 
 // One Kiwi as its radio face sees it: the snapshot its screens draw, built from the engine's state
-// for that Front End, and what its face's controls do. Frequency and mode follow the radio program
-// and cannot be changed here. A control either works this Kiwi (power, RF gain, the noise keys,
-// the listening filter, AGC, squelch and RIT, local volume and mute, record, replay, the screens'
-// layout), shows the radio program's state as a lamp (transmit, tune, mode, band, split), or is
-// only a place to click the radio. Ported from
+// for that Front End, and what its face's controls do. Frequency and mode follow the radio program;
+// the main dial asks the radio program to retune (the frequency then comes back from it, like any
+// other move of the radio's VFO). Every other control either works this Kiwi (power, RF gain, the
+// noise keys, the listening filter, AGC, squelch and RIT, local volume and mute, record, replay, the
+// scope, the screens' layout), shows the radio program's state as a lamp (transmit, tune, mode,
+// band, split), or is only a place to click the radio. Ported from
 // KiwiRadioBackend.swift and the parts of FrontPanelModel.swift that Nice Rack uses.
 
 #include "EngineLink.h"
@@ -57,6 +58,9 @@ public:
     void pointerCancelled();
     /// Scroll-wheel detents on a knob.
     void turn(const QString &controlId, int detents);
+    /// Tuning per detent of the main dial: dragged by hand, and per notch of a scroll wheel.
+    static constexpr double dragStepHz = 10;
+    static constexpr double wheelStepHz = 50;
 
 signals:
     void faceChanged();
@@ -73,9 +77,13 @@ private:
     void press(const panel::Action &a);
     void tap();
     void hold();
-    void turnControl(const panel::Control &c, int detents);
+    void turnControl(const panel::Control &c, int detents, double tuneStepHz);
     panel::Action encoderAction(const panel::Action &a) const;
     void tellVolume();
+    void tuneBy(int detents, double stepHz);
+    /// Whether the main dial may move the radio now: it is connected, its frequency is known and it
+    /// is not transmitting.
+    bool canTune() const;
     /// Sends a change to this radio's listening settings, and shows it at once.
     void changeListen(const QJsonObject &delta);
     /// The listening filter's width and shift as the PBT knobs move its edges (audio Hz).
@@ -117,6 +125,11 @@ private:
     std::optional<bool> m_memoryNote;
     /// The RF gain just asked for, held until the engine has had time to confirm it.
     std::optional<std::pair<int, qint64>> m_asked;
+    /// The frequency the main dial last asked the radio for, held until the radio has had time to
+    /// report it. While the dial spins each step adds to this, not to an older report, and the
+    /// readout does not jump back between reports.
+    std::optional<std::pair<double, qint64>> m_tuneAsked;
+    bool m_radioConnected = false, m_keyed = false, m_vfoKnown = false;
     quint64 m_spectrumSerial = 0;
     QVector<float> m_average, m_peak;
     quint64 m_spectraSeen = 0;
