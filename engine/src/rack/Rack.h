@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: the Rack: up to six Front Ends following the Master VFO, and the
 // Armed / Over / Recording cycle (HANDOFF Recording, ADR 0005, 0006).
 #pragma once

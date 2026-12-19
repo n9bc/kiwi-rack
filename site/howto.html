@@ -19,6 +19,7 @@
     </nav>
   </div>
 </header>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
 
 <div class="wrap hero">
   <div class="eyebrow">How-to</div>
@@ -33,19 +34,31 @@
     <li>
       <h3>Start Nice Rack</h3>
       <p>Open it from the application menu on Linux or the Start menu on Windows. You only start the window. It starts the engine behind it and stops it again when you close the window.</p>
+      <p>The first time, it writes its settings with six empty radios and isn't connected to any KiwiSDR yet.</p>
+    </li>
+    <li>
+      <h3>Put in your callsign</h3>
+      <p>Every KiwiSDR owner sees the name you connect with, and Nice Rack starts out as <code>N9BC</code>, the author's call. Close Nice Rack, open its settings file (<code>~/.config/nice-rack/rack.json</code> on Linux and macOS, <code>%LOCALAPPDATA%\nice-rack\rack.json</code> on Windows) and set:</p>
+<pre><code>"clientName": "W1AW",
+"homeGrid": "FN31",</code></pre>
+      <p>with your own call and grid square. Save it and start Nice Rack again.</p>
+      <figure class="guide"><img src="img/guide-top.png" width="2196" height="538" alt="The top bar: RECORD, AUDITION, Mute on TX, your frequency and mode, and the two status lights"></figure>
       <p>At the top right, <strong>Radio connected</strong> and <strong>Engine running</strong> should both turn green. If the radio light stays off, TCI isn't on yet.</p>
     </li>
     <li>
       <h3>Fill the rack with AUDITION</h3>
-      <p>The first time, all six radios are empty and set to Auto. Tune your own radio to a quiet spot on the band you'll use, then press <strong>AUDITION</strong>. Nice Rack tries up to 50 Kiwis on that frequency, a few seconds each, and puts the best six in the rack. The button counts as it goes.</p>
+      <p>The first time, all six radios are empty and set to Auto. Tune your own radio to a quiet spot on the band you'll use, then press <strong>AUDITION</strong>. Nice Rack tries up to 50 Kiwis on that frequency, a few seconds each, and puts the best six in the rack. The button counts as it goes, and a run takes about 25 seconds. It ranks best with a signal on the frequency. Please don't run it over and over: each run briefly uses a channel on dozens of volunteer-run receivers.</p>
+      <figure class="guide"><img src="img/demo-audition.jpg" width="1920" height="1080" loading="lazy" alt="The rack after AUDITION, with six US Kiwis"></figure>
     </li>
     <li>
       <h3>Pin the stations you like</h3>
-      <p>Click a radio's name above its faceplate to open the station picker and choose a Kiwi by hand. A pinned radio keeps its station, and the next AUDITION only changes the ones still on Auto. Add <code>"homeGrid": "EN52"</code> (with your own grid square) to the settings file to see distances in the picker.</p>
+      <p>Click a radio's name above its faceplate to open the station picker and choose a Kiwi by hand. A pinned radio keeps its station, and the next AUDITION only changes the ones still on Auto. With <code>homeGrid</code> set, the picker shows distances.</p>
+      <figure class="guide"><img src="img/guide-station.png" width="1620" height="466" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, SOLO, signal and volume"></figure>
     </li>
     <li>
       <h3>Listen</h3>
       <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. Click it again to hear none. The knobs and keys on each faceplate change only that radio's Kiwi.</p>
+      <figure class="guide"><img src="img/guide-face.png" width="1600" height="729" loading="lazy" alt="The HL2-7760 outlined as the Solo radio, with its power key, screen, tuning knob and AF knob marked"></figure>
     </li>
     <li>
       <h3>Arm RECORD and turn on Mute on TX</h3>
@@ -53,13 +66,13 @@
     </li>
     <li>
       <h3>Transmit an Over</h3>
-      <p>Key up and talk as you normally would, then unkey. While you transmit, RECORD turns solid red and every radio records. A key-up from TUNE isn't counted as an Over.</p>
+      <p>Check the frequency is clear and identify. Key up and talk (or send CW) for 15 to 20 seconds, then unkey. While you transmit, RECORD turns solid red and every radio records. A key-up from TUNE isn't counted as an Over.</p>
     </li>
     <li>
       <h3>Listen back</h3>
       <p>Each Over gets its own folder named for the time and frequency, with one WAV file per Kiwi that heard you and a small info file beside each.</p>
       <table>
-        <tr><th>Linux</th><td><code>~/Lyra/Rack</code></td></tr>
+        <tr><th>Linux and macOS</th><td><code>~/Lyra/Rack</code></td></tr>
         <tr><th>Windows</th><td><code>C:\Users\&lt;you&gt;\Lyra\Rack</code></td></tr>
       </table>
       <p>Recordings from Kiwis that didn't really hear you go into <code>Not heard</code>, which empties itself after 24 hours.</p>

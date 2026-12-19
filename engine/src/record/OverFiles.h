@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // Nice Rack: where an Over's Recordings go and what they are called (ADR 0006).
 //
 //   ~/Lyra/Rack/2026-12-14_153012Z_14230.000kHz/<Remote Receiver>.wav

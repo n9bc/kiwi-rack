@@ -1,26 +1,105 @@
+<p align="center">
+  <img src="site/img/banner.jpg" alt="Nice Rack: hear your own signal from six places at once" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-ffb547">
+  <img alt="Platforms: Linux, Windows, macOS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-4fd1c5">
+  <img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-8b949e">
+  <img alt="Radio link: TCI" src="https://img.shields.io/badge/radio%20link-TCI-4fd1c5">
+</p>
+
+> [!WARNING]
+> **Nice Rack is beta software and a work in progress. Use it at your own risk.**
+> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it, but what you transmit while you use it is your responsibility.
+
 # Nice Rack
 
-![The Nice Rack window with six radios](site/img/rack-2400.jpg)
+**How do I sound?** Nice Rack answers that by letting you hear your own signal from six places at once.
 
-Nice Rack is a companion app for checking how your transmitted audio sounds far away. It runs six receivers at once, each on a different public [KiwiSDR](http://kiwisdr.com/), and all six follow your own radio's frequency over TCI. When you key up, it records how each distant KiwiSDR heard you and keeps the recordings from the ones that heard you clearly.
+It fills a rack with six receivers, each one a public [KiwiSDR](http://kiwisdr.com/) somewhere else in the country. All six follow your radio's frequency and mode over TCI. Press **AUDITION** and it finds the six Kiwis that hear your frequency best. Press **RECORD**, key up, and it saves what each of them heard, keeping only the ones that really heard you.
 
-It runs beside your SDR program (Lyra first; any program with a TCI server) on the same computer, on Linux (CachyOS and other Arch-based systems) and Windows. Receive audio is demodulated on your machine by WDSP, so every remote station sounds like your own radio.
+It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anything else with a TCI server) on the same computer. The audio from every Kiwi is demodulated on your own machine by WDSP, so all six sound like your own receiver.
 
-## Status
+## See it work
 
-The engine is in [`engine/`](engine/README.md) and the window, with all six faceplates, is in [`frontend/`](frontend/).
+[![Watch the 56-second demo: N9BC sends CW on 40 m and Nice Rack finds the Kiwis that hear it](site/img/demo-poster.jpg)](site/img/demo-40m-cw.mp4)
 
-- [`site/`](site/) is the website: a landing page with pictures of each radio, the documentation and a short how-to. Open `site/index.html` in a browser, or publish it with GitHub Pages (Settings > Pages > Source: GitHub Actions; the `Website` workflow does the rest).
-- [`docs/linux.md`](docs/linux.md) installs and runs Nice Rack on CachyOS and other Arch-based Linux.
-- [`docs/windows.md`](docs/windows.md) installs and runs Nice Rack on Windows 10 and 11.
-- [`HANDOFF.md`](HANDOFF.md) is the build brief for version 1.
-- [`CONTEXT.md`](CONTEXT.md) is the glossary. Use its terms exactly.
-- [`docs/adr/`](docs/adr/) holds the decisions and the reasons for them.
+*56 seconds, sound on. Lyra and a Hermes Lite 2 send a CW test on 7.060.5 MHz. AUDITION finds the Kiwis that hear it, the strongest goes on the HL2-990, a narrower filter lifts it from 33 dB to 58 dB over the noise, and the video ends on the full rack. [Open the video](site/img/demo-40m-cw.mp4).*
 
-## Station etiquette
+| Your radio sends | AUDITION picks the best six | One Kiwi in the spotlight |
+|---|---|---|
+| [![Lyra on 7.060.5 MHz CW](site/img/demo-lyra.jpg)](site/img/demo-lyra.jpg) | [![The rack during AUDITION](site/img/demo-audition.jpg)](site/img/demo-audition.jpg) | [![The HL2-990 face, soloed on a Massachusetts Kiwi](site/img/demo-spotlight.jpg)](site/img/demo-spotlight.jpg) |
 
-Nice Rack identifies itself to every station as `N9BC`. It holds at most one channel on any one KiwiSDR, skips stations that need a password, and never reconnects to a station that has timed it out.
+## How it works
+
+![Your radio sends its frequency and keying to the Nice Rack engine over TCI. Your signal goes out on the air to six public KiwiSDRs, which stream I/Q back to the engine. The engine demodulates it with WDSP, shows it in six faceplates and records each Over.](site/img/how-it-works.svg)
+
+## What it does
+
+| | |
+|---|---|
+| **Six receivers, one frequency** | Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio and all six retune with it, in USB, LSB, CW or AM. |
+| **AUDITION** | One press tries up to 50 Kiwis on your frequency, about 8 at a time for 3.5 seconds each, ranks them by what they actually hear, and puts the best in every radio set to Auto. About 25 seconds for 50 stations. United States by default, Australia or worldwide on request. |
+| **RECORD every Over** | Arm RECORD and every transmission is saved from all six at once: one folder per Over, one 48 kHz WAV per Kiwi, and an info file beside each. |
+| **The Hearing test** | Your signal must be 15 dB over the band and follow your keying (there while you talk, gone when you unkey), so a stranger on the frequency doesn't count. Recordings that fail go to `Not heard`, which empties itself after a day. |
+| **Sound made on your computer** | Each Kiwi sends raw I/Q, and WDSP demodulates it locally with the same AGC on all six, so the comparison is fair. |
+| **Solo and Mute on TX** | Click a radio to make it the one you hear. Mute on TX silences the rack while you talk; the recording carries on. |
+| **Polite to Kiwi owners** | One channel per Kiwi at most, no password-protected stations, and never a reconnect to a station that timed you out. |
+
+## The six radios
+
+Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
+
+| | |
+|---|---|
+| [![HL2-7760](site/img/hl2-7760.jpg)](site/img/hl2-7760.jpg)<br>**HL2-7760**: two receivers' worth of meters over a wide spectrum scope. | [![HL2-990](site/img/hl2-990.jpg)](site/img/hl2-990.jpg)<br>**HL2-990**: a large touch-style screen with bandscope, waterfall and a sub-receiver display. |
+| [![HL2-7851](site/img/hl2-7851.jpg)](site/img/hl2-7851.jpg)<br>**HL2-7851**: a wide centre screen between two columns of paired knobs. | [![HL2-9000D](site/img/hl2-9000d.jpg)](site/img/hl2-9000d.jpg)<br>**HL2-9000D**: two analogue meters, a fluorescent readout and a scope across the top. |
+| [![HL2 Robyn](site/img/hl2-robyn.jpg)](site/img/hl2-robyn.jpg)<br>**HL2 Robyn**: a walnut front with a bar meter and a red LED readout. | [![HL2-DUO](site/img/hl2-duo.jpg)](site/img/hl2-duo.jpg)<br>**HL2-DUO**: a compact direct-sampling front with a backlit LCD and a big knurled knob. |
+
+The whole rack, full size: [`site/img/rack.jpg`](site/img/rack.jpg).
+
+## Get started
+
+1. **Install Nice Rack.**
+   - **CachyOS and other Arch-based Linux:** `git clone https://github.com/n9bc/kiwi-rack.git && cd kiwi-rack/packaging/arch && makepkg -si`. Full steps: [docs/linux.md](docs/linux.md).
+   - **Windows 10 and 11:** download the installer from the latest run of the **Windows** workflow in the [Actions tab](../../actions). Full steps: [docs/windows.md](docs/windows.md).
+   - **macOS:** build from source for now; there's no package yet. See [docs/building.md](docs/building.md).
+2. **Put your own callsign in.** Nice Rack shows a name to every KiwiSDR owner, and it starts out as `N9BC`. Set `"clientName"` to your callsign in the settings file before you connect: [how](docs/user-guide.md#your-callsign).
+3. **Turn on TCI** in your SDR program (port 40001).
+4. **Start Nice Rack**, press **AUDITION**, arm **RECORD** and make an Over.
+
+The ten-minute walk-through is in [docs/howto.md](docs/howto.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [How-to: your first Overs](docs/howto.md) | From a fresh install to six recordings of your own signal. |
+| [User guide](docs/user-guide.md) | Every control, recordings, the settings file, AUDITION, the Hearing test and troubleshooting. |
+| [Install on Linux](docs/linux.md) | CachyOS and other Arch-based systems. |
+| [Install on Windows](docs/windows.md) | The installer, the zip and SmartScreen. |
+| [Build it yourself](docs/building.md) | Linux, Windows (MSYS2) and macOS, plus the demo radios. |
+| [Website](site/index.html) | The landing page in [`site/`](site/), ready for GitHub Pages. |
+| [Glossary](CONTEXT.md) and [decisions](docs/adr/) | The words the code uses and why it works the way it does. |
+| [Engine](engine/README.md) and [Front End protocol](docs/front-end-protocol.md) | For developers. |
+
+## Beta status
+
+What works today, and what doesn't yet:
+
+| | |
+|---|---|
+| Works | Following your radio over TCI, six live Kiwis, AUDITION, RECORD, the Hearing test, Solo, Mute on TX, the station picker, all six faceplates with live spectrum and waterfall. |
+| Partly | Many faceplate controls are drawn but don't act on a Kiwi yet. Windows live screens have had little testing on real PCs. |
+| Not yet | A macOS package, a signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
+
+Found a bug? [Open an issue](../../issues) with your operating system, your SDR program, and what you saw.
 
 ## Licence
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE).
+Copyright (C) 2026 Brent, N9BC.
+
+Nice Rack is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; without even the implied warranty of merchantability or fitness for a particular purpose. See [`LICENSE`](LICENSE) for the full text and [`NOTICE.md`](NOTICE.md) for the third-party code it includes, such as WDSP.
+
+KiwiSDR is a trademark of its owners. Nice Rack is not affiliated with KiwiSDR, Lyra, Apache Labs, Hermes Lite or any radio maker. The faceplates are original artwork in the style of classic radios.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 #pragma once
 
 // Starts the engine when none answers, so one launcher opens the whole rack: kiwi-rack-engine from

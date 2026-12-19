@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="How Nice Rack works: your radio sends its frequency and keying to the Nice Rack engine over TCI; your signal goes out on the air to six public KiwiSDRs; each KiwiSDR streams I/Q back to the engine, which demodulates it with WDSP, shows it in the six faceplates and records every Over.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4fd1c5"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb547"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker>
+  </defs>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; fill: #d0d7de; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 15px; fill: #8b949e; }
+    .l { font-size: 15px; font-weight: 600; }
+    .k { font-size: 14px; }
+    .box { fill: #1c1e24; stroke: #2c3038; stroke-width: 1.5; }
+  </style>
+  <rect width="1200" height="600" rx="14" fill="#141519"/>
+
+  <!-- on the air -->
+  <path d="M170 196 C 190 40, 700 20, 890 118" fill="none" stroke="#ffb547" stroke-width="2.5" stroke-dasharray="7 7" marker-end="url(#b)"/>
+  <text x="520" y="58" class="l" text-anchor="middle" style="fill:#ffb547">1 · You transmit. Your signal goes out on the air.</text>
+
+  <!-- your radio -->
+  <rect x="40" y="200" width="260" height="150" rx="12" class="box"/>
+  <text x="62" y="236" class="h">Your radio</text>
+  <text x="62" y="264" class="s">Lyra, ArcturusSDR, Thetis,</text>
+  <text x="62" y="284" class="s">ExpertSDR or any program</text>
+  <text x="62" y="304" class="s">with a TCI server</text>
+  <circle cx="276" cy="226" r="7" fill="#ff3b30"/>
+
+  <!-- TCI -->
+  <line x1="300" y1="275" x2="472" y2="275" stroke="#4fd1c5" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="386" y="262" class="l" text-anchor="middle" style="fill:#4fd1c5">TCI</text>
+  <text x="386" y="298" class="k" text-anchor="middle" style="fill:#8b949e">frequency, mode,</text>
+  <text x="386" y="316" class="k" text-anchor="middle" style="fill:#8b949e">filter, key up</text>
+
+  <!-- engine -->
+  <rect x="475" y="175" width="270" height="205" rx="12" fill="#18262a" stroke="#4fd1c5" stroke-width="2"/>
+  <text x="497" y="212" class="h">Nice Rack engine</text>
+  <text x="497" y="242" class="k">• Six Kiwi connections</text>
+  <text x="497" y="266" class="k">• WDSP demodulates on your PC</text>
+  <text x="497" y="290" class="k">• Follows your VFO</text>
+  <text x="497" y="314" class="k">• Hearing test on every Over</text>
+  <text x="497" y="338" class="k">• Records WAV + info files</text>
+  <text x="497" y="364" class="s">runs on your own computer</text>
+
+  <!-- kiwis -->
+  <text x="1030" y="108" class="l" text-anchor="middle">2 · Six public KiwiSDRs hear you</text>
+  <g>
+    <rect x="900" y="124" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="145" r="6" fill="#4fd1c5"/><text x="940" y="150" class="k">Vermont</text>
+    <rect x="900" y="176" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="197" r="6" fill="#4fd1c5"/><text x="940" y="202" class="k">Maryland</text>
+    <rect x="900" y="228" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="249" r="6" fill="#4fd1c5"/><text x="940" y="254" class="k">North Carolina</text>
+    <rect x="900" y="280" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="301" r="6" fill="#4fd1c5"/><text x="940" y="306" class="k">Virginia</text>
+    <rect x="900" y="332" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="353" r="6" fill="#4fd1c5"/><text x="940" y="358" class="k">New York</text>
+    <rect x="900" y="384" width="260" height="42" rx="21" class="box"/><circle cx="924" cy="405" r="6" fill="#4fd1c5"/><text x="940" y="410" class="k">Massachusetts</text>
+  </g>
+  <g stroke="#4fd1c5" stroke-width="1.6" fill="none" opacity="0.8">
+    <path d="M898 145 C 820 145, 800 250, 748 268"/>
+    <path d="M898 197 C 830 197, 800 260, 748 271"/>
+    <path d="M898 249 C 840 249, 800 272, 748 274"/>
+    <path d="M898 301 C 840 301, 800 280, 748 277"/>
+    <path d="M898 353 C 830 353, 800 290, 748 280"/>
+    <path d="M898 405 C 820 405, 800 300, 748 283"/>
+  </g>
+  <line x1="760" y1="276" x2="750" y2="276" stroke="#4fd1c5" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="1030" y="456" class="k" text-anchor="middle" style="fill:#8b949e">3 · Each streams raw I/Q and its</text>
+  <text x="1030" y="476" class="k" text-anchor="middle" style="fill:#8b949e">waterfall back to the engine</text>
+  <text x="1030" y="512" class="k" style="fill:#8b949e" text-anchor="middle">Example stations. AUDITION picks the</text>
+  <text x="1030" y="531" class="k" style="fill:#8b949e" text-anchor="middle">six that hear your frequency best.</text>
+
+  <!-- outputs -->
+  <path d="M570 382 L 470 452" stroke="#8b949e" stroke-width="2" fill="none" marker-end="url(#c)"/>
+  <path d="M650 382 L 750 452" stroke="#8b949e" stroke-width="2" fill="none" marker-end="url(#c)"/>
+  <rect x="300" y="456" width="280" height="110" rx="12" class="box"/>
+  <text x="322" y="492" class="h">4 · The rack window</text>
+  <text x="322" y="518" class="s">Six faceplates with live spectrum</text>
+  <text x="322" y="538" class="s">and waterfall. Click one to listen.</text>
+  <rect x="620" y="456" width="280" height="110" rx="12" class="box"/>
+  <text x="642" y="492" class="h">5 · Your recordings</text>
+  <text x="642" y="518" class="s">One folder per Over in ~/Lyra/Rack.</text>
+  <text x="642" y="538" class="s">Not heard clears itself after 24 h.</text>
+</svg>
