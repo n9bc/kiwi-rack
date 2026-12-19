@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 // nicerack-snapshot <style> <out.png> [width height]: renders one face to a PNG, for checks.
+// SNAP_LIT, SNAP_PRESS (control ids, comma-separated) and SNAP_KNOBS (id=0..1,...) light, press
+// and turn controls in the picture.
 #include "panel/QuickBridge.h"
 #include "panel/Textures.h"
 #include "rack/RadioFace.h"
@@ -33,7 +35,14 @@ int main(int argc, char **argv)
 
     // A little life on the face: power on, the screen blank but lit.
     face->setLeds(true, true, false, false);
-    face->setLit({"power"}, {});
+    {
+        QSet<QString> lit{"power"};
+        for (const QString &id : qEnvironmentVariable("SNAP_LIT").split(',', Qt::SkipEmptyParts)) lit.insert(id);
+        face->setLit(lit, {});
+        for (const QString &id : qEnvironmentVariable("SNAP_PRESS").split(',', Qt::SkipEmptyParts)) face->setPressed(id, true);
+        for (const QString &kv : qEnvironmentVariable("SNAP_KNOBS").split(',', Qt::SkipEmptyParts))
+            face->setKnob(kv.section('=', 0, 0), kv.section('=', 1).toDouble());
+    }
     // Live-looking screens: a made-up band with a few signals, as a Kiwi would send it.
     screens::SpectrumFeed feed;
     auto painter = screens::ScreenPainter::make(args[1], feed, 2);

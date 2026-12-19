@@ -11,7 +11,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 ### Added
 
 - **Transmitting Auditions:** AUDITION can now compare Kiwis on your own signal. Choose **Listen only** (the default, never transmits), **Manual TX** (a countdown tells you when to key and talk; Nice Rack never keys your radio) or **TUNE** (Nice Rack keys a low-drive tune carrier, after you confirm once). The AUDITION key shows the mode. Both transmitting modes run in short bursts with hard limits: 10 s per transmission, rest between bursts, 60 s per Audition, a busy-frequency check first, and an instant stop on a click, Esc, your own PTT or a lost radio connection.
-- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar and all six Kiwis follow it. It is locked while you transmit and while the radio is disconnected.
+- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar, all six Kiwis and every face's dial follow it. It is locked while you transmit and while the radio is disconnected.
 - **Noise keys on every radio:** NR, NR2, NB (the Kiwi's own noise blanker), SNB, NOTCH and APF, each radio set on its own. Auto-notch stays off in CW, where it would remove the signal.
 - **Listening trim:** BW and FIL step a narrower listening width, the PBT knobs move the passband's edges, AGC steps fast, medium, slow and long, and the SQL knobs set squelch.
 - **RIT** as a listening offset, with the RIT key, the RIT and clarifier knobs and CLEAR. The Kiwi isn't retuned, and the offset survives your tuning.
@@ -32,7 +32,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 
 - **Mouse and keys** is arranged by the rack, the top bar, a radio's knobs and keys, and the keyboard, and scrolls when the window is small. About Nice Rack links to this CHANGELOG.
 - The README, user guide, how-to, install pages and website are brought up to date with all of the above, with new screenshots of every screen.
-- **The Mac app is signed and notarized:** each release's app is signed with a Developer ID and notarized by Apple, so it opens with a double-click instead of right-click Open.
+- **Ready to sign the Mac app:** releases sign it with a Developer ID and have Apple notarize it once the signing secrets are set up ([how](docs/maintaining.md#4-sign-and-notarize-the-mac-app)). Until then it stays unsigned, as before.
 - MN, NCH and the faces' "manual notch" keys are a manual notch now, not a second automatic-notch key.
 - Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.
 - Recordings and the Hearing test always use your radio's filter and medium AGC with no noise reduction, notch, squelch or RIT, whatever each radio is set to for listening (ADR 0007).

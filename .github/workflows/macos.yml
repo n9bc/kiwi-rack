@@ -2,7 +2,8 @@
 # makes NiceRack.app in a zip to try on a Mac. That app is signed only ad hoc (see packaging/macos/bundle.sh).
 # For a release, release.yml asks for `sign`, and a second job signs the app with Brent's Developer ID,
 # has Apple notarize it and staples the ticket, using the secrets of the protected `release` environment:
-# how to set them up is in docs/maintaining.md#4-sign-and-notarize-the-mac-app.
+# how to set them up is in docs/maintaining.md#4-sign-and-notarize-the-mac-app. Until those secrets
+# exist, that job skips signing and the release ships the unsigned app, as it always has.
 # It runs on main, for releases, and by hand (Actions > macOS > Run workflow, on any branch), but not on
 # every pull request, where the quicker Linux build stands in for it. ccache keeps the compiled files
 # between runs.
@@ -112,18 +113,46 @@ jobs:
     env:
       VERSION: ${{ needs.build.outputs.version }}
     steps:
+      - name: Are the signing secrets set up?
+        id: ready
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          missing=""
+          for v in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -z "$missing" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$missing" = " MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID" ]; then
+            # None set up: the release ships the unsigned app.
+            echo "::notice::No signing secrets in the release environment, so this release's Mac app is unsigned."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            # Some but not all: a mistake worth stopping for, not a quiet unsigned release.
+            echo "::error::The release environment is missing:$missing. See docs/maintaining.md, '4. Sign and notarize the Mac app'."
+            exit 1
+          fi
       - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'true'
       - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
         with:
           name: nice-rack-macos
           path: unsigned
       - name: Unpack NiceRack.app
+        if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
           mkdir -p dist
           ditto -x -k "unsigned/NiceRack-$VERSION-macos-arm64.zip" dist
           test -d dist/NiceRack.app
       - name: Load the Developer ID certificate into a keychain of its own
+        if: steps.ready.outputs.ready == 'true'
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -132,12 +161,6 @@ jobs:
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: |
           set -euo pipefail
-          for v in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
-            if [ -z "${!v}" ]; then
-              echo "::error::The release environment has no $v secret. See docs/maintaining.md, '4. Sign and notarize the Mac app'."
-              exit 1
-            fi
-          done
           keychain="$RUNNER_TEMP/signing.keychain-db"
           keychain_password=$(openssl rand -base64 24)
           printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
@@ -156,8 +179,10 @@ jobs:
           echo "IDENTITY=$identity" >> "$GITHUB_ENV"
           printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
       - name: Sign
+        if: steps.ready.outputs.ready == 'true'
         run: packaging/macos/sign.sh dist/NiceRack.app "$IDENTITY"
       - name: Notarize and staple
+        if: steps.ready.outputs.ready == 'true'
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
@@ -180,6 +205,7 @@ jobs:
           # What Gatekeeper will say on a user's Mac.
           spctl --assess --type execute --verbose=4 dist/NiceRack.app
       - name: Check the signed app runs on its own
+        if: steps.ready.outputs.ready == 'true'
         run: |
           # The hardened runtime is on now, so run the programs again as the build job did.
           mkdir -p smoke
@@ -191,13 +217,15 @@ jobs:
           kill -0 "$engine" || { cat smoke/engine.out; exit 1; }
           kill "$engine" || true
       - name: Zip it
+        if: steps.ready.outputs.ready == 'true'
         run: ditto -c -k --keepParent dist/NiceRack.app "dist/NiceRack-$VERSION-macos-arm64.zip"
       - name: Remove the keychain and key
-        if: always()
+        if: always() && steps.ready.outputs.ready == 'true'
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/cert.p12"
       - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
         with:
           name: nice-rack-macos-signed
           path: dist/*.zip

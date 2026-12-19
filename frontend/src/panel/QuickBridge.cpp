@@ -94,10 +94,14 @@ PartsModel::PartsModel(std::vector<Part> parts, TextureStore *textures, QObject 
 {
     m_geometry.resize(m_parts.size());
     m_spin.assign(m_parts.size(), 0);
+    m_press.assign(m_parts.size(), 0);
     for (int i = 0; i < int(m_parts.size()); ++i) {
         const QString &tag = m_parts[i].tag;
         if (tag.isEmpty()) continue;
         m_byTag[tag].push_back(i);
+        // "cap:<control>", "solid:<control>:off", "band:<control>:lit", "push:<control>:lit" ...
+        for (const char *kind : {"cap:", "solid:", "band:", "push:"})
+            if (tag.startsWith(QLatin1String(kind))) m_byKey[tag.section(':', 1, 1)].push_back(i);
     }
 }
 
@@ -128,13 +132,23 @@ QVariant PartsModel::data(const QModelIndex &index, int role) const
         }
         return QVariant::fromValue<QObject *>(g.data());
     }
-    case BaseColorRole: return m.base;
+    case BaseColorRole:
+        // A pressed key is shaded as it sinks into its bezel, so the click shows from straight in front.
+        // A black cap can't get darker, so it greys a little instead, as one catches the light.
+        if (m_press[i] > 0 && m.baseTex.isEmpty()) {
+            const float r = m.base.redF(), g = m.base.greenF(), b = m.base.blueF();
+            if (0.3f * r + 0.6f * g + 0.1f * b < 0.25f) return QColor::fromRgbF(r + 0.16f, g + 0.16f, b + 0.16f, m.base.alphaF());
+            return QColor::fromRgbF(r * 0.55f, g * 0.55f, b * 0.55f, m.base.alphaF());
+        }
+        return m.base;
     case MetalnessRole: return m.metallic;
     case RoughnessRole: return m.roughness;
     case ClearcoatRole: return m.clearcoat;
     case ClearcoatRoughRole: return m.clearcoatRough;
     case SpecularRole: return m.specular;
     case EmissiveRole:
+        // A pressed key with a printed or grained cap lifts a little, as its colour can't shade it.
+        if (m_press[i] > 0 && !m.baseTex.isEmpty()) return QVector3D(0.02f, 0.02f, 0.02f);
         return QVector3D(float(m.emissive.redF()), float(m.emissive.greenF()), float(m.emissive.blueF())) * m.emissiveIntensity;
     case UnlitRole: return m.unlit;
     case BlendRole: return m.blend;
@@ -146,7 +160,7 @@ QVariant PartsModel::data(const QModelIndex &index, int role) const
     case UvScaleRole: return m.uvScale;
     case CastsShadowsRole: return m.castsShadow;
     case VisibleRole: return p.visible;
-    case PositionRole: return p.pivot * 1000;
+    case PositionRole: return p.pivot * 1000 - QVector3D(0, 0, m_press[i]);
     case SpinRole: return -m_spin[i] * 180 / float(M_PI);
     }
     return {};
@@ -160,6 +174,17 @@ void PartsModel::setVisible(const QString &tag, bool on)
         if (m_parts[i].visible == on) continue;
         m_parts[i].visible = on;
         emit dataChanged(index(i), index(i), {VisibleRole});
+    }
+}
+
+void PartsModel::setPressed(const QString &controlId, float depthMm)
+{
+    const auto it = m_byKey.find(controlId);
+    if (it == m_byKey.end()) return;
+    for (int i : *it) {
+        if (m_press[i] == depthMm) continue;
+        m_press[i] = depthMm;
+        emit dataChanged(index(i), index(i), {PositionRole, BaseColorRole, EmissiveRole});
     }
 }
 

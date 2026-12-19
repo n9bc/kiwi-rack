@@ -38,6 +38,7 @@ private:
     QWebSocketServer server_;
     QList<QWebSocket *> clients_;
     QTimer stateTimer_;
+    QTimer vfoReport_;
 };
 
 }  // namespace kr::rack

@@ -47,7 +47,8 @@ jobs:
   macos:
     needs: check
     uses: ./.github/workflows/macos.yml
-    # Signed with Brent's Developer ID and notarized by Apple, from the release environment's secrets.
+    # Signed with Brent's Developer ID and notarized by Apple when the release environment has the
+    # signing secrets; unsigned otherwise.
     with:
       sign: true
 
@@ -69,8 +70,13 @@ jobs:
           set -euo pipefail
           mkdir dist
           # Arch's makepkg may also make a nice-rack-debug package, which isn't for users. The Mac zip is
-          # the signed one; the build job's unsigned zip of the same name is left out.
-          find artifacts -type f ! -name 'nice-rack-debug-*' ! -path 'artifacts/nice-rack-macos/*' \( -name 'nice-rack-*.pkg.tar.zst' -o -name "NiceRack-$VERSION-setup.exe" \
+          # the signed one when there is one, and the build job's unsigned one otherwise.
+          skip_mac=/nothing
+          if [ -d artifacts/nice-rack-macos-signed ]; then
+            skip_mac='artifacts/nice-rack-macos/*'
+            echo "MAC_SIGNED=true" >> "$GITHUB_ENV"
+          fi
+          find artifacts -type f ! -name 'nice-rack-debug-*' ! -path "$skip_mac" \( -name 'nice-rack-*.pkg.tar.zst' -o -name "NiceRack-$VERSION-setup.exe" \
                -o -name "NiceRack-$VERSION-windows-x64.zip" -o -name "NiceRack-$VERSION-macos-arm64.zip" \) \
                -exec cp {} dist/ \;
           ls -l dist
@@ -86,6 +92,11 @@ jobs:
             on { print }
           ' CHANGELOG.md > notes.md
           linux=$(cd dist && ls nice-rack-*.pkg.tar.zst)
+          if [ "${MAC_SIGNED:-}" = true ]; then
+            mac="Unzip and open **NiceRack**. It's signed and notarized by Apple."
+          else
+            mac="Unzip and drag **NiceRack** to Applications. It isn't notarized by Apple, so the first time macOS blocks it: click **Done**, then **System Settings → Privacy & Security → Open Anyway**. Or run \`xattr -dr com.apple.quarantine /Applications/NiceRack.app\` in Terminal."
+          fi
           cat >> notes.md <<EOF
 
           ## Downloads
@@ -95,7 +106,7 @@ jobs:
           | Linux (CachyOS and other Arch-based) | \`$linux\` | \`sudo pacman -U $linux\` |
           | Windows 10 and 11 (64-bit) | \`NiceRack-$VERSION-setup.exe\` | The installer. Windows SmartScreen may warn the first time: **More info**, then **Run anyway**. |
           | Windows, no installer | \`NiceRack-$VERSION-windows-x64.zip\` | Unzip anywhere and run \`nicerack.exe\`. |
-          | Mac (Apple silicon) | \`NiceRack-$VERSION-macos-arm64.zip\` | Unzip and open **NiceRack**. It's signed and notarized by Apple. |
+          | Mac (Apple silicon) | \`NiceRack-$VERSION-macos-arm64.zip\` | $mac |
 
           \`SHA256SUMS.txt\` has each file's checksum. Before you press AUDITION, set your own callsign: [how](https://github.com/${{ github.repository }}/blob/main/docs/user-guide.md#your-callsign).
           EOF

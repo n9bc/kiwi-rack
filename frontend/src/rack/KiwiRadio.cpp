@@ -126,7 +126,7 @@ void KiwiRadio::update(const RackState *state)
     m_radioConnected = state && state->radioConnected;
     m_keyed = state && state->keyed;
     m_vfoKnown = state && state->vfo && state->vfo->displayHz > 0;
-    if (m_keyed) m_tuneAsked.reset();
+    if (m_keyed) tuneAsked().reset();
     // The dial shows LOCK while it cannot move the radio.
     m_snap.session.vfoLocked = !canTune();
     const FrontEndState *fe = state ? state->frontEnd(m_index) : nullptr;
@@ -171,12 +171,8 @@ void KiwiRadio::update(const RackState *state)
                                           "SPEC", "DRM", "CW"};
         const QString mode = v->mode.toUpper();
         if (modes.contains(mode)) m_snap.main.mode = mode;
-        if (m_tuneAsked && m_clock.elapsed() < m_tuneAsked->second)
-            m_snap.main.frequencyHz = qint64(std::llround(m_tuneAsked->first));
-        else {
-            m_tuneAsked.reset();
-            m_snap.main.frequencyHz = qint64(std::llround(v->displayHz));
-        }
+        if (const auto asked = askedHz()) m_snap.main.frequencyHz = qint64(std::llround(*asked));
+        else m_snap.main.frequencyHz = qint64(std::llround(v->displayHz));
         m_masterLowHz = v->filterLowHz;
         m_masterHighHz = v->filterHighHz;
         // What is heard: the listening filter, when one is set.
@@ -226,6 +222,8 @@ void KiwiRadio::tick()
         if (m_snap.phase == screens::Phase::Streaming) takeSpectrum(sp->bins);
     }
     if (m_snap.phase != screens::Phase::Streaming && m_feed.spectrum()) m_feed.clear();
+    // A dial turned on another face shows here at once, not at the engine's next report.
+    showAsked();
     refreshFace();
     paintScreens();
 }
@@ -317,8 +315,13 @@ void KiwiRadio::nextView(ScreenID screen)
 
 int KiwiRadio::encoderJob(int e) const
 {
-    const int n = int(encoderJobs(e).size());
-    return std::clamp(m_prefs.value(QString("radio%1/encoder%2").arg(m_index).arg(e), 0).toInt(), 0, n - 1);
+    const auto jobs = encoderJobs(e);
+    const int n = int(jobs.size());
+    const int stored = std::clamp(m_prefs.value(QString("radio%1/encoder%2").arg(m_index).arg(e), 0).toInt(), 0, n - 1);
+    // A job that does nothing on a Kiwi (E2 starts on DRIVE) gives way to the next that does.
+    for (int i = 0; i < n; ++i)
+        if (worksAction(jobs[(stored + i) % n].action)) return (stored + i) % n;
+    return stored;
 }
 
 // MARK: What the face shows
@@ -355,7 +358,7 @@ bool KiwiRadio::lit(const Action &a) const
     }
     case Act::NrMode: return m_fe.listen.nr > 0;
     case Act::Bandwidth:
-    case Act::FilterCycle: return a.rx == Rx::Main && (m_fe.listen.widthHz > 0 || m_fe.listen.shiftHz != 0);
+    case Act::FilterCycle: return m_fe.listen.widthHz > 0 || m_fe.listen.shiftHz != 0;
     case Act::Rit: return m_fe.listen.rit;
     case Act::AutoLna: return m_fe.listen.autoRf;
     case Act::Lna: return m_fe.overloaded;
@@ -404,6 +407,7 @@ std::optional<QString> KiwiRadio::setting(const Action &a) const
     case Act::TuningStep:
     case Act::WheelStep: return QString("%1 Hz").arg(pref("step", 10));
     case Act::AgcThreshold:
+    case Act::AutoAgcMargin:
     case Act::AutoAgc: return QString("%1 %2 dB").arg(agcName(m_fe.listen.agc).toUpper()).arg(m_fe.listen.agcTopDb);
     case Act::NotchOffset:
     case Act::NotchWidth:
@@ -510,8 +514,19 @@ void KiwiRadio::refreshFace()
         if (c.hold && lit(*c.hold)) heldIds.insert(c.id);
         const Action a = encoderAction(c.action);
         if (c.action.kind == Act::Encoder) continue;
+        // Every face's main dial sits at the angle of the one shared frequency, so the six turn
+        // together, whichever dial (or the radio's own knob) moved it.
+        if (a.kind == Act::Tune) m_face->setSpin(c.id, dialAngle(double(m_snap.main.frequencyHz)));
         if (a.kind == Act::Volume) m_face->setKnob(c.id, m_snap.audio.volume);
-        if (a.kind == Act::AgcThreshold) m_face->setKnob(c.id, (m_fe.listen.agcTopDb - 20) / 100.0);
+        if (a.kind == Act::AgcThreshold || a.kind == Act::AutoAgcMargin) m_face->setKnob(c.id, (m_fe.listen.agcTopDb - 20) / 100.0);
+        if (a.kind == Act::RitXitOffset) m_face->setKnob(c.id, 0.5 + (m_fe.listen.rit ? m_fe.listen.ritHz : 0) / 4000.0);
+        if (a.kind == Act::PassbandLow || a.kind == Act::PassbandHigh) {
+            // Each PBT knob turns with its edge: straight up at your radio's own filter.
+            const ListenState &l = m_fe.listen;
+            const int spread = l.widthHz > 0 ? (l.widthHz - radioWidthHz()) / 2 : 0;
+            const int moved = a.kind == Act::PassbandHigh ? l.shiftHz + spread : l.shiftHz - spread;
+            m_face->setKnob(c.id, 0.5 + (a.kind == Act::PassbandHigh ? moved : -moved) / 6000.0);
+        }
         if (a.kind == Act::NotchOffset) m_face->setKnob(c.id, (m_fe.listen.notchHz - 100) / 3900.0);
         if (a.kind == Act::NotchWidth) m_face->setKnob(c.id, (m_fe.listen.notchWidthHz - 20) / 580.0);
         if (a.kind == Act::Level && a.arg == "squelch") m_face->setKnob(c.id, m_fe.listen.squelch / 100.0);
@@ -566,6 +581,7 @@ bool KiwiRadio::worksAction(const Action &a)
     case Act::WheelStep:
     // AGC, the manual notch, zero beat and the filter lock.
     case Act::AgcThreshold:
+    case Act::AutoAgcMargin:
     case Act::AgcOff:
     case Act::AutoAgc:
     case Act::NotchOffset:
@@ -575,7 +591,7 @@ bool KiwiRadio::worksAction(const Action &a)
     case Act::Exit: return true;
     case Act::Level: return a.arg == "squelch" || a.arg == "nb" || a.arg == "apfGainDb";
     case Act::Bandwidth:
-    case Act::FilterCycle: return a.rx == Rx::Main;
+    case Act::FilterCycle: return true;
     case Act::Dsp: return QStringList{"nr", "lms", "nnr", "nb", "snb", "anf", "nf", "apf", "sq"}.contains(a.arg);
     case Act::NrMode:
     case Act::AgcMode:
@@ -623,6 +639,38 @@ void KiwiRadio::tellVolume()
     if (m_audio) m_audio->setVolume(m_index, m_snap.audio.muted ? 0 : m_snap.audio.volume);
 }
 
+QElapsedTimer &KiwiRadio::sharedClock()
+{
+    static QElapsedTimer clock = [] { QElapsedTimer t; t.start(); return t; }();
+    return clock;
+}
+
+std::optional<std::pair<double, qint64>> &KiwiRadio::tuneAsked()
+{
+    static std::optional<std::pair<double, qint64>> asked;
+    return asked;
+}
+
+std::optional<double> KiwiRadio::askedHz()
+{
+    auto &asked = tuneAsked();
+    if (asked && sharedClock().elapsed() >= asked->second) asked.reset();
+    return asked ? std::optional(asked->first) : std::nullopt;
+}
+
+void KiwiRadio::showAsked()
+{
+    const auto asked = askedHz();
+    if (!asked) return;
+    m_snap.main.frequencyHz = m_snap.sub.frequencyHz = m_snap.display.mainCarrierHz = qint64(std::llround(*asked));
+}
+
+double KiwiRadio::dialAngle(double hz)
+{
+    // As far round as the dial turns when dragged there: 0.12 rad a 10 Hz step.
+    return std::fmod(hz / dragStepHz * 0.12, 2 * M_PI);
+}
+
 bool KiwiRadio::canTune() const
 {
     return m_radioConnected && m_vfoKnown && !m_keyed;
@@ -631,16 +679,15 @@ bool KiwiRadio::canTune() const
 void KiwiRadio::tuneBy(int detents, double stepHz)
 {
     if (!canTune()) return;
-    const qint64 now = m_clock.elapsed();
-    const double from = m_tuneAsked && now < m_tuneAsked->second ? m_tuneAsked->first : double(m_snap.main.frequencyHz);
+    const double from = askedHz().value_or(double(m_snap.main.frequencyHz));
     if (from <= 0) return;
     // Land on the step, as a radio's dial does: the first detent from 7,151,234 goes to 7,151,240.
     double to = std::round(from / stepHz) * stepHz;
     if (to == from || (detents > 0) != (to > from)) to += detents * stepHz;
     else to += (detents - (detents > 0 ? 1 : -1)) * stepHz;
     if (to <= 0) return;
-    m_tuneAsked = std::pair{to, now + tuneHoldMs};
-    m_snap.main.frequencyHz = m_snap.sub.frequencyHz = m_snap.display.mainCarrierHz = qint64(std::llround(to));
+    tuneAsked() = std::pair{to, sharedClock().elapsed() + tuneHoldMs};
+    showAsked();
     m_engine->tune(to);
 }
 
@@ -656,10 +703,17 @@ void KiwiRadio::press(const Action &a)
         m_prefs.setValue(key, !m_prefs.value(key).toBool());
         break;
     }
-    case Act::EncoderNext:
-        m_prefs.setValue(QString("radio%1/encoder%2").arg(m_index).arg(a.n),
-                         (encoderJob(a.n) + 1) % int(encoderJobs(a.n).size()));
+    case Act::EncoderNext: {
+        // Only the jobs that work a Kiwi: E2 skips DRIVE, MIC and TUNE PWR, E1 skips MON.
+        const auto jobs = encoderJobs(a.n);
+        int next = encoderJob(a.n);
+        for (int i = 0; i < int(jobs.size()); ++i) {
+            next = (next + 1) % int(jobs.size());
+            if (worksAction(jobs[next].action)) break;
+        }
+        m_prefs.setValue(QString("radio%1/encoder%2").arg(m_index).arg(a.n), next);
         break;
+    }
     case Act::Mute:
     case Act::ReceiverOn:
     case Act::Volume: // a press on the AF knob
@@ -703,7 +757,7 @@ void KiwiRadio::press(const Action &a)
     }
     case Act::Bandwidth:
     case Act::FilterCycle: {
-        if (a.rx != Rx::Main || pref("bwLock", 0)) break;
+        if (pref("bwLock", 0)) break;
         const QVector<int> steps = widthSteps(m_snap.main.mode);
         const int now = int(steps.indexOf(m_fe.listen.widthHz));
         changeListen({{"widthHz", steps[(now + 1) % steps.size()]}, {"shiftHz", 0}});
@@ -808,7 +862,7 @@ void KiwiRadio::turnControl(const Control &c, int detents, double tuneStepHz)
     } else if (a.kind == Act::RitXitOffset) {
         // Turning the RIT knob switches RIT on, as on a radio. STEP sets how far a detent goes.
         changeListen({{"ritHz", std::clamp(m_fe.listen.ritHz + detents * pref("step", 10), -9999, 9999)}, {"rit", true}});
-    } else if (a.kind == Act::AgcThreshold) {
+    } else if (a.kind == Act::AgcThreshold || a.kind == Act::AutoAgcMargin) {
         changeListen({{"agcTopDb", std::clamp(m_fe.listen.agcTopDb + detents, 20, 120)}});
     } else if (a.kind == Act::NotchOffset) {
         // Turning the notch knob switches the manual notch on.
@@ -822,7 +876,7 @@ void KiwiRadio::turnControl(const Control &c, int detents, double tuneStepHz)
         if (!canTune()) return;     // locked: the dial stays still, as a locked radio's does
         tuneBy(detents, tuneStepHz);
     }
-    if (c.action.kind == Act::Encoder || c.action.kind == Act::Tune) {
+    if (c.action.kind == Act::Encoder) {
         // A free-running knob: its mark turns with the hand.
         m_spins[c.id] += detents * 0.12;
         m_face->setSpin(c.id, m_spins[c.id]);
@@ -844,7 +898,10 @@ void KiwiRadio::pointerDown(const QString &controlId)
     m_holdFired = false;
     m_dragSent = 0;
     const Control *c = m_face->layout().control(controlId);
-    if (c && !c->isKnob()) m_holdTimer.start(int(holdMs));
+    if (c && !c->isKnob()) {
+        m_holdTimer.start(int(holdMs));
+        m_face->setPressed(controlId, true);
+    }
 }
 
 void KiwiRadio::pointerMoved(double dx, double dy)
@@ -869,6 +926,7 @@ void KiwiRadio::pointerMoved(double dx, double dy)
 void KiwiRadio::pointerEnded()
 {
     m_holdTimer.stop();
+    if (!m_pressId.isEmpty()) m_face->setPressed(m_pressId, false);
     if (!m_pressId.isEmpty() && !m_pressMoved && !m_holdFired) tap();
     m_pressId.clear();
 }
@@ -876,6 +934,7 @@ void KiwiRadio::pointerEnded()
 void KiwiRadio::pointerCancelled()
 {
     m_holdTimer.stop();
+    if (!m_pressId.isEmpty()) m_face->setPressed(m_pressId, false);
     m_pressId.clear();
 }
 

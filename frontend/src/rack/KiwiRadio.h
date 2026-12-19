@@ -84,6 +84,17 @@ private:
     /// Whether the main dial may move the radio now: it is connected, its frequency is known and it
     /// is not transmitting.
     bool canTune() const;
+    /// The main dial's angle for a frequency, radians.
+    static double dialAngle(double hz);
+    /// The frequency a main dial last asked the radio for, and until when it stands (sharedClock()
+    /// ms), held until the radio has had time to report it. There is one radio, so the six faces
+    /// share it: every face's readout and dial show it at once, a spin adds each step to it rather
+    /// than to an older report, and nothing jumps back between reports.
+    static std::optional<std::pair<double, qint64>> &tuneAsked();
+    static QElapsedTimer &sharedClock();
+    static std::optional<double> askedHz();
+    /// Puts the asked-for frequency, while it stands, on this face's readouts.
+    void showAsked();
     /// Sends a change to this radio's listening settings, and shows it at once.
     void changeListen(const QJsonObject &delta);
     /// The listening filter's width and shift as the PBT knobs move its edges (audio Hz).
@@ -125,10 +136,6 @@ private:
     std::optional<bool> m_memoryNote;
     /// The RF gain just asked for, held until the engine has had time to confirm it.
     std::optional<std::pair<int, qint64>> m_asked;
-    /// The frequency the main dial last asked the radio for, held until the radio has had time to
-    /// report it. While the dial spins each step adds to this, not to an older report, and the
-    /// readout does not jump back between reports.
-    std::optional<std::pair<double, qint64>> m_tuneAsked;
     bool m_radioConnected = false, m_keyed = false, m_vfoKnown = false;
     quint64 m_spectrumSerial = 0;
     QVector<float> m_average, m_peak;

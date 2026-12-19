@@ -77,7 +77,7 @@ makepkg -si</code></pre>
     <p class="note">The installer isn't signed yet, so the first time Windows SmartScreen may say it "protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
 
     <h3 id="macos">macOS</h3>
-    <p>Download <code>NiceRack-&lt;version&gt;-macos-arm64.zip</code> from the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a> and unzip it, then open <strong>NiceRack</strong>. Releases are signed and notarized by Apple. It needs an Apple silicon Mac and macOS 13 or later. Or build it from source with <a href="https://brew.sh">Homebrew</a>:</p>
+    <p>Download <code>NiceRack-&lt;version&gt;-macos-arm64.zip</code> from the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a> and unzip it. It isn't notarized by Apple yet. The first time you open it, macOS says it can't check it for malicious software. Click <strong>Done</strong>, then open <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to NiceRack. Or in Terminal, run <code>xattr -dr com.apple.quarantine /Applications/NiceRack.app</code>. It needs an Apple silicon Mac and macOS 13 or later. Or build it from source with <a href="https://brew.sh">Homebrew</a>:</p>
 <pre><code>brew install cmake ninja qt fftw
 git clone https://github.com/n9bc/kiwi-rack.git &amp;&amp; cd kiwi-rack
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"

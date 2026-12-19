@@ -30,7 +30,7 @@ Nice Rack is two programs that install together:
 
 You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over `ws://127.0.0.1:40110`, on your own computer only.
 
-Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings. The only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
+Nice Rack is a TCI **client**. It follows your SDR program and never keys it or changes its settings, unless you turn on [TUNE Audition](#transmitting-auditions). Otherwise the only thing it ever asks of your radio is a new frequency, when you turn the main tuning knob on one of the faces. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
 
 ## Your callsign
 

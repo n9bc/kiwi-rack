@@ -42,7 +42,7 @@ packaging/windows/bundle.sh build dist/NiceRack
 
 ## macOS
 
-Each release on the [Releases page](https://github.com/n9bc/kiwi-rack/releases) has `NiceRack-<version>-macos-arm64.zip` for Apple silicon Macs, and every build on GitHub makes one too (the **macOS** workflow's download). The release's app is signed and notarized by Apple, so it opens like any other. The builds on the Actions page aren't: right-click those and choose **Open** the first time. To build it yourself with [Homebrew](https://brew.sh):
+Each release on the [Releases page](https://github.com/n9bc/kiwi-rack/releases) has `NiceRack-<version>-macos-arm64.zip` for Apple silicon Macs, and every build on GitHub makes one too (the **macOS** workflow's download). It isn't notarized by Apple yet. The first time you open it, macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or in Terminal, run `xattr -dr com.apple.quarantine` followed by the app's path (such as `/Applications/NiceRack.app`). Right-click **Open** no longer gets past this on recent macOS. To build it yourself with [Homebrew](https://brew.sh):
 
 ```sh
 brew install cmake ninja qt fftw
