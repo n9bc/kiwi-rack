@@ -39,6 +39,7 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
     const auto &h = r.hearing;
     QJsonObject flags{{"noiseUnreliable", h.noiseUnreliable},
                       {"clipping", h.clipped},
+                      {"adcOverflow", r.adcOverflow},
                       {"dropped", r.dropped}};
     return QJsonObject{
         {"remoteReceiver", r.frontEndName},
@@ -54,6 +55,7 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
         {"localOffsetHz", r.offsetHz},
         {"manualGain", r.manualGain},
         {"agc", "medium"},
+        {"kiwiNoiseBlanker", r.noiseBlanker},
         {"delaySeconds", r.delaySeconds},
         {"delayMeasured", r.delayMeasured},
         {"noiseDb", h.noiseDb},
@@ -176,8 +178,16 @@ void Rack::start() {
     for (auto &fe : frontEnds_) {
         if (fe->favorite().poweredOn) fe->powerOn();
     }
+    openTci();
+}
+
+void Rack::openTci() {
     tci_ = std::make_unique<kr::tci::TciClient>(config_.tci);
     connect(tci_.get(), &kr::tci::TciClient::command, &vfo_, &MasterVfo::apply);
+    connect(tci_.get(), &kr::tci::TciClient::command, this, [this](const kr::tci::Command &c) {
+        // Lamps on the faces follow the radio's transmit state.
+        if (c.name == u"trx" || c.name == u"tune" || c.name == u"split_enable") emit settingsChanged();
+    });
     connect(tci_.get(), &kr::tci::TciClient::connectedChanged, this, [this](bool c) {
         // The Rack keeps receiving on the last Master VFO while the radio is gone.
         qCInfo(lcRack) << (c ? "radio connected" : "radio disconnected");
@@ -208,6 +218,24 @@ void Rack::sendRadioTune() {
         tci_->send(QStringLiteral("vfo:0,0,%1;").arg(qlonglong(radioTunePendingHz_)));
     radioTunePendingHz_ = 0.0;
     radioTuneGap_.start();
+}
+
+bool Rack::setTciUrl(const QString &url) {
+    const QUrl u(url.trimmed());
+    if (!u.isValid() || (u.scheme() != u"ws" && u.scheme() != u"wss") || u.host().isEmpty()) return false;
+    if (u == config_.tci) return true;
+    config_.tci = u;
+    saveConfig();
+    if (tci_) {
+        tci_.reset();
+        if (radioConnected_) {
+            radioConnected_ = false;
+            emit radioConnectedChanged(false);
+        }
+        openTci();
+    }
+    emit settingsChanged();
+    return true;
 }
 
 void Rack::setMuteOnTx(bool on) {

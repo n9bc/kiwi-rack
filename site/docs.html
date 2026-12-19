@@ -54,8 +54,7 @@
     <p class="note"><strong>Beta.</strong> Nice Rack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
 
     <h2 id="callsign">Your callsign</h2>
-    <p>Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>KA0XYZ</code>, a placeholder. Start Nice Rack once so it writes the file, close it, and set your own call before you press AUDITION:</p>
-<pre><code>"clientName": "W1AW"</code></pre>
+    <p>Every KiwiSDR shows its owner the name each listener connects with. The first time you start Nice Rack, a <strong>Welcome</strong> window asks for your callsign, and Nice Rack connects to no Kiwi until you set it. Change it later under the <strong>⚙</strong> gear, <strong>Settings…</strong>, or with a radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It is saved as <code>clientName</code> in the <a href="#settings">settings file</a>.</p>
 
     <h2 id="install">Install</h2>
     <p>Each release, with downloads for Linux, Windows and Apple silicon Macs, is on the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a>. Betas are marked as pre-releases.</p>
@@ -108,11 +107,11 @@ build/bin/nicerack</code></pre>
     <ul>
       <li>Click anywhere on a radio that isn't a working control to make it the <strong>Solo</strong> radio, the one you hear. It's outlined in cyan. The <strong>RX</strong> switch in the top bar turns the sound on and off.</li>
       <li>Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio. Double-click again, or press <strong>Esc</strong>, to go back.</li>
-      <li>The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.</li>
+      <li>The knobs, keys and soft keys that mean something on a KiwiSDR work and say what they do: power, volume, mute, RF gain, record, the screen keys, the noise keys (NR, NB, NOTCH, APF), BW and PBT, AGC and AGC-T, SQL, RIT, Z-BEAT, the manual notch, AUTO RF, REPLAY, the scope keys (ZOOM, dB SPAN, AVG, PEAK HOLD, SPEED), TIME LEFT, ANT (station picker) and RACK 1-3 (hold to store the six stations, tap to recall). They change only what you hear, never your recordings. Drag a knob or use the scroll wheel over it. Hold a key for its second job. The <a href="https://github.com/n9bc/kiwi-rack/blob/main/docs/user-guide.md#the-faceplate-keys-and-knobs">user guide</a> lists them all.</li>
       <li>The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.</li>
-      <li>Band, mode and filter follow your radio, so those controls on the faces only select the radio.</li>
+      <li>Band and mode follow your radio, so the band and mode keys are lamps that light for your radio's band and mode. ON AIR, TX and TUNE light while your radio transmits or tunes; Nice Rack never keys it.</li>
       <li>Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow VFO B while you transmit.</li>
-      <li>Nice Rack works in USB, LSB, CW and AM. AGC is fixed at medium on every radio so they compare fairly.</li>
+      <li>Nice Rack works in USB, LSB, CW, AM, DIGU and DIGL. Recordings always use your radio's filter and medium AGC, so the six compare fairly.</li>
     </ul>
 
     <h2 id="audition">AUDITION</h2>

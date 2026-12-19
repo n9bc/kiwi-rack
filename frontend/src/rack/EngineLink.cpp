@@ -33,6 +33,17 @@ RackState RackState::parse(const QJsonObject &o)
     s.radioConnected = o["radioConnected"].toBool();
     s.keyed = o["keyed"].toBool();
     s.recordingsRoot = o["recordingsRoot"].toString();
+    s.clientName = o["clientName"].toString();
+    s.callsignSet = o["callsignSet"].toBool(true);
+    s.transmitting = o["transmitting"].toBool();
+    s.tuneOn = o["tuneOn"].toBool();
+    s.split = o["split"].toBool();
+    {
+        const auto t = o["settings"].toObject();
+        s.settings = SettingsState{t["tci"].toString(), t["homeGrid"].toString(), t["auditionGrid"].toString(),
+                                   t["hasHome"].toBool(), t["hearingThresholdDb"].toDouble(15),
+                                   t["auditionRadiusMiles"].toDouble(), t["auditionSpreadMiles"].toDouble()};
+    }
     if (o["vfo"].isObject()) {
         const auto v = o["vfo"].toObject();
         s.vfo = VfoState{v["displayHz"].toDouble(), v["centerHz"].toDouble(), v["mode"].toString(),
@@ -52,6 +63,18 @@ RackState RackState::parse(const QJsonObject &o)
         fe.gain = f["gain"].toDouble();
         fe.recording = f["recording"].toBool();
         fe.autoPick = f["auto"].toBool();
+        const auto l = f["listen"].toObject();
+        fe.listen = ListenState{l["nr"].toInt(), l["notch"].toBool(), l["nb"].toBool(), l["snb"].toBool(),
+                                l["apf"].toBool(), l["widthHz"].toInt(), l["shiftHz"].toInt(), l["agc"].toInt(3),
+                                l["squelch"].toInt(), l["ritHz"].toInt(), l["rit"].toBool(), l["autoRf"].toBool(),
+                                l["agcTopDb"].toInt(80), l["manualNotch"].toBool(), l["notchHz"].toInt(1000),
+                                l["notchWidthHz"].toInt(100), l["nbThreshold"].toInt(50), l["apfGainDb"].toInt(6)};
+        fe.listenLowHz = f["listenLowHz"].toDouble();
+        fe.listenHighHz = f["listenHighHz"].toDouble();
+        fe.overloaded = f["overloaded"].toBool();
+        fe.adcOverflow = f["adcOverflow"].toBool();
+        fe.timeLeftSeconds = f["timeLeftSeconds"].toInt(-1);
+        fe.timeLimit = f["timeLimit"].toInt();
         s.frontEnds.push_back(fe);
     }
     if (o["lastOver"].isObject()) {
@@ -60,7 +83,8 @@ RackState RackState::parse(const QJsonObject &o)
     }
     if (o["audition"].isObject()) {
         const auto a = o["audition"].toObject();
-        s.audition = Audition{a["running"].toBool(), a["done"].toInt(), a["total"].toInt(), a["results"].toInt()};
+        s.audition = Audition{a["running"].toBool(), a["done"].toInt(), a["total"].toInt(), a["results"].toInt(),
+                              a["region"].toString()};
     }
     s.directoryStations = o["directoryStations"].toInt();
     return s;

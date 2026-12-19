@@ -7,6 +7,7 @@
 - [Your callsign](#your-callsign)
 - [The window](#the-window)
 - [Using the rack](#using-the-rack)
+- [The faceplate keys and knobs](#the-faceplate-keys-and-knobs)
 - [AUDITION](#audition)
 - [Recordings and the Hearing test](#recordings-and-the-hearing-test)
 - [Settings file](#settings-file)
@@ -31,13 +32,9 @@ Nice Rack is a TCI **client**. It listens to your SDR program and never keys it,
 
 ## Your callsign
 
-Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses the `clientName` in the [settings file](#settings-file), and it starts out as `KA0XYZ`, a placeholder that Nice Rack writes into the file the first time it runs. Set it to your own before you connect to any Kiwi:
+Every KiwiSDR shows its owner the name each listener connects with. The first time you start Nice Rack, a **Welcome** window asks for your callsign. Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set it: the placeholder `KA0XYZ` has the form of a real callsign and could be someone else's.
 
-```json
-"clientName": "W1AW"
-```
-
-The quickest way to the file is the **⚙** gear, then **Open settings folder (rack.json)**. Close Nice Rack before you edit the file, then start it again. Until you change it, the engine log warns that the callsign is still `KA0XYZ`.
+To change it later, click the **⚙** gear and choose **Settings…**, or press a radio's **MENU** or **SETTINGS** key. The same window sets your grid square, your radio's TCI address, the Hearing test's threshold and where AUDITION looks. Everything is saved to the [settings file](#settings-file), as `clientName` for the callsign.
 
 ## The window
 
@@ -48,13 +45,13 @@ The quickest way to the file is the **⚙** gear, then **Open settings folder (r
 | Control | What it does |
 |---|---|
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
-| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The menu under it picks United States, Australia or Worldwide. |
+| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. |
 | **RX** | Mutes and unmutes what you hear. |
-| **⚙** (top right) | Settings: **Mute on TX** (silences the rack while you transmit; recording carries on), **Open settings folder** (where `rack.json` lives, for your callsign), Mouse and keys, and About. |
+| **⚙** (top right) | **Settings…** (callsign, grid square, TCI address, Hearing threshold, Audition region and area), **Mute on TX** (silences the rack while you transmit; recording carries on), **Open settings folder** (where `rack.json` lives), Mouse and keys, and About. |
 | **Help** (menu bar) | User guide (**F1**), How-to, Mouse and keys, Report a problem, and About Nice Rack. |
 | Frequency and mode | Your radio's frequency and mode, as it reports them over TCI. |
 | Radio connected, Engine running | Green when the engine has your radio over TCI, and when the window has the engine. |
-| Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. The signal in dBm and the radio's volume are on the right. |
+| Station name above each face | Click it to open the station picker. **PINNED** means you chose the station; **AUTO** means AUDITION may change it. **SOLO** marks the radio you hear. **OVL** in red means the Kiwi is overloading. **⏳ 14 min** is the time that Kiwi's owner allows each listener before it disconnects you (orange in the last 5 minutes). The signal in dBm and the radio's volume are on the right. |
 | Radio name beside it (990 ▾) | Linux and Windows. Click it to choose which radio hangs in that slot: 7760, 990, 7851, 9000D, HL2 Robyn or HL2-DUO. Any radio can go in any slot, and the same radio can fill several slots. The station stays with the slot; only the face changes. Nice Rack remembers your choice. |
 
 ## Using the rack
@@ -63,7 +60,7 @@ The quickest way to the file is the **⚙** gear, then **Open settings folder (r
 
 - Click anywhere on a radio that isn't a working control to select it: it becomes the **Solo** radio, the one you hear, outlined in cyan. Clicking it again leaves it selected.
 - The **RX** switch in the top bar mutes and unmutes what you hear. It's remembered for next time.
-- The **⚙** gear in the top-right corner holds **Mute on TX**, a shortcut to the folder with your settings file, and About Nice Rack.
+- The **⚙** gear in the top-right corner holds **Settings…**, **Mute on TX**, a shortcut to the folder with your settings file, and About Nice Rack.
 - Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio, so you keep hearing it while the others stay silent. Double-click it again, or press **Esc**, to see the whole rack; it stays the Solo radio.
 - The **Help** menu opens this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
 
@@ -72,14 +69,53 @@ The quickest way to the file is the **⚙** gear, then **Open settings folder (r
 ![The Mouse and keys window from the Help menu](../site/img/screen-keys.png)
 
 ![About Nice Rack, with the version, licence and credits](../site/img/screen-about.png)
-- The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job. Many other controls are drawn but don't do anything yet.
+- The knobs, keys and soft keys that mean something on a KiwiSDR work, and say what they do: see [The faceplate keys and knobs](#the-faceplate-keys-and-knobs). Drag a knob or use the scroll wheel over it. Hold a key for its second job. Some controls are still drawn but don't do anything.
 - The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.
-- Band, mode and filter follow your radio, so those controls on the faces only select the radio.
+- Band and mode follow your radio, so the band and mode keys are lamps: they light for your radio's band and mode, and a click only selects the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
-- Nice Rack works in **USB, LSB, CW and AM**. In any other mode (DIGU, FM and so on) the radios stay where they were and show "mode not supported".
-- AGC is fixed at medium on every radio, so they compare fairly.
+- Nice Rack works in **USB, LSB, CW, AM, DIGU and DIGL** (a data mode is heard as upper or lower sideband). In any other mode (FM and so on) the radios stay where they were and show "mode not supported".
+- Recordings and the Hearing test always use your radio's filter, medium AGC and no noise reduction, so the six radios compare fairly, whatever each one is set to for listening.
 - A radio whose Kiwi can't receive your frequency sits idle and is left out of the Hearing test.
 - Powering a radio off with its power key releases its Kiwi channel at once.
+
+## The faceplate keys and knobs
+
+Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label where that label says what it does on a Kiwi, and is relabelled or left blank where it wouldn't. These change **only what you hear from that radio**. Recordings and the Hearing test never use them, and each radio keeps its own settings when AUDITION or the picker changes its station.
+
+| Keys and knobs | What they do |
+|---|---|
+| **NR**, **NR1**, **LMS** | Noise reduction (WDSP's LMS noise reduction). |
+| **NR2**, **NNR**, **NR MODE** | The stronger spectral noise reduction; **NR MODE** steps off, NR, NR2. |
+| **NB**, **NB1** | The Kiwi's own noise blanker, for clicks and ignition noise. It runs at the Kiwi, so it stays on during an Over and the recording's info file says so. |
+| **SNB**, **NB2** | WDSP's spectral noise blanker. |
+| **NOTCH**, **ANF**, **A.NCH** | Automatic notch for steady carriers. It stays off in CW, where it would notch the signal away. |
+| **MN**, **NCH**, and a manual-notch **NOTCH** key | One manual notch. The **NOTCH** / **NTCH** knobs move it (turning one switches it on) and the **NOTCH W** / width knobs set its width. |
+| **APF** | CW peaking filter at your CW pitch. CW only. The **APF** gain knobs set how much it lifts the note. |
+| **NB** level knobs | The Kiwi's noise blanker threshold. |
+| **BW**, **FIL**, **FIL/SEL** | Steps the listening width: your radio's own filter, then narrower ones (2.4k, 1.8k, 1.2k and 500 Hz in SSB; 500, 250 and 100 Hz in CW). The key lights while a radio is narrower than yours. |
+| **TWIN-PBT**, **PBT LOW ◎ HIGH**, **HIGH ◎ LOW** knobs | Move the listening passband's low and high edges. **PBT CL** puts it back to your radio's filter. |
+| **AGC** | Steps fast, medium, slow and long. |
+| **AGC-T** knobs | The AGC's most gain, 20-120 dB (80 normally): turn it down to keep the band noise quieter between signals. **AGC OFF** switches the AGC off; **A-AGC** / **AUTO AGC** puts it back to medium at 80 dB. |
+| **Z-BEAT** | Moves the strongest signal in the passband to its middle with RIT: in CW, onto your pitch. |
+| **STEP**, **T.STEP**, **WHEEL** | How far a detent moves the RIT and notch knobs: 10, 50 or 100 Hz. |
+| **BW LOCK** | Locks the listening width: BW, FIL, the PBT knobs and PBT CL do nothing while it is lit. |
+| **SQL** knobs, **SQL** / **SQ** key | Squelch: the knob sets the level, the key switches it on and off. |
+| **RIT** key and knob, **CLEAR** / **CL** | A listening offset for a caller who is off frequency. The Kiwi is not retuned; the offset is kept when you tune. Turning the knob switches RIT on. |
+| **AUTO RF** (was A-LNA) | Automatic RF gain: lowers that Kiwi's gain when its signal clips and raises it again when quiet, only between Overs. |
+| **OVL** (was P.AMP) | Lights when the Kiwi overloads: its own antenna input (every listener hears it) or Nice Rack's signal clipping. Click it to see which. |
+| **TIME LEFT** (was TIME, WWV) | Click it for the time that Kiwi allows you; it lights in the last 5 minutes. |
+| **REPLAY** (was VOICE KEYER, VK, VK REC) | Plays the last 30 seconds you heard from that radio; press again to stop. Only a radio you have listened to has anything to replay. |
+| **ANT**, **RX ANT**, **INPUT** | Opens that radio's station picker: choosing a Kiwi is choosing an antenna. |
+| **RACK 1**, **RACK 2**, **RACK 3** (were GEN 1-3) | Rack memories. Hold one to store all six stations, tap it to put them back. A station that timed you out is never reconnected. |
+| **MENU**, **SETTINGS** | Open Settings. |
+| **ZOOM**, **SPAN** | Zoom the scope and waterfall into the middle of the Kiwi's signal: x1, x2, x4, x8. |
+| **dB SPAN**, **REF.LEV** | How many dB the scope shows above the noise: 60, 80, 100 or 40. |
+| **AVG**, **PEAK HOLD**, **SPEED** / **WF SPD** | Average the scope, hold its peaks, or slow the waterfall (fast, medium, slow). |
+| **VISUALS**, **EXIT** | VISUALS steps the main screen's pages; EXIT goes back to the first. |
+| **DSP** | Steps the noise reduction: off, NR, NR2. |
+| AF / VOLUME knobs | Press one (click without turning) to mute and un-mute that radio. A Kiwi has one receiver, so the SUB AF knobs and MUTE B work the same sound. |
+| **REC** on the HL2 Robyn and HL2-DUO (was TOOLS) | Records the rack, as REC does on the other faces. On the DUO it is MENU's hold. |
+| **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light while your radio transmits or tunes. Nice Rack never keys your radio. VOX, 2-TONE and PS are blank. |
 
 ## AUDITION
 
@@ -91,7 +127,12 @@ AUDITION answers "which Kiwis hear this frequency best right now?"
 
 A full run takes about 25 seconds. If you key up during a run, it keeps the scores it has and finishes after you unkey. It works best with a signal on the frequency: your own Over, a beacon, a net or FT8. On a dead frequency it can only rank by noise.
 
-Set `homeGrid` and `auditionRadiusMiles` in the settings file to keep it to Kiwis within a set distance of you.
+### Area Audition
+
+To hear yourself in one area, open **Settings…** (or **Area and one ear per area…** under AUDITION's **▾**):
+
+- **Area centre** and **Within**: only Kiwis within that many miles of a grid square. Leave the centre empty to measure from your own grid square. Use it for "am I getting into Europe?" (centre `JO22`, 600 miles) or the far corner of your state.
+- **One ear per area**: keeps the Auto radios at least that many miles apart, so each one hears a different place instead of six Kiwis in one city.
 
 ## Recordings and the Hearing test
 
@@ -110,7 +151,7 @@ The **Hearing test** checks whether each Kiwi really heard you:
 - It must follow your keying: there while you transmit and gone within about a second of unkeying. A station that's still there after you unkey is someone else, and doesn't count.
 - Each Kiwi's delay is measured from its GPS timestamps where it sends them, and from the signal itself where it doesn't.
 
-Recordings that fail go into `Not heard`, which is emptied after 24 hours. Noise reduction and notch are switched off while recording, so the files are what the Kiwi heard. The info file says why a Kiwi did or didn't count, and flags anything doubtful, such as clipping or a busy noise window.
+Recordings that fail go into `Not heard`, which is emptied after 24 hours. While recording, every radio goes back to your radio's filter and medium AGC, with noise reduction, notch, squelch and RIT off, so the files are what the Kiwi heard. The info file says why a Kiwi did or didn't count, and flags anything doubtful, such as clipping, a Kiwi overload (`adcOverflow`) or a busy noise window.
 
 ## Settings file
 
@@ -122,16 +163,19 @@ The first time, Nice Rack writes its settings with six radios set to Auto and no
 | macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
-Most of it is set from the window. These keys are worth knowing:
+Most of it is set from the window and the **Settings** window. These keys are worth knowing:
 
 | Key | Meaning |
 |---|---|
-| `clientName` | The name every Kiwi owner sees. **Set it to your callsign.** Default `"KA0XYZ"`; an empty value also means `"KA0XYZ"`. |
-| `homeGrid` | Your Maidenhead grid square, such as `"EN52"`. Shows distances in the station picker. |
+| `clientName` | The name every Kiwi owner sees: your callsign. Until it is set (it starts as the placeholder `"KA0XYZ"`), Nice Rack connects to no Kiwi. |
+| `homeGrid` | Your Maidenhead grid square, such as `"EN52"`. Shows distances in the station picker and centres Area Audition. |
 | `tci` | Where your SDR program's TCI server is. Default `"ws://127.0.0.1:40001"`. |
 | `recordingsRoot` | Where recordings go. Default `"~/Lyra/Rack"`. |
 | `auditionRegion` | `"us"`, `"au"` or `"world"`: where AUDITION looks for Kiwis. Default `"us"`. |
-| `auditionRadiusMiles` | Only audition Kiwis within this many miles of `homeGrid`. `0` means no limit. |
+| `auditionRadiusMiles` | Only audition Kiwis within this many miles of `auditionGrid`, or of `homeGrid`. `0` means no limit. |
+| `auditionGrid` | The centre of Area Audition, a grid square. Empty: `homeGrid`. |
+| `auditionSpreadMiles` | One ear per area: Auto radios at least this many miles apart. `0` means off. |
+| `listen` (on a radio) | That radio's noise keys, listening filter, AGC, squelch, RIT and AUTO RF, as the faceplate sets them. |
 | `hearingThresholdDb` | How far above the band your signal must be to count as heard. Default `15`. |
 | `assumedDelaySeconds` | The Kiwi delay used when a station doesn't send GPS time and none can be measured. Default `1.5`. |
 

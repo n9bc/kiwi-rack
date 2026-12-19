@@ -76,6 +76,48 @@ void SoloAudio::add(int index, int rate, const QVector<float> &samples)
     if (rate != SoloQueue::rate) return;
     QMutexLocker l(&m_lock);
     m_queue.add(samples, index);
+    History &h = m_history[index];
+    if (h.ring.isEmpty()) h.ring.resize(SoloQueue::rate * historySeconds);
+    for (float x : samples) {
+        h.ring[h.head] = x;
+        if (++h.head == h.ring.size()) {
+            h.head = 0;
+            h.full = true;
+        }
+    }
+}
+
+bool SoloAudio::replay(int index)
+{
+    QMutexLocker l(&m_lock);
+    const auto it = m_history.constFind(index);
+    if (it == m_history.constEnd() || (!it->full && it->head == 0)) return false;
+    // Oldest first.
+    m_replay = it->full ? it->ring.mid(it->head) + it->ring.mid(0, it->head) : it->ring.mid(0, it->head);
+    m_replayAt = 0;
+    m_replayIndex = index;
+    return true;
+}
+
+void SoloAudio::stopReplay()
+{
+    QMutexLocker l(&m_lock);
+    m_replay.clear();
+    m_replayIndex = -1;
+}
+
+int SoloAudio::replaying() const
+{
+    QMutexLocker l(&m_lock);
+    return m_replayIndex;
+}
+
+double SoloAudio::heldSeconds(int index) const
+{
+    QMutexLocker l(&m_lock);
+    const auto it = m_history.constFind(index);
+    if (it == m_history.constEnd()) return 0;
+    return double(it->full ? it->ring.size() : it->head) / SoloQueue::rate;
 }
 
 void SoloAudio::setVolume(int index, double v)
@@ -95,6 +137,20 @@ qint64 SoloAudio::readData(char *data, qint64 maxlen)
     const qint64 frames = maxlen / qint64(sizeof(float));
     auto *out = reinterpret_cast<float *>(data);
     QMutexLocker l(&m_lock);
+    if (m_replayIndex >= 0) {
+        // Replaying: the live audio keeps arriving and is skipped (the queue drops what it can't hold).
+        const float v = m_muted ? 0 : m_volumes.value(m_replayIndex, 0);
+        float skip = 0;
+        for (qint64 i = 0; i < frames; ++i) {
+            m_queue.next(skip);
+            out[i] = m_replayAt < m_replay.size() ? std::clamp(m_replay[m_replayAt++], -1.0f, 1.0f) * v : 0;
+        }
+        if (m_replayAt >= m_replay.size()) {
+            m_replay.clear();
+            m_replayIndex = -1;
+        }
+        return frames * qint64(sizeof(float));
+    }
     const float v = m_muted ? 0 : m_volumes.value(m_queue.index(), 0);
     for (qint64 i = 0; i < frames; ++i) {
         float x = 0;

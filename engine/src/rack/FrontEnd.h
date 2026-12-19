@@ -43,6 +43,8 @@ struct OverRecording {
     int manualGain = 0;
     Tuning tuning;
     bool dropped = false;            // the Kiwi connection ended during the Over
+    bool adcOverflow = false;        // the Kiwi's ADC overloaded during the Over
+    bool noiseBlanker = false;       // the Kiwi's own noise blanker was on
 };
 
 class FrontEnd : public QObject {
@@ -74,6 +76,8 @@ public:
     void powerOff();
     // Moves this Front End to another Remote Receiver, reconnecting if it was on.
     void setStation(const FavoriteConfig &station);
+    // Pinned or Auto, with no reconnect.
+    void setAutoPick(bool on) { favorite_.autoPick = on; }
     void setTuning(const Tuning &tuning);
     // How long to wait before trying a full, offline or dropped Favorite again.
     // Stations that timed us out or need a password are never retried.
@@ -97,8 +101,25 @@ public:
     double sMeterDbm() const { return sMeterDbm_; }
     int manualGain() const { return favorite_.manualGain; }
     void setManualGain(int gain);
+
+    // How this Front End is listened to: noise keys, listening filter, AGC,
+    // squelch, RIT and automatic RF gain. Put back to the Master VFO's
+    // settings while recording an Over (ADR 0007).
+    const ListenConfig &listen() const { return favorite_.listen; }
+    void setListen(const ListenConfig &listen);
+    // The filter heard now, relative to the Kiwi's centre.
+    std::pair<double, double> listeningFilter() const;
+
+    // The Kiwi's ADC overloaded, or our own I/Q clipped, in the last 2 seconds.
+    bool overloaded() const;
+    bool adcOverflow() const { return steadySeconds() < adcOverflowUntil_; }
+    // Seconds until the Kiwi's time limit ends this channel; -1 when it has none.
+    int timeLeftSeconds() const;
+    // 1 inactivity limit, 2 24 hour per-IP limit, 0 none.
+    int timeLimitType() const { return timeLeftSeconds() >= 0 ? timeLimitType_ : 0; }
     // Used from the next connection to the Kiwi; a live connection keeps the old name.
-    void setClientName(const QString &name) { clientName_ = name; }
+    // Until a real callsign is set the Front End waits instead of connecting.
+    void setClientName(const QString &name);
 
 signals:
     void statusChanged(kr::rack::FrontEnd::Status status, const QString &detail);
@@ -119,6 +140,8 @@ private:
     void sendTune();
     void feedSpectrum(const kr::kiwi::SndFrame &frame);
     void setStatus(Status s, const QString &detail = {});
+    void applyListening();
+    void autoGain(const kr::kiwi::SndFrame &frame, double now);
 
     FavoriteConfig favorite_;
     QString clientName_;
@@ -142,7 +165,15 @@ private:
     double keyUp_ = 0.0;
     double keyDown_ = 0.0;
     std::vector<float> audio_;
-    bool savedCleanup_ = false;
+    bool overAdcOverflow_ = false;
+    double adcOverflowUntil_ = 0.0;
+    double clippedUntil_ = 0.0;
+    // Automatic RF gain: the loudest sample since the last change, and when that was.
+    float autoPeak_ = 0.0f;
+    double autoSince_ = 0.0;
+    int timeLeft_ = -1;
+    int timeLimitType_ = 0;
+    double timeLeftAt_ = 0.0;
     QTimer retry_;
     int firstRetryMs_ = 60 * 1000;
     int nextRetryMs_ = 60 * 1000;

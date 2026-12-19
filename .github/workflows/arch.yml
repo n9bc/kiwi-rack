@@ -39,9 +39,9 @@ jobs:
           pacman -Syu --noconfirm --needed base-devel git cmake ninja fftw \
             qt6-base qt6-declarative qt6-quick3d qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-shadertools \
             hicolor-icon-theme xorg-server-xvfb mesa ccache
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Bring back the compiled files from earlier builds
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /ccache
           key: ccache-arch-${{ github.sha }}
@@ -71,14 +71,14 @@ jobs:
       # After the package, which compiles again with its own flags. Kept even when a step fails.
       - name: Keep the compiled files for the next build
         if: always() && steps.build.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /ccache
           key: ccache-arch-${{ github.sha }}
       - name: How much ccache saved
         if: always()
         run: ccache --show-stats
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nice-rack-arch
           path: |

@@ -22,6 +22,7 @@ namespace {
 RackConfig configFor(const QTemporaryDir &tmp, const FakeTciServer &tci,
                      const QList<std::pair<QString, quint16>> &kiwis) {
     RackConfig c;
+    c.clientName = QStringLiteral("N9TEST");
     c.tci = tci.url();
     c.recordingsRoot = tmp.path();
     c.assumedDelaySeconds = 0.2;
@@ -60,7 +61,7 @@ private slots:
         Rack rack(configFor(tmp, tci, {{"Near / Kiwi", near.port()}, {"Far", far.port()}}));
         rack.start();
         QTRY_VERIFY_WITH_TIMEOUT(near.tunedHz() == 14230000.0 && far.tunedHz() == 14230000.0, 5000);
-        QVERIFY(near.received().contains(QStringLiteral("SET ident_user=KA0XYZ")));
+        QVERIFY(near.received().contains(QStringLiteral("SET ident_user=N9TEST")));
         QVERIFY(near.received().contains(QStringLiteral("SET compression=0")));
         QTRY_VERIFY_WITH_TIMEOUT(
             rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving &&
@@ -93,6 +94,48 @@ private slots:
         QVERIFY(info.value("snrDb").toDouble() > 15.0);
         QVERIFY(info.value("seconds").toDouble() > 2.0);
         QCOMPARE(readJson(over.filePath(QStringLiteral("Not heard/Far.json"))).value("heard").toBool(), false);
+    }
+
+    void listeningSettingsStayOutOfRecordings() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;"),
+                             QStringLiteral("dds:0,14230000;vfo:0,0,14230000;trx:0,false;")});
+        FakeKiwiServer kiwi;
+        kiwi.setTone(14231000.0, 3000.0);
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        ListenConfig l;
+        l.nr = 1;
+        l.widthHz = 400;
+        l.rit = true;
+        l.ritHz = 300;
+        l.squelch = 50;
+        rack.setListen(0, l);
+        rack.start();
+        FrontEnd &fe = *rack.frontEnds()[0];
+        QTRY_VERIFY_WITH_TIMEOUT(fe.status() == FrontEnd::Status::Receiving, 5000);
+        QCOMPARE(fe.listeningFilter(), std::make_pair(1250.0, 1650.0));
+        QTest::qWait(2500);                    // pre-key noise
+
+        QSignalSpy saved(&rack, &Rack::overSaved);
+        kiwi.setToneOn(true);
+        tci.send(QStringLiteral("trx:0,true;"));
+        // While recording: the radio's own filter, and nothing else (ADR 0007).
+        QTRY_VERIFY_WITH_TIMEOUT(fe.recording(), 2000);
+        QCOMPARE(fe.listeningFilter(), std::make_pair(100.0, 2800.0));
+        QTest::qWait(2000);
+        tci.send(QStringLiteral("trx:0,false;"));
+        QTest::qWait(200);
+        kiwi.setToneOn(false);
+        QVERIFY(saved.wait(5000));
+        QCOMPARE(fe.listeningFilter(), std::make_pair(1250.0, 1650.0));
+        QCOMPARE(fe.listen().ritHz, 300);
+        const auto summary = saved.at(0).at(0).value<OverSummary>();
+        // The 1 kHz tone was heard although the listening filter would have cut it.
+        QCOMPARE(summary.heard.size(), 1);
+        const QJsonObject info = readJson(QDir(summary.folder).filePath(QStringLiteral("Kiwi.json")));
+        QCOMPARE(info.value("localOffsetHz").toDouble(), 0.0);
+        QCOMPARE(info.value("filterLowHz").toDouble(), 100.0);
     }
 
     void doesNotRecordWhenDisarmed() {

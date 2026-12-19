@@ -54,6 +54,13 @@ class NiceRack : public QObject {
     Q_PROPERTY(int zoomed READ zoomed NOTIFY layoutChanged)
     /// The top bar's RX switch: off silences the rack's audio. Kept for the next launch.
     Q_PROPERTY(bool rxMuted READ rxMuted WRITE setRxMuted NOTIFY rxMutedChanged)
+    /// False until the user has set their own callsign: no Kiwi is connected until then.
+    Q_PROPERTY(bool callsignSet READ callsignSet NOTIFY stateChanged)
+    /// What the Settings window shows: callsign, homeGrid, tci, hearingThresholdDb, region,
+    /// auditionGrid, auditionRadiusMiles, auditionSpreadMiles.
+    Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
+    /// Where Audition looks: "us", "au" or "world".
+    Q_PROPERTY(QString auditionRegion READ auditionRegion NOTIFY stateChanged)
 
 public:
     /// Which face each slot wears until someone picks another, in the engine's order.
@@ -100,6 +107,15 @@ public:
     int zoomed() const { return m_zoomed; }
     bool rxMuted() const { return m_rxMuted; }
     void setRxMuted(bool on);
+    bool callsignSet() const { return !state() || state()->callsignSet; }
+    QVariantMap settings() const;
+    QString auditionRegion() const;
+    /// Sends the settings that changed (the keys of `settings`).
+    Q_INVOKABLE void saveSettings(const QVariantMap &values);
+    Q_INVOKABLE void setAuditionRegion(const QString &region) { m_engine.settings({{"region", region}}); }
+    Q_INVOKABLE void stopAudition() { m_engine.auditionStop(); }
+    /// Recalls rack memory n (1-3) into the six radios, or stores the rack in it.
+    Q_INVOKABLE void rackMemory(int n, bool store);
 
     /// Shows radio i alone, filling the window, and makes it the Solo radio so it keeps playing
     /// while the others are silent. A double-click off its controls, or Esc, goes back.
@@ -141,6 +157,8 @@ signals:
     void rxMutedChanged();
     /// No engine answered (see EngineLink::unreachable).
     void engineUnreachable(const QString &why);
+    /// A MENU or SETTINGS key was pressed.
+    void settingsRequested();
 
 private:
     const RackState *state() const { return m_engine.state() ? &*m_engine.state() : nullptr; }

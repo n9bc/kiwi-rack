@@ -31,6 +31,7 @@ private slots:
         kiwi.setTone(14231000.0, 3000.0);     // 1 kHz above the VFO
         kiwi.setToneOn(true);
         RackConfig c;
+        c.clientName = QStringLiteral("N9TEST");
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
@@ -174,6 +175,7 @@ private slots:
         QTemporaryDir tmp;
         FakeTciServer tci;
         RackConfig c;
+        c.clientName = QStringLiteral("N9TEST");
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
@@ -197,6 +199,7 @@ private slots:
         FakeTciServer tci;                     // no frequency yet
         FakeKiwiServer kiwi;
         RackConfig c;
+        c.clientName = QStringLiteral("N9TEST");
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
@@ -210,6 +213,115 @@ private slots:
         QVERIFY(!kiwi.clientConnected());
         tci.send(QStringLiteral("modulation:0,USB;vfo:0,0,7200000;"));
         QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+    }
+
+    void waitsForACallsignBeforeConnecting() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        RackConfig c;                          // the placeholder callsign
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
+        FavoriteConfig f;
+        f.host = QStringLiteral("127.0.0.1");
+        f.port = kiwi.port();
+        c.frontEnds.append(f);
+        Rack rack(c);
+        rack.start();
+        QTest::qWait(1200);
+        QVERIFY(!kiwi.clientConnected());
+        QVERIFY(!rack.callsignSet());
+        QVERIFY(rack.frontEnds()[0]->statusDetail().contains(QStringLiteral("callsign")));
+        QString why;
+        QVERIFY(!rack.runAudition(&why));
+        QVERIFY(why.contains(QStringLiteral("callsign")));
+        rack.setClientName(QStringLiteral("N9TEST"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.frontEnds()[0]->status() == FrontEnd::Status::Receiving, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(kiwi.received().contains(QStringLiteral("SET ident_user=N9TEST")), 2000);
+    }
+
+    void listeningSettingsAreSetAndSaved() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        const QString path = tmp.filePath(QStringLiteral("rack.json"));
+        RackConfig c;
+        c.clientName = QStringLiteral("N9TEST");
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
+        FavoriteConfig f;
+        f.name = QStringLiteral("Kiwi");
+        f.host = QStringLiteral("127.0.0.1");
+        f.port = kiwi.port();
+        c.frontEnds.append(f);
+        QString error;
+        QVERIFY(saveRackConfig(path, c, &error));
+        Rack rack(c);
+        rack.setConfigPath(path);
+        RackServer server(rack);
+        QVERIFY(server.listen(0));
+        rack.start();
+        QWebSocket screen;
+        QJsonObject state;
+        QString refused;
+        connect(&screen, &QWebSocket::textMessageReceived, this, [&](const QString &t) {
+            const QJsonObject o = QJsonDocument::fromJson(t.toUtf8()).object();
+            if (o.value(u"type").toString() == u"state") state = o;
+            if (o.value(u"type").toString() == u"error") refused = o.value(u"message").toString();
+        });
+        screen.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+        auto fe = [&] { return state.value(u"frontEnds").toArray().at(0).toObject(); };
+        QTRY_COMPARE_WITH_TIMEOUT(fe().value(u"status").toString(), QStringLiteral("receiving"), 8000);
+
+        // Only the keys sent change.
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"listen","index":0,"nr":2,"nb":true,"widthHz":500})"));
+        QTRY_COMPARE_WITH_TIMEOUT(fe().value(u"listen").toObject().value(u"nr").toInt(), 2, 2000);
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"listen","index":0,"rit":true,"ritHz":120})"));
+        QTRY_COMPARE_WITH_TIMEOUT(fe().value(u"listen").toObject().value(u"ritHz").toInt(), 120, 2000);
+        const QJsonObject l = fe().value(u"listen").toObject();
+        QCOMPARE(l.value(u"nr").toInt(), 2);
+        QCOMPARE(l.value(u"nb").toBool(), true);
+        QCOMPARE(l.value(u"widthHz").toInt(), 500);
+        // A 500 Hz listening filter around the middle of the radio's 100-2800 Hz.
+        QCOMPARE(fe().value(u"listenLowHz").toDouble(), 1200.0);
+        QCOMPARE(fe().value(u"listenHighHz").toDouble(), 1700.0);
+        // The Kiwi's own noise blanker is switched on at the Kiwi.
+        QTRY_VERIFY_WITH_TIMEOUT(kiwi.received().contains(QStringLiteral("SET nb type=0 en=1")), 2000);
+        // The NB level knob sets the Kiwi's blanker threshold; AGC-T, AGC OFF and the manual notch.
+        screen.sendTextMessage(QStringLiteral(
+            R"({"cmd":"listen","index":0,"nbThreshold":70,"agc":0,"agcTopDb":60,"manualNotch":true,"notchHz":1500,"notchWidthHz":80})"));
+        QTRY_VERIFY_WITH_TIMEOUT(kiwi.received().contains(QStringLiteral("SET nb type=0 param=1 pval=70")), 2000);
+        QTRY_COMPARE_WITH_TIMEOUT(fe().value(u"listen").toObject().value(u"notchHz").toInt(), 1500, 2000);
+        QCOMPARE(fe().value(u"listen").toObject().value(u"agc").toInt(), 0);
+        QCOMPARE(fe().value(u"listen").toObject().value(u"agcTopDb").toInt(), 60);
+        auto saved = loadRackConfig(path, &error);
+        QVERIFY2(saved, qPrintable(error));
+        QVERIFY(saved->frontEnds[0].listen.manualNotch);
+        QCOMPARE(saved->frontEnds[0].listen.notchWidthHz, 80);
+        QCOMPARE(saved->frontEnds[0].listen.nr, 2);
+        QCOMPARE(saved->frontEnds[0].listen.ritHz, 120);
+        QVERIFY(saved->frontEnds[0].listen.rit);
+
+        // Settings from the Settings window.
+        screen.sendTextMessage(QStringLiteral(
+            R"({"cmd":"settings","homeGrid":"en52","hearingThresholdDb":12,"auditionGrid":"JO22","auditionRadiusMiles":500,"auditionSpreadMiles":150})"));
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"settings").toObject().value(u"homeGrid").toString(),
+                                  QStringLiteral("EN52"), 2000);
+        const QJsonObject set = state.value(u"settings").toObject();
+        QCOMPARE(set.value(u"hearingThresholdDb").toDouble(), 12.0);
+        QCOMPARE(set.value(u"auditionGrid").toString(), QStringLiteral("JO22"));
+        QCOMPARE(set.value(u"auditionRadiusMiles").toDouble(), 500.0);
+        QCOMPARE(set.value(u"auditionSpreadMiles").toDouble(), 150.0);
+        saved = loadRackConfig(path, &error);
+        QVERIFY(saved->hasHome);
+        QCOMPARE(saved->auditionGrid, QStringLiteral("JO22"));
+        QCOMPARE(saved->hearingThresholdDb, 12.0);
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"settings","homeGrid":"nonsense"})"));
+        QTRY_VERIFY_WITH_TIMEOUT(refused.contains(QStringLiteral("grid")), 2000);
     }
 };
 

@@ -5,7 +5,8 @@
 // Plays the Solo radio's audio at the volume its own face is set to. The samples wait in a queue
 // that fills to `prime` (150 ms) before any are let out, so network jitter isn't heard, and that
 // drops back to `prime` when the Kiwi's clock runs ahead of the computer's. The sink runs on its
-// own thread so a busy window never makes it stutter.
+// own thread so a busy window never makes it stutter. The last 30 seconds heard from each radio
+// are kept, so the REPLAY key can play them again.
 
 #include <QHash>
 #include <QIODevice>
@@ -47,14 +48,33 @@ public:
     /// Silences everything (the top bar's RX switch), without stopping the stream.
     void setMuted(bool on);
 
+    static constexpr int historySeconds = 30;
+    /// Plays the last 30 seconds heard from radio `index` instead of the live audio; false when
+    /// nothing has been heard from it yet. Live audio comes back when it ends.
+    bool replay(int index);
+    void stopReplay();
+    /// The radio being replayed, or -1.
+    int replaying() const;
+    /// Seconds of audio kept for radio `index`.
+    double heldSeconds(int index) const;
+
 protected:
     qint64 readData(char *data, qint64 maxlen) override;
     qint64 writeData(const char *, qint64) override { return -1; }
     qint64 bytesAvailable() const override { return 4096 + QIODevice::bytesAvailable(); }
 
 private:
-    QMutex m_lock;
+    mutable QMutex m_lock;
     SoloQueue m_queue;
+    /// Per radio: a ring of its last 30 s, and where the next sample goes.
+    struct History {
+        QVector<float> ring;
+        int head = 0;
+        bool full = false;
+    };
+    QHash<int, History> m_history;
+    QVector<float> m_replay;
+    int m_replayAt = 0, m_replayIndex = -1;
     QHash<int, float> m_volumes;
     bool m_muted = false;
     QThread m_thread;

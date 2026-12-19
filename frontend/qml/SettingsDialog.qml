@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Settings: the callsign every Kiwi owner sees, your grid square, the radio program's address, the
+// Hearing test's threshold and where Audition looks. Saved to rack.json, so no file editing.
+// On a first run it opens by itself: Nice Rack connects to no Kiwi until a callsign is set.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Popup {
+    id: dialog
+    modal: true
+    focus: true
+    width: 620
+    anchors.centerIn: Overlay.overlay
+    padding: 22
+    closePolicy: nicerack.callsignSet ? Popup.CloseOnEscape | Popup.CloseOnPressOutside : Popup.NoAutoClose
+    background: Rectangle { color: "#1e1e1e"; radius: 10; border.color: "#3a3a3a" }
+
+    readonly property bool firstRun: !nicerack.callsignSet
+
+    // Fills the fields from the engine's settings each time the window opens.
+    onAboutToShow: {
+        const s = nicerack.settings
+        callsign.text = s.callsign || ""
+        homeGrid.text = s.homeGrid || ""
+        tci.text = s.tci || "ws://127.0.0.1:40001"
+        threshold.value = Math.round(s.hearingThresholdDb || 15)
+        region.currentIndex = Math.max(0, ["us", "au", "world"].indexOf(s.region || "us"))
+        areaGrid.text = s.auditionGrid || ""
+        radius.value = Math.round(s.auditionRadiusMiles || 0)
+        spread.value = Math.round(s.auditionSpreadMiles || 0)
+        callsign.forceActiveFocus()
+    }
+
+    function save() {
+        nicerack.saveSettings({
+            "callsign": callsign.text.trim().toUpperCase(),
+            "homeGrid": homeGrid.text.trim(),
+            "tci": tci.text.trim(),
+            "hearingThresholdDb": threshold.value,
+            "region": ["us", "au", "world"][region.currentIndex],
+            "auditionGrid": areaGrid.text.trim(),
+            "auditionRadiusMiles": radius.value,
+            "auditionSpreadMiles": spread.value
+        })
+        close()
+    }
+
+    component Note: Label {
+        Layout.fillWidth: true
+        Layout.columnSpan: 2
+        wrapMode: Text.WordWrap
+        color: "#9a9a9a"
+        font.pixelSize: 12
+    }
+    component Heading: Label {
+        Layout.columnSpan: 2
+        Layout.topMargin: 8
+        font.pixelSize: 15
+        font.bold: true
+    }
+
+    contentItem: ColumnLayout {
+        spacing: 10
+        Label {
+            text: dialog.firstRun ? "Welcome to Nice Rack" : "Settings"
+            font.pixelSize: 22
+            font.bold: true
+        }
+        Label {
+            visible: dialog.firstRun
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: "Every KiwiSDR owner sees your callsign in their list of listeners. Nice Rack connects to no Kiwi until you set yours."
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: 14
+            rowSpacing: 8
+
+            Label { text: "Callsign" }
+            TextField {
+                id: callsign
+                Layout.fillWidth: true
+                placeholderText: "Your callsign"
+                maximumLength: 20
+                onAccepted: if (dialog.canSave) dialog.save()
+            }
+            Label { text: "Grid square" }
+            TextField {
+                id: homeGrid
+                Layout.fillWidth: true
+                placeholderText: "For distances, e.g. EN52"
+                maximumLength: 8
+            }
+            Note { text: "Your Maidenhead locator gives the station picker its distances and Area Audition its centre." }
+
+            Label { text: "Radio (TCI)" }
+            TextField {
+                id: tci
+                Layout.fillWidth: true
+                placeholderText: "ws://127.0.0.1:40001"
+            }
+            Label { text: "Hearing test" }
+            RowLayout {
+                SpinBox {
+                    id: threshold
+                    from: 3
+                    to: 40
+                    editable: true
+                }
+                Label { text: "dB over the noise counts as heard"; color: "#9a9a9a" }
+            }
+
+            Heading { text: "Audition" }
+            Label { text: "Region" }
+            ComboBox {
+                id: region
+                Layout.fillWidth: true
+                model: ["United States", "Australia", "World"]
+            }
+            Label { text: "Area centre" }
+            TextField {
+                id: areaGrid
+                Layout.fillWidth: true
+                placeholderText: "A grid square; empty: your own"
+                maximumLength: 8
+            }
+            Label { text: "Within" }
+            RowLayout {
+                SpinBox {
+                    id: radius
+                    from: 0
+                    to: 12500
+                    stepSize: 50
+                    editable: true
+                }
+                Label { text: radius.value === 0 ? "miles (0: anywhere in the region)" : "miles of the area centre"; color: "#9a9a9a" }
+            }
+            Label { text: "One ear per area" }
+            RowLayout {
+                SpinBox {
+                    id: spread
+                    from: 0
+                    to: 5000
+                    stepSize: 50
+                    editable: true
+                }
+                Label { text: spread.value === 0 ? "miles (0: off, the loudest win)" : "miles at least between Auto radios"; color: "#9a9a9a" }
+            }
+            Note { text: "Area Audition: to hear yourself near a DX station or across your state, set the area centre to its grid square and a radius. One ear per area keeps the Auto radios apart, so each hears a different place." }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            Label {
+                visible: !dialog.canSave
+                text: "Enter your callsign to start"
+                color: "#ff9f0a"
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                text: "Cancel"
+                visible: !dialog.firstRun
+                onClicked: dialog.close()
+            }
+            Button {
+                text: dialog.firstRun ? "Start" : "Save"
+                highlighted: true
+                enabled: dialog.canSave && nicerack.engineRunning
+                onClicked: dialog.save()
+            }
+        }
+    }
+
+    readonly property bool canSave: {
+        const c = callsign.text.trim().toUpperCase()
+        return c.length >= 3 && c !== "KA0XYZ"
+    }
+}

@@ -14,6 +14,7 @@
 // }
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QUrl>
@@ -22,6 +23,33 @@
 
 namespace kr::rack {
 
+// How one Front End is listened to (Local DSP, plus the Kiwi's own noise blanker). None of it
+// reaches a Recording or the Hearing test: during an Over every Front End is put back to the
+// Master VFO's filter, medium AGC and no noise reduction (ADR 0007). Saved with the Front End.
+struct ListenConfig {
+    int nr = 0;               // 0 off, 1 NR (WDSP ANR), 2 NR2 (WDSP EMNR)
+    bool notch = false;       // automatic notch (WDSP ANF); never in CW, where it would remove the signal
+    bool nb = false;          // the Kiwi's own noise blanker (a Station-side Control, kept during Overs)
+    bool snb = false;         // spectral noise blanker (WDSP SNBA)
+    bool apf = false;         // CW peaking filter at the CW pitch (WDSP SPCW); CW only
+    int apfGainDb = 6;        // the peaking filter's gain, 0-20 dB
+    int widthHz = 0;          // 0: the Master VFO's filter; otherwise a narrower listening width
+    int shiftHz = 0;          // passband shift of the listening filter
+    int agc = 3;              // WDSP AGC: 0 off, 1 long, 2 slow, 3 medium, 4 fast
+    int agcTopDb = 80;        // the AGC's most gain (WDSP AGC top, the faces' AGC-T knob), dB
+    int squelch = 0;          // 0 off, 1-100: the squelch level
+    int ritHz = 0;            // listening offset (RIT), Hz; the Kiwi is not retuned
+    bool manualNotch = false; // one manual notch (WDSP notched bandpass) at notchHz
+    int notchHz = 1000;       // the manual notch's audio pitch, Hz
+    int notchWidthHz = 100;   // the manual notch's width, Hz
+    int nbThreshold = 50;     // the Kiwi's noise blanker threshold, 0-100
+    bool rit = false;
+    // Automatic RF gain: lowers the Kiwi's manual gain when its I/Q clips and
+    // raises it again when quiet, only between Overs.
+    bool autoRf = false;
+    bool operator==(const ListenConfig &) const = default;
+};
+
 struct FavoriteConfig {
     QString name;          // the user's name for the Favorite (file names use it)
     QString host;
@@ -29,10 +57,19 @@ struct FavoriteConfig {
     int manualGain = 50;   // Kiwi manual gain, 0-120
     bool poweredOn = true;
     bool autoPick = false; // filled by Audition (ADR 0012) instead of pinned
+    ListenConfig listen;   // stays with the Front End when its station changes
 };
 
-// The callsign Nice Rack connects with until the user sets their own.
+QJsonObject listenToJson(const ListenConfig &l);
+// Reads the keys present in `o` over `base`; unknown or missing keys keep base's values.
+ListenConfig listenFromJson(const QJsonObject &o, ListenConfig base = {});
+
+// The placeholder callsign of a new rack.json. It has the form of a real
+// callsign, so Nice Rack connects to no Kiwi until the user sets their own.
 inline QString defaultClientName() { return QStringLiteral("KA0XYZ"); }
+inline bool isCallsignSet(const QString &name) {
+    return !name.trimmed().isEmpty() && name.trimmed().compare(defaultClientName(), Qt::CaseInsensitive) != 0;
+}
 // Trims the callsign the user typed; an empty one becomes defaultClientName().
 QString normalizeClientName(const QString &name);
 
@@ -51,8 +88,13 @@ struct RackConfig {
     bool hasHome = false;
     double homeLatitude = 0.0;
     double homeLongitude = 0.0;
+    QString homeGrid;                  // as typed in Settings; empty when set by "home" lat/lon
     QString directoryUrl;              // empty: the default directory
     double auditionRadiusMiles = 0.0;  // 0: no limit
+    // Area Audition: the radius is measured from this grid square instead of home.
+    QString auditionGrid;
+    // One ear per area: Auto Front Ends at least this far apart (0: off).
+    double auditionSpreadMiles = 0.0;
     // Kiwis behind the shared kiwisdr.com proxy refused every connection from
     // the user's Mac, so Audition skips them unless this is set.
     bool auditionUsesProxy = false;

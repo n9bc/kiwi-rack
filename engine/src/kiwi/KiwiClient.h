@@ -28,6 +28,9 @@ public:
     // frequency offset (for converters) is removed before sending.
     void tune(double frequencyHz);
     void setManualGain(int manualGain);
+    // The Kiwi's own noise blanker on this channel.
+    /// The Kiwi's own noise blanker, with its threshold (0-100).
+    void setNoiseBlanker(bool on, int threshold = 50);
 
     State state() const { return state_; }
     double sampleRate() const { return sampleRate_; }
@@ -45,6 +48,9 @@ signals:
     void sampleRateKnown(double rate);
     void iqReceived(const kr::kiwi::SndFrame &frame);
     void ended(kr::kiwi::EndReason reason, const QString &detail);
+    // How long the Kiwi will keep this channel before its time limit ends it
+    // (limitType 1: inactivity, 2: 24 hour per-IP limit); limitType 0: no limit.
+    void timeLeft(int seconds, int limitType);
 
 private:
     void onConnected();
@@ -62,6 +68,7 @@ private:
     QString clientName_;
     QWebSocket socket_;
     QTimer keepalive_;
+    QTimer users_;
     State state_ = State::Idle;
     double sampleRate_ = 0.0;
     double offsetKHz_ = 0.0;
@@ -69,6 +76,8 @@ private:
     double tunedHz_ = 0.0;
     double pendingHz_ = 0.0;
     int manualGain_ = 50;
+    bool noiseBlanker_ = false;
+    int nbThreshold_ = 50;
     bool streaming_ = false;
     bool resent_ = false;
 };

@@ -45,9 +45,19 @@ private slots:
         feed(v, "rx_filter_band:0,450,750;");
         QVERIFY(v.tuning().mode == DemodMode::CWU);
     }
+    void dataModesAreHeardAsSidebands() {
+        MasterVfo v;
+        feed(v, "vfo:0,0,14074000;rx_filter_band:0,100,3000;modulation:0,DIGU;");
+        QVERIFY(v.tuning().supported);
+        QVERIFY(v.tuning().mode == DemodMode::USB);
+        QCOMPARE(v.tuning().modeName, QStringLiteral("DIGU"));
+        feed(v, "modulation:0,DIGL;");
+        QVERIFY(v.tuning().mode == DemodMode::LSB);
+        QVERIFY(v.tuning().filterHighHz < 0);     // mirrored onto the lower side
+    }
     void otherModesAreNotSupported() {
         MasterVfo v;
-        feed(v, "vfo:0,0,14074000;modulation:0,DIGU;");
+        feed(v, "vfo:0,0,29600000;modulation:0,FM;");
         QVERIFY(!v.tuning().supported);
     }
     void tuneIsNotAnOver() {
@@ -55,8 +65,11 @@ private slots:
         QSignalSpy started(&v, &MasterVfo::overStarted);
         feed(v, "vfo:0,0,14230000;tune:0,true;trx:0,true;");
         QCOMPARE(started.count(), 0);
+        QVERIFY(v.transmitting());
+        QVERIFY(v.tuneOn());
         feed(v, "trx:0,false;tune:0,false;trx:0,true;");
         QCOMPARE(started.count(), 1);
+        QVERIFY(!v.tuneOn());
     }
     void holdsVfoDuringOver() {
         MasterVfo v;

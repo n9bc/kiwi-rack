@@ -3,10 +3,12 @@
 #pragma once
 
 // One Kiwi as its radio face sees it: the snapshot its screens draw, built from the engine's state
-// for that Front End, and what its face's controls do. Frequency, mode and filter follow the radio
-// program. The main dial asks the radio program to retune (the frequency then comes back from it,
-// like any other move of the radio's VFO); every other control either works this Kiwi (power, RF
-// gain, local volume and mute, record, the screens' layout) or is only a place to click the radio. Ported from
+// for that Front End, and what its face's controls do. Frequency and mode follow the radio program;
+// the main dial asks the radio program to retune (the frequency then comes back from it, like any
+// other move of the radio's VFO). Every other control either works this Kiwi (power, RF gain, the
+// noise keys, the listening filter, AGC, squelch and RIT, local volume and mute, record, replay, the
+// scope, the screens' layout), shows the radio program's state as a lamp (transmit, tune, mode,
+// band, split), or is only a place to click the radio. Ported from
 // KiwiRadioBackend.swift and the parts of FrontPanelModel.swift that Nice Rack uses.
 
 #include "EngineLink.h"
@@ -62,6 +64,12 @@ public:
 
 signals:
     void faceChanged();
+    /// ANT / RX ANT / INPUT: choosing a Kiwi is choosing an antenna.
+    void pickStation();
+    /// MENU / SETTINGS.
+    void openSettings();
+    /// RACK 1-3 (the GEN keys): a tap recalls rack memory n, a hold stores the rack in it.
+    void rackMemory(int n, bool store);
 
 private:
     void makePainter();
@@ -76,6 +84,11 @@ private:
     /// Whether the main dial may move the radio now: it is connected, its frequency is known and it
     /// is not transmitting.
     bool canTune() const;
+    /// Sends a change to this radio's listening settings, and shows it at once.
+    void changeListen(const QJsonObject &delta);
+    /// The listening filter's width and shift as the PBT knobs move its edges (audio Hz).
+    void movePassbandEdge(bool high, int hz);
+    int radioWidthHz() const;
     void refreshFace();
     void paintScreens();
     screens::ScreenInput screenInput() const;
@@ -85,6 +98,12 @@ private:
     panel::ScreenView view(panel::ScreenID screen) const;
     void nextView(panel::ScreenID screen);
     int encoderJob(int e) const;
+    /// This radio's own setting (scope, knob step, filter lock), kept between runs.
+    int pref(const char *name, int fallback) const;
+    void setPref(const char *name, int value);
+    /// Averages, holds peaks, slows and zooms a new spectrum for the screens.
+    void takeSpectrum(const QVector<float> &raw);
+    void zeroBeat();
 
     int m_index;
     EngineLink *m_engine;
@@ -96,6 +115,14 @@ private:
     QSettings m_prefs;
     bool m_armed = false;
     bool m_poweredOn = false;
+    /// The engine's state for this radio and the radio program's transmit state.
+    FrontEndState m_fe;
+    bool m_transmitting = false, m_tuneOn = false, m_split = false;
+    double m_masterLowHz = 100, m_masterHighHz = 2800;
+    /// Listening settings just asked for, shown until the engine has had time to confirm them.
+    qint64 m_listenHeldUntil = 0;
+    /// Rack memory n was just recalled (true) or stored (false), for the note.
+    std::optional<bool> m_memoryNote;
     /// The RF gain just asked for, held until the engine has had time to confirm it.
     std::optional<std::pair<int, qint64>> m_asked;
     /// The frequency the main dial last asked the radio for, held until the radio has had time to
@@ -104,6 +131,9 @@ private:
     std::optional<std::pair<double, qint64>> m_tuneAsked;
     bool m_radioConnected = false, m_keyed = false, m_vfoKnown = false;
     quint64 m_spectrumSerial = 0;
+    QVector<float> m_average, m_peak;
+    quint64 m_spectraSeen = 0;
+    double m_floorDb = -130;
     int m_frame = 0;
     QElapsedTimer m_clock;
 

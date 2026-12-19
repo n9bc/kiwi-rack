@@ -4,8 +4,18 @@
 
 #include <wdsp.h>
 
+#include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <stdexcept>
+
+// The CW peaking filter (iir.c) is exported by WDSP but not declared in wdsp.h.
+extern "C" {
+void SetRXASPCWRun(int channel, int run);
+void SetRXASPCWFreq(int channel, double freq);
+void SetRXASPCWBandwidth(int channel, double bw);
+void SetRXASPCWGain(int channel, double gain);
+}
 
 namespace kr::dsp {
 
@@ -45,12 +55,18 @@ Demodulator::Demodulator(int inputRate) : inputRate_(inputRate) {
     OpenChannel(channel_, inSize_, outSize_, inputRate_, kOutputRate, kOutputRate,
                 0 /* receive */, 0 /* stopped while configuring */, 0.010, 0.025, 0.0, 0.010,
                 1 /* bfo: each exchange waits for its output */);
-    SetRXAAGCMode(channel_, 3);          // medium (ADR 0007)
     SetRXAShiftRun(channel_, 1);
     SetRXAShiftFreq(channel_, 0.0);
     setMode(kr::rack::DemodMode::USB);
     setFilter(100.0, 2800.0);
-    setCleanup(false);
+    // Off, medium AGC: what a Recording uses (ADR 0007).
+    setNoiseReduction(0);
+    setAutoNotch(false);
+    setSpectralBlanker(false);
+    SetRXASPCWBandwidth(channel_, 100.0);
+    setPeakFilter(false, 600.0);
+    setAgc(3);
+    setSquelch(0);
     SetChannelState(channel_, 1, 0);
 }
 
@@ -80,11 +96,78 @@ void Demodulator::setOffset(double offsetHz) {
     SetRXAShiftFreq(channel_, offsetHz);
 }
 
-void Demodulator::setCleanup(bool on) {
-    cleanup_ = on;
-    SetRXAANRRun(channel_, on ? 1 : 0);
+void Demodulator::setNoiseReduction(int nr) {
+    nr = std::clamp(nr, 0, 2);
+    if (nr_ == nr) return;
+    nr_ = nr;
+    SetRXAANRRun(channel_, nr == 1 ? 1 : 0);
+    SetRXAEMNRRun(channel_, nr == 2 ? 1 : 0);
+}
+
+void Demodulator::setAutoNotch(bool on) {
+    if (notch_ == int(on)) return;
+    notch_ = on;
     SetRXAANFRun(channel_, on ? 1 : 0);
-    SetRXAEMNRRun(channel_, 0);
+}
+
+void Demodulator::setSpectralBlanker(bool on) {
+    if (snb_ == int(on)) return;
+    snb_ = on;
+    SetRXASNBARun(channel_, on ? 1 : 0);
+}
+
+void Demodulator::setPeakFilter(bool on, double pitchHz, double gainDb) {
+    if (on && pitchHz != apfPitch_) {
+        apfPitch_ = pitchHz;
+        SetRXASPCWFreq(channel_, pitchHz);
+    }
+    if (on && gainDb != apfGainDb_) {
+        apfGainDb_ = gainDb;
+        SetRXASPCWGain(channel_, std::pow(10.0, gainDb / 20.0));
+    }
+    if (apf_ == int(on)) return;
+    apf_ = on;
+    SetRXASPCWRun(channel_, on ? 1 : 0);
+}
+
+void Demodulator::setAgc(int mode) {
+    mode = std::clamp(mode, 0, 4);  // 0: off
+    if (agc_ == mode) return;
+    agc_ = mode;
+    SetRXAAGCMode(channel_, mode);
+}
+
+void Demodulator::setAgcTop(double db) {
+    db = std::clamp(db, 20.0, 120.0);
+    if (agcTop_ == db) return;
+    agcTop_ = db;
+    SetRXAAGCTop(channel_, db);
+}
+
+void Demodulator::setManualNotch(bool on, double centreHz, double widthHz) {
+    if (on && (!notchAdded_ || centreHz != notchCentre_ || widthHz != notchWidth_)) {
+        notchCentre_ = centreHz;
+        notchWidth_ = widthHz;
+        if (notchAdded_) RXANBPEditNotch(channel_, 0, centreHz, widthHz, 1);
+        else RXANBPAddNotch(channel_, 0, centreHz, widthHz, 1);
+        notchAdded_ = true;
+    }
+    if (manualNotch_ == int(on)) return;
+    manualNotch_ = on;
+    RXANBPSetNotchesRun(channel_, on ? 1 : 0);
+}
+
+double Demodulator::squelchThresholdDb(int level) {
+    // Level 1 opens 100 dB below full scale, level 100 at 20 dB below.
+    return -100.0 + 0.8 * std::clamp(level, 0, 100);
+}
+
+void Demodulator::setSquelch(int level) {
+    level = std::clamp(level, 0, 100);
+    if (squelch_ == level) return;
+    squelch_ = level;
+    if (level > 0) SetRXAAMSQThreshold(channel_, squelchThresholdDb(level));
+    SetRXAAMSQRun(channel_, level > 0 ? 1 : 0);
 }
 
 std::vector<float> Demodulator::process(const std::vector<std::complex<float>> &iq) {
