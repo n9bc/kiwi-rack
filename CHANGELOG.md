@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
+### Changed
+
+- **The Mac app is signed and notarized:** each release's app is signed with a Developer ID and notarized by Apple, so it opens with a double-click instead of right-click Open.
+
 ## [0.9.0-beta.1] - 2026-12-19
 
 The first public beta.
