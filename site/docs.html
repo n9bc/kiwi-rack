@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nice Rack documentation</title>
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">Nice Rack</a>
+    <nav>
+      <a href="index.html#radios">Radios</a>
+      <a href="howto.html">How-to</a>
+      <a href="docs.html" class="here">Documentation</a>
+      <a href="docs.html#install">Download</a>
+    </nav>
+  </div>
+</header>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
+
+<div class="wrap doc">
+  <aside>
+    <a href="#overview">Overview</a>
+    <a href="#callsign">Your callsign</a>
+    <a href="#install">Install</a>
+    <a href="#linux">&nbsp;&nbsp;Linux (CachyOS)</a>
+    <a href="#windows">&nbsp;&nbsp;Windows</a>
+    <a href="#macos">&nbsp;&nbsp;macOS</a>
+    <a href="#window">The window</a>
+    <a href="#rack">Using the rack</a>
+    <a href="#audition">AUDITION</a>
+    <a href="#recordings">Recordings</a>
+    <a href="#settings">Settings file</a>
+    <a href="#options">Command-line options</a>
+    <a href="#demo">Try it without a radio</a>
+    <a href="#build">Build it yourself</a>
+    <a href="#etiquette">Station etiquette</a>
+    <a href="#trouble">Troubleshooting</a>
+    <a href="#notyet">Not done yet</a>
+  </aside>
+  <main>
+    <h2 id="overview">Overview</h2>
+    <p>Nice Rack is two programs that install together:</p>
+    <ul>
+      <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.</li>
+      <li><strong><code>kiwi-rack-engine</code></strong>, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.</li>
+    </ul>
+    <p>You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over <code>ws://127.0.0.1:40110</code>, on your own computer only.</p>
+
+    <p class="note"><strong>Beta.</strong> Nice Rack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
+
+    <h2 id="callsign">Your callsign</h2>
+    <p>Every KiwiSDR shows its owner the name each listener connects with. Nice Rack uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>N9BC</code>, the author's call. Start Nice Rack once so it writes the file, close it, and set your own call before you press AUDITION:</p>
+<pre><code>"clientName": "W1AW"</code></pre>
+
+    <h2 id="install">Install</h2>
+    <h3 id="linux">CachyOS and other Arch-based Linux</h3>
+<pre><code>git clone https://github.com/n9bc/kiwi-rack.git
+cd kiwi-rack/packaging/arch
+makepkg -si</code></pre>
+    <p><code>makepkg</code> installs what the build needs (Qt 6 with Quick 3D, WebSockets and Multimedia, plus FFTW), builds both programs, runs the engine's tests and installs the <code>nice-rack</code> package. Nice Rack then shows in your application menu. To remove it, run <code>sudo pacman -R nice-rack</code>.</p>
+    <p>Two optional fonts make the screens match the Mac: <code>sudo pacman -S inter-font ttf-jetbrains-mono</code>.</p>
+
+    <h3 id="windows">Windows 10 and 11 (64-bit)</h3>
+    <p>Every build of the <strong>Windows</strong> workflow (the repository's Actions tab) leaves a <code>nice-rack-windows</code> download with two ways in:</p>
+    <ul>
+      <li><code>NiceRack-&lt;version&gt;-setup.exe</code>, an installer. It adds Nice Rack to the Start menu, and the desktop if you tick the box, and can be removed from Settings &gt; Apps.</li>
+      <li><code>NiceRack-&lt;version&gt;-windows-x64.zip</code>, the same files with no installer. Unzip it anywhere and run <code>nicerack.exe</code>.</li>
+    </ul>
+    <p class="note">The installer isn't signed yet, so the first time Windows SmartScreen may say it "protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+
+    <h3 id="macos">macOS</h3>
+    <p>There's no macOS package yet; build it from source with <a href="https://brew.sh">Homebrew</a>. It has only been tried on the author's Mac.</p>
+<pre><code>brew install cmake ninja qt fftw
+git clone https://github.com/n9bc/kiwi-rack.git &amp;&amp; cd kiwi-rack
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build
+build/bin/nicerack</code></pre>
+
+    <h2 id="window">The window</h2>
+    <figure class="guide"><img src="img/guide-top.png" width="2196" height="538" loading="lazy" alt="The top bar: RECORD, AUDITION, Mute on TX, your frequency and mode, and the two status lights"></figure>
+    <figure class="guide"><img src="img/guide-station.png" width="1620" height="466" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, SOLO, signal and volume"></figure>
+    <table>
+      <tr><th>Control</th><th>What it does</th></tr>
+      <tr><td><strong>RECORD</strong></td><td>Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded.</td></tr>
+      <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs.</td></tr>
+      <tr><td><strong>Mute on TX</strong></td><td>Silences the rack while you transmit. Recording carries on.</td></tr>
+      <tr><td>Frequency and mode</td><td>Your radio's frequency and mode, as it reports them over TCI.</td></tr>
+      <tr><td>Radio connected, Engine running</td><td>Green when the engine has your radio over TCI, and when the window has the engine.</td></tr>
+      <tr><td>Station name above each face</td><td>Click it to open the station picker. <strong>PINNED</strong> means you chose the station; otherwise the radio is on Auto and AUDITION may change it. The signal in dBm and the radio's volume are on the right.</td></tr>
+    </table>
+
+    <h2 id="rack">Using the rack</h2>
+    <ul>
+      <li>Click anywhere on a radio that isn't a working control to make it the <strong>Solo</strong> radio, the one you hear. It's outlined in cyan. Click it again to hear none.</li>
+      <li>The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.</li>
+      <li>Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.</li>
+      <li>Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow VFO B while you transmit.</li>
+      <li>Nice Rack works in USB, LSB, CW and AM. AGC is fixed at medium on every radio so they compare fairly.</li>
+    </ul>
+
+    <h2 id="audition">AUDITION</h2>
+    <p>AUDITION answers "which Kiwis hear this frequency best right now?" It takes up to 50 candidates from the public KiwiSDR directory in the region you picked (United States, Australia or Worldwide), skipping any that need a password, are full, have timed you out or sit behind the kiwisdr.com shared proxy. It listens to them about 8 at a time for about 3.5 seconds each, ranks them by the signal on your frequency, and fills every radio set to Auto, never putting two radios on one Kiwi. Pinned radios keep their stations.</p>
+    <p>A run takes about 25 seconds. If you key up during one, it keeps its scores and finishes after you unkey. It ranks best with a signal on the frequency: your own Over, a beacon, a net or FT8. Please don't run it back to back; some Kiwis limit how long one address may listen each day.</p>
+
+    <h2 id="recordings">Recordings</h2>
+    <p>Each Over goes in its own folder, named for the UTC time and the frequency, for example <code>2026-12-14_180512Z_7151.000kHz</code>. Inside is one 48 kHz WAV file per radio, named for its station, with a JSON info file beside each.</p>
+    <table>
+      <tr><th>Linux and macOS</th><td><code>~/Lyra/Rack</code></td></tr>
+      <tr><th>Windows</th><td><code>C:\Users\&lt;you&gt;\Lyra\Rack</code></td></tr>
+    </table>
+    <p>The <strong>Hearing test</strong> checks whether each Kiwi really heard you. Your signal must be at least 15 dB above the band just before you keyed up, and it must follow your keying: there while you talk and gone once you unkey, so another station on the frequency doesn't count. Recordings that fail go into <code>Not heard</code>, which is emptied after 24 hours. Noise reduction and notch are switched off while recording, so the files are what the Kiwi heard.</p>
+
+    <h2 id="settings">Settings file</h2>
+    <p>The first time, Nice Rack writes its settings with six radios set to Auto and no stations yet.</p>
+    <table>
+      <tr><th>Linux and macOS</th><td><code>~/.config/nice-rack/rack.json</code></td></tr>
+      <tr><th>Windows</th><td><code>%LOCALAPPDATA%\nice-rack\rack.json</code></td></tr>
+    </table>
+    <p>Most of it is set from the window. These keys are worth knowing about:</p>
+    <table>
+      <tr><th>Key</th><th>Meaning</th></tr>
+      <tr><td><code>clientName</code></td><td>The name every Kiwi owner sees. <strong>Set it to your callsign.</strong> Default <code>"N9BC"</code>.</td></tr>
+      <tr><td><code>homeGrid</code></td><td>Your Maidenhead grid square, such as <code>"EN52"</code>. Shows distances in the station picker.</td></tr>
+      <tr><td><code>tci</code></td><td>Where your SDR program's TCI server is. Default <code>"ws://127.0.0.1:40001"</code>.</td></tr>
+      <tr><td><code>recordingsRoot</code></td><td>Where recordings go. Default <code>"~/Lyra/Rack"</code>.</td></tr>
+      <tr><td><code>auditionRegion</code></td><td><code>"us"</code>, <code>"au"</code> or <code>"world"</code>: where AUDITION looks for Kiwis. Default <code>"us"</code>.</td></tr>
+      <tr><td><code>auditionRadiusMiles</code></td><td>Only audition Kiwis within this many miles of <code>homeGrid</code>. <code>0</code> means no limit.</td></tr>
+      <tr><td><code>hearingThresholdDb</code></td><td>How far above the band your signal must be to count as heard. Default <code>15</code>.</td></tr>
+      <tr><td><code>assumedDelaySeconds</code></td><td>The Kiwi delay used when a station doesn't send GPS time. Default <code>1.5</code>.</td></tr>
+    </table>
+    <p>Close Nice Rack before editing the file by hand. Keys it doesn't know are kept.</p>
+
+    <h2 id="options">Command-line options</h2>
+    <table>
+      <tr><td><code>nicerack --engine ws://host:port</code></td><td>Connect to an engine somewhere else. Default <code>ws://127.0.0.1:40110</code>.</td></tr>
+      <tr><td><code>nicerack --no-engine</code></td><td>Never start an engine of its own.</td></tr>
+    </table>
+    <p>On Windows the engine that the window starts writes its messages to <code>%LOCALAPPDATA%\nice-rack\engine.log</code>.</p>
+
+    <h2 id="demo">Try it without a radio</h2>
+    <p>Nice Rack comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.</p>
+    <p>Linux, from a build folder:</p>
+<pre><code>build/bin/kiwi-rack-demo-radios /tmp/demo/rack.json &amp;
+build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &amp;
+build/bin/nicerack --no-engine</code></pre>
+    <p>Windows, in a Command Prompt in the Nice Rack folder:</p>
+<pre><code>start kiwi-rack-demo-radios.exe %TEMP%\demo\rack.json
+start kiwi-rack-engine.exe --config %TEMP%\demo\rack.json
+nicerack.exe --no-engine</code></pre>
+
+    <h2 id="build">Build it yourself</h2>
+    <h3>Linux</h3>
+<pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+build/bin/nicerack</code></pre>
+    <h3>Windows</h3>
+    <p>Install <a href="https://www.msys2.org">MSYS2</a>, open the <strong>MSYS2 UCRT64</strong> shell, and run:</p>
+<pre><code>pacman -S --needed git zip mingw-w64-ucrt-x86_64-{toolchain,cmake,ninja,pkgconf,fftw,qt6-base,qt6-declarative,qt6-quick3d,qt6-websockets,qt6-multimedia,qt6-shadertools,qt6-tools}
+git clone https://github.com/n9bc/kiwi-rack.git &amp;&amp; cd kiwi-rack
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+packaging/windows/bundle.sh build dist/NiceRack</code></pre>
+    <p><code>dist/NiceRack</code> is then the whole program, ready to copy to any Windows PC. <code>packaging/windows/NiceRack.iss</code> makes the installer from it with <a href="https://jrsoftware.org/isinfo.php">Inno Setup</a>.</p>
+
+    <h2 id="etiquette">Station etiquette</h2>
+    <p>KiwiSDRs are run by volunteers, so Nice Rack is polite with them:</p>
+    <ul>
+      <li>It shows your <code>clientName</code> to every station.</li>
+      <li>It holds at most one channel on any one KiwiSDR.</li>
+      <li>It skips stations that need a password.</li>
+      <li>It never reconnects to a station that has timed it out. A full or dropped station is tried again after 1 minute, then 2, 4 and so on up to 15 minutes.</li>
+    </ul>
+
+    <h2 id="trouble">Troubleshooting</h2>
+    <table>
+      <tr><th>What you see</th><th>What to do</th></tr>
+      <tr><td>Radio connected stays off</td><td>Turn TCI on in your SDR program and check its port is 40001, or set <code>tci</code> in the settings file.</td></tr>
+      <tr><td>Engine running stays off</td><td>Another program may be using port 40110. On Windows, look in <code>engine.log</code>.</td></tr>
+      <tr><td>A radio stays dark</td><td>Its Kiwi may be full, offline or unable to receive your frequency. Pick another station, or press AUDITION.</td></tr>
+      <tr><td>Every recording lands in Not heard</td><td>The far Kiwis may simply not hear you on that band right now. Try AUDITION on the band you're using, or lower <code>hearingThresholdDb</code>.</td></tr>
+      <tr><td>Windows says it protected your PC</td><td>Click More info, then Run anyway. The installer isn't signed yet.</td></tr>
+    </table>
+
+    <h2 id="notyet">Not done yet</h2>
+    <ul>
+      <li>The HL2-9000D's world clock pages. Its DISP key steps past them.</li>
+      <li>A signed Windows installer, so SmartScreen stops warning.</li>
+      <li>A macOS package.</li>
+      <li>Many faceplate controls are drawn but don't act on a Kiwi yet.</li>
+      <li>Playback inside the rack, and the CW skimmer windows.</li>
+    </ul>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <span>Nice Rack is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
+      <p class="legal">Public beta, provided as is, with no warranty of any kind: use it at your own risk.</p>
+    </div>
+    <img src="img/six-ears.png" alt="Six Ears">
+  </div>
+</footer>
+</body>
+</html>

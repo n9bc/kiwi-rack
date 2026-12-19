@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
+// Nice Rack: the Rack: up to six Front Ends following the Master VFO, and the
+// Armed / Over / Recording cycle (HANDOFF Recording, ADR 0005, 0006).
+#pragma once
+
+#include "audition/Audition.h"
+#include "directory/StationDirectory.h"
+#include "rack/FrontEnd.h"
+#include "rack/MasterVfo.h"
+#include "rack/RackConfig.h"
+#include "tci/TciClient.h"
+
+#include <QDateTime>
+#include <QHash>
+#include <QJsonArray>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+
+#include <memory>
+#include <vector>
+
+namespace kr::rack {
+
+struct OverSummary {
+    QString folder;                 // the Over's folder
+    QStringList heard;              // WAV files kept
+    QStringList notHeard;           // WAV files moved to "Not heard"
+};
+
+class Rack : public QObject {
+    Q_OBJECT
+public:
+    explicit Rack(RackConfig config, QObject *parent = nullptr);
+    ~Rack() override;
+
+    void start();
+    void setArmed(bool armed);
+    bool armed() const { return armed_; }
+    QString recordingsRoot() const { return root_; }
+    const std::vector<std::unique_ptr<FrontEnd>> &frontEnds() const { return frontEnds_; }
+    MasterVfo &masterVfo() { return vfo_; }
+    bool radioConnected() const { return radioConnected_; }
+    bool keyed() const { return vfo_.keyed(); }
+    // Mute on TX: silence Front End audio while transmitting (recording carries on).
+    bool muteOnTx() const { return muteOnTx_; }
+    void setMuteOnTx(bool on);
+    // The Front End heard live (Solo); -1 for none.
+    int solo() const { return solo_; }
+    void setSolo(int index);
+    const OverSummary &lastOver() const { return lastOver_; }
+
+    // Station picker and Audition mode (ADR 0009, 0012).
+    // Where changes to the Favorites are saved; empty: not saved.
+    void setConfigPath(const QString &path) { configPath_ = path; }
+    kr::directory::StationDirectory &directory() { return *directory_; }
+    kr::audition::Audition &audition() { return audition_; }
+    // Stations for Front End `index`'s picker, best first.
+    QJsonArray stationList(int index) const;
+    // Pins a Remote Receiver as Front End `index`'s Favorite.
+    bool pin(int index, const QString &host, int port, const QString &name, QString *error);
+    // Hands Front End `index` to Audition mode.
+    void setAuto(int index);
+    // Runs an Audition now on the Master VFO; false when it cannot.
+    bool runAudition(QString *why = nullptr);
+    // Stops a running Audition and drops what it had scored; a queued one (waiting for the Over to end) is dropped too.
+    void stopAudition();
+    // Stops any running Audition and starts a fresh one.
+    bool restartAudition(QString *why = nullptr);
+    QList<kr::directory::Station> auditionCandidates() const;
+    // Where Audition looks: "us" (default), "au" or "world". Saved.
+    QString auditionRegion() const { return config_.auditionRegion; }
+    void setAuditionRegion(const QString &region);
+
+signals:
+    void armedChanged(bool armed);
+    void overStarted();
+    void overSaved(const kr::rack::OverSummary &summary);
+    void radioConnectedChanged(bool connected);
+    void settingsChanged();
+    void stationsChanged();
+
+private:
+    void onOverStarted();
+    void onOverEnded();
+    void finishOver();
+    void assignAutoFrontEnds();
+    void saveConfig();
+    QSet<QString> heldKeys(int except) const;
+
+    RackConfig config_;
+    QString root_;
+    MasterVfo vfo_;
+    std::unique_ptr<kr::tci::TciClient> tci_;
+    std::vector<std::unique_ptr<FrontEnd>> frontEnds_;
+    QSet<QString> timedOut_;        // host:port of Stations that timed us out
+    bool armed_ = false;
+    bool radioConnected_ = false;
+    bool muteOnTx_ = false;
+    int solo_ = 0;
+    OverSummary lastOver_;
+    QString configPath_;
+    std::unique_ptr<kr::directory::StationDirectory> directory_;
+    kr::audition::Audition audition_;
+    bool auditionAfterOver_ = false;
+    bool assignPending_ = false;
+    QHash<int, QDateTime> lastAuditionByBand_;   // band (MHz) -> when
+    // Stations that turned an Auto Front End away; skipped for 6 hours.
+    QHash<QString, QDateTime> refused_;
+    bool refusedRecently(const QString &key) const;
+    // Timeouts, refusals and the last Audition survive a restart, so a restart
+    // neither reconnects to a Station that timed the user out nor re-runs an
+    // Audition that is still fresh.
+    QString statePath() const;
+    void saveState() const;
+    void loadState();
+    QTimer bandWatch_;
+    int lastBand_ = -1;
+    QDateTime lastAuditionStart_;
+    bool overActive_ = false;
+    bool tailPending_ = false;
+    QDateTime keyUpUtc_;
+    double overFrequencyHz_ = 0.0;
+    QTimer tail_;
+    QTimer purge_;
+};
+
+}  // namespace kr::rack

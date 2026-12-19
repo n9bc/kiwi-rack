@@ -1,0 +1,45 @@
+# Builds and tests Nice Rack (engine and window) on Arch Linux, which is what CachyOS follows, with
+# the newest Qt, and makes the package from packaging/arch/PKGBUILD.
+name: Arch Linux
+
+on:
+  push:
+    branches: ['claude/**', 'main']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install the build tools and Qt
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja fftw \
+            qt6-base qt6-declarative qt6-quick3d qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-shadertools \
+            hicolor-icon-theme xorg-server-xvfb mesa
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Test
+        run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Render the six faces
+        run: |
+          mkdir -p faces
+          for s in blackTouch ts990 panel7851 panel9000d walnut5000 compactBlue; do
+            xvfb-run -a ./build/bin/nicerack-snapshot "$s" "faces/$s.png"
+          done
+      - name: Make the package
+        run: |
+          useradd -m builder
+          chown -R builder .
+          cd packaging/arch
+          sudo -u builder makepkg --noconfirm --nocheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nice-rack-arch
+          path: |
+            packaging/arch/*.pkg.tar.zst
+            faces/*.png

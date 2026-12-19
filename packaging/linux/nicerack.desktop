@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Nice Rack
+GenericName=KiwiSDR receiver rack
+Comment=Six KiwiSDR receivers following your radio, to hear how your transmit audio sounds far away
+Exec=nicerack
+Icon=nicerack
+Terminal=false
+Categories=AudioVideo;Audio;HamRadio;Network;
+Keywords=KiwiSDR;SDR;TCI;ham;radio;receiver;
+StartupWMClass=nicerack
