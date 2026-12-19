@@ -10,7 +10,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 
 ### Added
 
-- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar and all six Kiwis follow it. It is locked while you transmit and while the radio is disconnected.
+- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar, all six Kiwis and every face's dial follow it. It is locked while you transmit and while the radio is disconnected.
 - **Noise keys on every radio:** NR, NR2, NB (the Kiwi's own noise blanker), SNB, NOTCH and APF, each radio set on its own. Auto-notch stays off in CW, where it would remove the signal.
 - **Listening trim:** BW and FIL step a narrower listening width, the PBT knobs move the passband's edges, AGC steps fast, medium, slow and long, and the SQL knobs set squelch.
 - **RIT** as a listening offset, with the RIT key, the RIT and clarifier knobs and CLEAR. The Kiwi isn't retuned, and the offset survives your tuning.
