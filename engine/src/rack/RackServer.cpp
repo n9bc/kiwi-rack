@@ -191,6 +191,16 @@ void RackServer::onText(const QString &text) {
             rack_.setHearingThreshold(o.value(u"hearingThresholdDb").toDouble(rack_.config().hearingThresholdDb));
         if (o.contains(u"tci") && !rack_.setTciUrl(o.value(u"tci").toString()))
             sendError(c, QStringLiteral("%1 is not a TCI address (ws://host:port)").arg(o.value(u"tci").toString()));
+        {
+            QString why;
+            if (o.contains(u"flexAddress") && !rack_.setRadioAddress(kr::radio::Kind::Flex, o.value(u"flexAddress").toString(), &why))
+                sendError(c, why);
+            if (o.contains(u"hamlibAddress") && !rack_.setRadioAddress(kr::radio::Kind::Hamlib, o.value(u"hamlibAddress").toString(), &why))
+                sendError(c, why);
+            // After the addresses, so a new radio opens at its new address.
+            if (o.contains(u"radio") && !rack_.setRadio(o.value(u"radio").toString(), QString(), &why))
+                sendError(c, why);
+        }
         if (o.contains(u"region")) rack_.setAuditionRegion(o.value(u"region").toString());
         if (o.contains(u"auditionBurstSeconds"))
             rack_.setAuditionBurstSeconds(o.value(u"auditionBurstSeconds").toInt(rack_.config().auditionBurstSeconds));
@@ -249,6 +259,11 @@ QByteArray RackServer::stateJson() const {
         const RackConfig &cfg = rack_.config();
         QJsonObject set;
         set[u"tci"] = cfg.tci.toString();
+        set[u"radio"] = kr::radio::kindName(cfg.radio);
+        set[u"flexAddress"] = cfg.flexAddress;
+        set[u"hamlibAddress"] = cfg.hamlibAddress;
+        set[u"radioCanTune"] = rack_.radioCanTune();
+        set[u"radioDescription"] = rack_.radioDescription();
         set[u"homeGrid"] = cfg.homeGrid;
         set[u"hasHome"] = cfg.hasHome;
         set[u"hearingThresholdDb"] = cfg.hearingThresholdDb;

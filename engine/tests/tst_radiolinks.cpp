@@ -8,10 +8,13 @@
 #include "radio/HamlibClient.h"
 #include "radio/HamlibProtocol.h"
 #include "rack/MasterVfo.h"
+#include "rack/Rack.h"
+#include "rack/RackConfig.h"
 
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace kr::radio;
@@ -31,6 +34,44 @@ void hamlibFeed(hamlib::Translator &t, MasterVfo &v, const QString &text) {
     hamlib::ReplyReader r;
     for (const auto &rep : r.feed(text))
         for (const auto &c : t.apply(rep)) v.apply(c);
+}
+// A rigctld that answers Nice Rack's queries from a little state.
+class FakeRigctld : public QObject {
+public:
+    FakeRigctld() {
+        server.listen(QHostAddress::LocalHost);
+        connect(&server, &QTcpServer::newConnection, this, [this] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, this, [this, s] {
+                buf += s->readAll();
+                int nl;
+                while ((nl = buf.indexOf('\n')) >= 0) {
+                    const QByteArray q = buf.left(nl).trimmed();
+                    buf.remove(0, nl + 1);
+                    received << QString::fromLatin1(q);
+                    if (q == "+f") s->write("get_freq:\nFrequency: " + QByteArray::number(hz) + "\nRPRT 0\n");
+                    else if (q == "+m") s->write("get_mode:\nMode: USB\nPassband: 2400\nRPRT 0\n");
+                    else if (q == "+t") s->write("get_ptt:\nPTT: 0\nRPRT 0\n");
+                    else if (q == "+s") s->write("get_split_vfo:\nSplit: 0\nTX VFO: VFOA\nRPRT 0\n");
+                    else if (q.startsWith("+F ")) { hz = q.mid(3).toLongLong(); s->write("set_freq: " + q.mid(3) + "\nRPRT 0\n"); }
+                    else s->write("RPRT -11\n");
+                }
+            });
+        });
+    }
+    QString address() const { return QStringLiteral("127.0.0.1:%1").arg(server.serverPort()); }
+    QTcpServer server;
+    QByteArray buf;
+    QStringList received;
+    qlonglong hz = 7074000;
+};
+
+kr::rack::RackConfig rackConfig(const QTemporaryDir &tmp) {
+    kr::rack::RackConfig c;
+    c.clientName = QStringLiteral("N9TEST");
+    c.recordingsRoot = tmp.path();
+    c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");
+    return c;
 }
 }  // namespace
 
@@ -233,6 +274,62 @@ private slots:
         c.send("vfo:0,0,10137000;");
         asked.clear();
         QTRY_VERIFY((asked += rig->readAll()).contains("+F 10137000\n"));
+    }
+
+    // ---- the Rack through a link ----
+    void radioSettingsAreSaved() {
+        QString err;
+        auto c = kr::rack::parseRackConfig(R"({"radio":"flex","flexAddress":"10.0.0.5"})", &err);
+        QVERIFY(c);
+        QVERIFY(c->radio == Kind::Flex);
+        QCOMPARE(c->flexAddress, QStringLiteral("10.0.0.5"));
+        QCOMPARE(c->hamlibAddress, QStringLiteral("127.0.0.1:4532"));
+        QTemporaryDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("rack.json"));
+        QVERIFY(kr::rack::saveRackConfig(path, *c, &err));
+        const auto back = kr::rack::loadRackConfig(path, &err);
+        QVERIFY(back && back->radio == Kind::Flex && back->flexAddress == u"10.0.0.5");
+        // An old rack.json, with no "radio", stays on TCI.
+        QVERIFY(kr::rack::parseRackConfig("{}", &err)->radio == Kind::Tci);
+    }
+    void rackFollowsAndTunesAHamlibRig() {
+        QTemporaryDir tmp;
+        FakeRigctld rig;
+        auto cfg = rackConfig(tmp);
+        cfg.radio = Kind::Hamlib;
+        cfg.hamlibAddress = rig.address();
+        kr::rack::Rack rack(cfg);
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected() && rack.masterVfo().known(), 5000);
+        QCOMPARE(rack.masterVfo().displayHz(), 7074000.0);
+        QString why;
+        QVERIFY2(rack.tuneRadio(7075500, &why), qPrintable(why));
+        QTRY_VERIFY(rig.received.contains(QStringLiteral("+F 7075500")));
+        QTRY_COMPARE(rack.masterVfo().displayHz(), 7075500.0);
+        // No tune carrier through Hamlib.
+        QVERIFY(!rack.radioCanTune());
+        QVERIFY(!rack.setAuditionTx(QStringLiteral("tune"), true, &why));
+        QVERIFY(why.contains(QStringLiteral("Hamlib")));
+    }
+    void rackSwitchesRadios() {
+        QTemporaryDir tmp;
+        FakeRigctld rig;
+        auto cfg = rackConfig(tmp);
+        cfg.tci = QUrl(QStringLiteral("ws://127.0.0.1:1"));     // nothing there
+        cfg.auditionTx = QStringLiteral("tune");
+        cfg.tuneConfirmed = true;
+        kr::rack::Rack rack(cfg);
+        rack.start();
+        QVERIFY(!rack.radioConnected());
+        QString why;
+        QVERIFY(!rack.setRadio(QStringLiteral("icom"), QString(), &why));
+        QVERIFY(!rack.setRadioAddress(Kind::Hamlib, QString(), &why));
+        QVERIFY2(rack.setRadioAddress(Kind::Hamlib, rig.address(), &why), qPrintable(why));
+        QVERIFY2(rack.setRadio(QStringLiteral("hamlib"), QString(), &why), qPrintable(why));
+        QVERIFY(rack.config().radio == Kind::Hamlib);
+        QCOMPARE(rack.config().auditionTx, QStringLiteral("manual"));    // TUNE is not possible
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected(), 5000);
+        QVERIFY(rack.radioDescription().contains(QStringLiteral("rigctld")));
     }
 };
 

@@ -274,6 +274,20 @@ int NiceRack::lastOverHeard() const
     return state() && state()->lastOver ? int(state()->lastOver->heard.size()) : -1;
 }
 
+// What to do so Nice Rack can reach the radio, for the setup steps.
+static QString radioHowTo(const SettingsState &t)
+{
+    if (t.radio == u"flex")
+        return t.flexAddress.isEmpty()
+                   ? QStringLiteral("Turn your FlexRadio on. Nice Rack finds it on your network by itself; SmartSDR can stay open.")
+                   : QStringLiteral("Turn your FlexRadio on. Nice Rack looks for it at %1.").arg(t.flexAddress);
+    if (t.radio == u"hamlib")
+        return QStringLiteral("Start Hamlib's rigctld for your rig, for example: rigctld -m <model> -r <serial port>. Nice Rack looks for it at %1.")
+            .arg(t.hamlibAddress);
+    return QStringLiteral("Turn the TCI server on in your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR…). Nice Rack looks for it at %1.")
+        .arg(t.tci.isEmpty() ? QStringLiteral("ws://127.0.0.1:40001") : t.tci);
+}
+
 QVariantMap NiceRack::settings() const
 {
     const RackState *s = state();
@@ -283,6 +297,12 @@ QVariantMap NiceRack::settings() const
             {"homeGrid", t.homeGrid},
             {"hasHome", t.hasHome},
             {"tci", t.tci},
+            {"radio", t.radio},
+            {"flexAddress", t.flexAddress},
+            {"hamlibAddress", t.hamlibAddress},
+            {"radioCanTune", t.radioCanTune},
+            {"radioDescription", t.radioDescription},
+            {"radioHowTo", radioHowTo(t)},
             {"hearingThresholdDb", t.hearingThresholdDb},
             {"region", auditionRegion()},
             {"auditionGrid", t.auditionGrid},

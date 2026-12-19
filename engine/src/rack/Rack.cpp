@@ -2,6 +2,10 @@
 // Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 #include "rack/Rack.h"
 
+#include "radio/FlexClient.h"
+#include "radio/HamlibClient.h"
+#include "tci/TciClient.h"
+
 #include "dsp/Demodulator.h"
 #include "record/OverFiles.h"
 #include "record/WavWriter.h"
@@ -191,18 +195,18 @@ Rack::~Rack() {
     // Never leave the radio keyed behind.
     audition_.disconnect(this);
     tuneCeiling_.stop();
-    if (tuneOwned_ && tci_) tci_->send(QStringLiteral("tune:0,false;"));
+    if (tuneOwned_ && radio_) radio_->send(QStringLiteral("tune:0,false;"));
 }
 
 void Rack::keyTune(int ms) {
-    if (!tci_ || !radioConnected_ || !config_.tuneConfirmed || vfo_.keyed()) {
+    if (!radio_ || !radioConnected_ || !radio_->canTune() || !config_.tuneConfirmed || vfo_.keyed()) {
         audition_.stopEarly();
         emit notice(QStringLiteral("TUNE Audition stopped: the radio is not ready"));
         return;
     }
     driveBeforeTune_ = vfo_.tuneDrive();
-    tci_->send(QStringLiteral("tune_drive:0,%1;").arg(std::clamp(config_.tuneDrivePercent, 1, 25)));
-    tci_->send(QStringLiteral("tune:0,true;"));
+    radio_->send(QStringLiteral("tune_drive:0,%1;").arg(std::clamp(config_.tuneDrivePercent, 1, 25)));
+    radio_->send(QStringLiteral("tune:0,true;"));
     tuneOwned_ = true;
     tuneCeiling_.start(std::min(ms + 500, kr::audition::Audition::kHardCeilingMs));
     qCInfo(lcRack) << "TUNE on for Audition," << ms << "ms at" << config_.tuneDrivePercent << "% drive";
@@ -212,12 +216,12 @@ void Rack::unkeyTune() {
     tuneCeiling_.stop();
     if (!tuneOwned_) return;
     tuneOwned_ = false;
-    if (!tci_ || !radioConnected_) {
+    if (!radio_ || !radioConnected_) {
         unkeyOnReconnect_ = true;     // sent again as soon as the radio is back
         return;
     }
-    tci_->send(QStringLiteral("tune:0,false;"));
-    if (driveBeforeTune_ >= 0) tci_->send(QStringLiteral("tune_drive:0,%1;").arg(driveBeforeTune_));
+    radio_->send(QStringLiteral("tune:0,false;"));
+    if (driveBeforeTune_ >= 0) radio_->send(QStringLiteral("tune_drive:0,%1;").arg(driveBeforeTune_));
     driveBeforeTune_ = -1;
     qCInfo(lcRack) << "TUNE off";
 }
@@ -234,24 +238,29 @@ void Rack::start() {
     for (auto &fe : frontEnds_) {
         if (fe->favorite().poweredOn) fe->powerOn();
     }
-    openTci();
+    openRadio();
 }
 
-void Rack::openTci() {
-    tci_ = std::make_unique<kr::tci::TciClient>(config_.tci);
-    connect(tci_.get(), &kr::tci::TciClient::command, &vfo_, &MasterVfo::apply);
-    connect(tci_.get(), &kr::tci::TciClient::command, this, [this](const kr::tci::Command &c) {
+void Rack::openRadio() {
+    switch (config_.radio) {
+    case kr::radio::Kind::Flex: radio_ = std::make_unique<kr::radio::FlexClient>(config_.flexAddress); break;
+    case kr::radio::Kind::Hamlib: radio_ = std::make_unique<kr::radio::HamlibClient>(config_.hamlibAddress); break;
+    case kr::radio::Kind::Tci: radio_ = std::make_unique<kr::tci::TciClient>(config_.tci); break;
+    }
+    qCInfo(lcRack) << "following" << radio_->describe();
+    connect(radio_.get(), &kr::radio::RadioLink::command, &vfo_, &MasterVfo::apply);
+    connect(radio_.get(), &kr::radio::RadioLink::command, this, [this](const kr::tci::Command &c) {
         // Lamps on the faces follow the radio's transmit state.
         if (c.name == u"trx" || c.name == u"tune" || c.name == u"split_enable") emit settingsChanged();
         if (c.name == u"trx" || c.name == u"tune") updateAuditionTx();
     });
-    connect(tci_.get(), &kr::tci::TciClient::connectedChanged, this, [this](bool c) {
+    connect(radio_.get(), &kr::radio::RadioLink::connectedChanged, this, [this](bool c) {
         // The Rack keeps receiving on the last Master VFO while the radio is gone.
         qCInfo(lcRack) << (c ? "radio connected" : "radio disconnected");
         radioConnected_ = c;
         if (c && unkeyOnReconnect_) {
             unkeyOnReconnect_ = false;
-            tci_->send(QStringLiteral("tune:0,false;"));
+            radio_->send(QStringLiteral("tune:0,false;"));
         }
         // A transmitting Audition stops the moment the radio is gone.
         if (!c && audition_.running() && audition_.mode() != kr::audition::TxMode::Listen) {
@@ -261,7 +270,7 @@ void Rack::openTci() {
         }
         emit radioConnectedChanged(c);
     });
-    tci_->open();
+    radio_->open();
 }
 
 bool Rack::tuneRadio(double hz, QString *why) {
@@ -269,7 +278,7 @@ bool Rack::tuneRadio(double hz, QString *why) {
         if (why) *why = w;
         return false;
     };
-    if (!tci_ || !radioConnected_) return fail(QStringLiteral("the radio is not connected"));
+    if (!radio_ || !radioConnected_) return fail(QStringLiteral("the radio is not connected"));
     // Never move the radio during an Over: the Recording and the Kiwis stay put (ADR 0003).
     if (vfo_.keyed()) return fail(QStringLiteral("not while transmitting"));
     if (!vfo_.known()) return fail(QStringLiteral("the radio has not sent its frequency yet"));
@@ -281,28 +290,83 @@ bool Rack::tuneRadio(double hz, QString *why) {
 
 void Rack::sendRadioTune() {
     // The radio may have keyed or gone away while this waited for its gap.
-    if (tci_ && radioConnected_ && !vfo_.keyed())
-        tci_->send(QStringLiteral("vfo:0,0,%1;").arg(qlonglong(radioTunePendingHz_)));
+    if (radio_ && radioConnected_ && !vfo_.keyed())
+        radio_->send(QStringLiteral("vfo:0,0,%1;").arg(qlonglong(radioTunePendingHz_)));
     radioTunePendingHz_ = 0.0;
     radioTuneGap_.start();
 }
 
 bool Rack::setTciUrl(const QString &url) {
-    const QUrl u(url.trimmed());
-    if (!u.isValid() || (u.scheme() != u"ws" && u.scheme() != u"wss") || u.host().isEmpty()) return false;
-    if (u == config_.tci) return true;
-    config_.tci = u;
-    saveConfig();
-    if (tci_) {
-        tci_.reset();
-        if (radioConnected_) {
-            radioConnected_ = false;
-            emit radioConnectedChanged(false);
-        }
-        openTci();
+    return setRadioAddress(kr::radio::Kind::Tci, url);
+}
+
+bool Rack::setRadio(const QString &kind, const QString &address, QString *why) {
+    kr::radio::Kind k;
+    if (!kr::radio::kindFromName(kind, &k)) {
+        if (why) *why = QStringLiteral("%1 is not a kind of radio (tci, flex or hamlib)").arg(kind);
+        return false;
     }
+    if (!address.isNull() && !setRadioAddress(k, address, why)) return false;
+    if (k == config_.radio) return true;
+    config_.radio = k;
+    // Hamlib has no tune carrier: TUNE Audition falls back to manual keying.
+    if (!radioCanTune() && config_.auditionTx == u"tune") {
+        if (audition_.running() && audition_.mode() != kr::audition::TxMode::Listen) stopAudition();
+        config_.auditionTx = QStringLiteral("manual");
+    }
+    saveConfig();
+    reopenRadio();
     emit settingsChanged();
     return true;
+}
+
+bool Rack::setRadioAddress(kr::radio::Kind kind, const QString &address, QString *why) {
+    const QString a = address.trimmed();
+    const auto fail = [why](const QString &w) { if (why) *why = w; return false; };
+    bool changed = false;
+    switch (kind) {
+    case kr::radio::Kind::Tci: {
+        const QUrl u(a);
+        if (!u.isValid() || (u.scheme() != u"ws" && u.scheme() != u"wss") || u.host().isEmpty())
+            return fail(QStringLiteral("%1 is not a TCI address (ws://host:port)").arg(a));
+        changed = u != config_.tci;
+        config_.tci = u;
+        break;
+    }
+    case kr::radio::Kind::Flex:
+    case kr::radio::Kind::Hamlib: {
+        // host or host:port; Flex may be left empty to search the network.
+        if ((a.isEmpty() && kind == kr::radio::Kind::Hamlib) || a.contains(u' ') || a.contains(u"://"))
+            return fail(QStringLiteral("%1 is not an address (host or host:port)").arg(a));
+        QString &field = kind == kr::radio::Kind::Flex ? config_.flexAddress : config_.hamlibAddress;
+        changed = field != a;
+        field = a;
+        break;
+    }
+    }
+    if (!changed) return true;
+    saveConfig();
+    if (kind == config_.radio) reopenRadio();
+    emit settingsChanged();
+    return true;
+}
+
+void Rack::reopenRadio() {
+    if (!radio_) return;      // not started yet
+    // Never leave the old radio keyed: a transmitting Audition stops first.
+    if (audition_.running() && audition_.mode() != kr::audition::TxMode::Listen) stopAudition();
+    if (tuneOwned_) unkeyTune();
+    unkeyOnReconnect_ = false;
+    radio_.reset();
+    if (radioConnected_) {
+        radioConnected_ = false;
+        emit radioConnectedChanged(false);
+    }
+    openRadio();
+}
+
+QString Rack::radioDescription() const {
+    return radio_ ? radio_->describe() : QString();
 }
 
 void Rack::setMuteOnTx(bool on) {

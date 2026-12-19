@@ -135,8 +135,8 @@ Popup {
                 number: 1
                 done: nicerack.radioConnected
                 title: "Your radio is connected"
-                detail: done ? "Nice Rack follows your SDR program over TCI."
-                             : "Turn the TCI server on in your SDR program. Nice Rack looks for it at " + (nicerack.settings.tci || "ws://127.0.0.1:40001") + "."
+                detail: done ? "Nice Rack follows " + (nicerack.settings.radioDescription || "your radio") + "."
+                             : (nicerack.settings.radioHowTo || "Turn the TCI server on in your SDR program.")
                 action: done ? "" : "Settings…"
                 onActed: check.settingsWanted()
             }

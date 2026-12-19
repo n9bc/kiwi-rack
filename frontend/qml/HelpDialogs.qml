@@ -74,9 +74,9 @@ Item {
             SetupStep {
                 number: 3
                 done: nicerack.radioConnected
-                title: "Your radio is connected over TCI"
-                detail: (done ? "Nice Rack follows your SDR program at " : "Turn the TCI server on in your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR…). Nice Rack looks for it at ")
-                        + (nicerack.settings.tci || "ws://127.0.0.1:40001") + (done ? "." : "; change that in Settings if yours is elsewhere.")
+                title: "Your radio is connected"
+                detail: done ? "Nice Rack follows " + (nicerack.settings.radioDescription || "your radio") + "."
+                             : (nicerack.settings.radioHowTo || "Turn the TCI server on in your SDR program.") + " Pick your kind of radio and its address in Settings."
                 action: done ? "" : "Settings…"
                 onActed: help.settingsWanted()
             }

@@ -3,7 +3,10 @@
 // Nice Rack: the engine's settings file (JSON).
 //
 // {
+//   "radio": "tci",                       tci, flex or hamlib (ADR 0015)
 //   "tci": "ws://127.0.0.1:40001",
+//   "flexAddress": "",                    empty: find the radio on the network
+//   "hamlibAddress": "127.0.0.1:4532",    rigctld
 //   "recordingsRoot": "~/Lyra/Rack",
 //   "clientName": "KA0XYZ",
 //   "hearingThresholdDb": 15,
@@ -13,6 +16,8 @@
 //                    "manualGain": 50, "poweredOn": true } ]
 // }
 #pragma once
+
+#include "radio/RadioLink.h"
 
 #include <QJsonObject>
 #include <QList>
@@ -74,7 +79,11 @@ inline bool isCallsignSet(const QString &name) {
 QString normalizeClientName(const QString &name);
 
 struct RackConfig {
+    // Which radio program the Rack follows, and where (ADR 0015).
+    kr::radio::Kind radio = kr::radio::Kind::Tci;
     QUrl tci = QUrl(QStringLiteral("ws://127.0.0.1:40001"));
+    QString flexAddress;               // "host[:port]"; empty: the first FlexRadio heard on the network
+    QString hamlibAddress = QStringLiteral("127.0.0.1:4532");
     QString recordingsRoot;            // empty: ~/Lyra/Rack
     // The callsign every Kiwi owner sees (ident_user). Users set their own.
     QString clientName = defaultClientName();

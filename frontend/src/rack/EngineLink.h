@@ -54,6 +54,9 @@ struct SettingsState {
     QString auditionTx = "listen";
     int auditionBurstSeconds = 5, tuneDrivePercent = 10;
     bool tuneConfirmed = false;
+    /// The radio Nice Rack follows: "tci", "flex" or "hamlib", and where (ADR 0015).
+    QString radio = "tci", flexAddress, hamlibAddress = "127.0.0.1:4532", radioDescription;
+    bool radioCanTune = true;
 };
 
 struct VfoState {
@@ -130,7 +133,7 @@ public:
         values["index"] = index;
         send(values);
     }
-    /// Changes only the settings named in `values`: callsign, homeGrid, hearingThresholdDb, tci,
+    /// Changes only the settings named in `values`: callsign, homeGrid, hearingThresholdDb, tci, radio, flexAddress, hamlibAddress,
     /// region, auditionGrid, auditionRadiusMiles, auditionSpreadMiles, auditionTx (with
     /// confirmTune the first time it is "tune"), auditionBurstSeconds, tuneDrivePercent.
     void settings(QJsonObject values)
