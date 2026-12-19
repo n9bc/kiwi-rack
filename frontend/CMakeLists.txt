@@ -32,10 +32,12 @@ if(WIN32)
     target_sources(nicerack PRIVATE ${CMAKE_SOURCE_DIR}/packaging/windows/nicerack.rc)
 endif()
 target_link_libraries(nicerack PRIVATE nicerack_panel Qt6::QuickControls2)
+# Shown in Help > About.
+target_compile_definitions(nicerack PRIVATE NICERACK_VERSION="${PROJECT_VERSION}")
 qt_add_qml_module(nicerack
     URI NiceRackApp
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/FaceNode.qml qml/StationPicker.qml qml/Lamp.qml qml/RecordButton.qml
+    QML_FILES qml/Main.qml qml/FaceNode.qml qml/StationPicker.qml qml/Lamp.qml qml/RecordButton.qml qml/HelpDialogs.qml
     NO_RESOURCE_TARGET_PATH
 )
 include(GNUInstallDirs)

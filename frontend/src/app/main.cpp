@@ -8,6 +8,7 @@
 #include "rack/NiceRack.h"
 
 #include <QCommandLineParser>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QPalette>
@@ -27,6 +28,7 @@ int main(int argc, char **argv)
     if (qEnvironmentVariableIsSet("NICERACK_NO_VSYNC")) format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QGuiApplication::setApplicationName("Nice Rack");
+    QGuiApplication::setApplicationVersion(NICERACK_VERSION);
     QGuiApplication::setOrganizationName("NiceRack");
     QGuiApplication::setDesktopFileName("nicerack");
     QGuiApplication::setWindowIcon(QIcon::fromTheme("nicerack"));
@@ -34,6 +36,7 @@ int main(int argc, char **argv)
     QCommandLineParser args;
     args.setApplicationDescription("Nice Rack: six KiwiSDR radios on one rack, following your radio program.");
     args.addHelpOption();
+    args.addVersionOption();
     QCommandLineOption engineUrl("engine", "The engine's WebSocket.", "url", "ws://127.0.0.1:40110");
     args.addOption(engineUrl);
     QCommandLineOption noEngine("no-engine", "Never start the engine; wait for one started some other way.");
@@ -69,6 +72,8 @@ int main(int argc, char **argv)
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("nicerack", &rack);
     engine.rootContext()->setContextProperty("studio", studio);
+    // The folder with rack.json, for the gear menu.
+    engine.rootContext()->setContextProperty("settingsFolder", QUrl::fromLocalFile(QFileInfo(EngineStarter::configPath()).absolutePath()));
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
     rack.start();
