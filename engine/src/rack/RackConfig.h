@@ -99,6 +99,12 @@ struct RackConfig {
     // the user's Mac, so Audition skips them unless this is set.
     bool auditionUsesProxy = false;
     QString auditionRegion = QStringLiteral("us");   // "us", "au" or "world"
+    // How a pressed AUDITION gets a signal (ADR 0014): "listen" (default), "manual" or "tune".
+    // Automatic Auditions (band change, a radio set to Auto) always only listen.
+    QString auditionTx = QStringLiteral("listen");
+    int auditionBurstSeconds = 5;      // 2 to 10; the 10 s ceiling cannot be raised
+    int tuneDrivePercent = 10;         // the radio's tune drive for TUNE Audition, 1 to 25
+    bool tuneConfirmed = false;        // the user has agreed that TUNE Audition keys the radio
 
     static constexpr int kMaxFrontEnds = 6;
 };

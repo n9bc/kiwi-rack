@@ -47,7 +47,7 @@ To change it later, click the **⚙** gear and choose **Settings…**, or press 
 | Control | What it does |
 |---|---|
 | **RECORD** | Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded. |
-| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. |
+| **AUDITION** | Tries up to 50 Kiwis on your current frequency and fills the radios set to Auto with the best. It shows its progress while it runs. The **▾** beside it stops a run, picks [Listen only, Manual TX or TUNE](#transmitting-auditions), picks United States, Australia or World, and opens the [Area Audition](#area-audition) settings. The key shows which transmit mode is on. |
 | **RX** | Mutes and unmutes what you hear. |
 | **Last Over: 4 heard** | Shows once an Over is recorded: how many Kiwis heard you. Click it to open that Over's folder. |
 | **⚙** (top right) | **Settings…** (callsign, grid square, TCI address, Hearing threshold, Audition region and area), **Mute on TX** (silences the rack while you transmit; recording carries on), **Open settings folder** (where `rack.json` lives), Mouse and keys, and About. |
@@ -132,6 +132,28 @@ AUDITION answers "which Kiwis hear this frequency best right now?"
 3. It ranks them, and fills every radio set to **Auto** with the best ones, so no two radios share a Kiwi. **Pinned** radios keep their stations.
 
 A full run takes about 25 seconds. If you key up during a run, it keeps the scores it has and finishes after you unkey. It works best with a signal on the frequency: your own Over, a beacon, a net or FT8. On a dead frequency it can only rank by noise.
+
+### Transmitting Auditions
+
+On a quiet frequency, Audition has nothing to compare. Under AUDITION's **▾** (or in **Settings…**) you can choose how it gets a signal. The AUDITION key always shows which one is on.
+
+| Choice | What happens when you press AUDITION | Key shows |
+|---|---|---|
+| **Listen only** (default) | Compares the Kiwis on whatever is already on the frequency. Nothing is transmitted. | `LISTEN ONLY` |
+| **Manual TX** | Connects a batch of Kiwis, then tells you **KEY UP AND TALK NOW** with a countdown. You key and talk, with your callsign, and unkey when told. Nice Rack never keys your radio. | `TX: MANUAL` |
+| **TUNE** | Nice Rack keys your radio's TUNE carrier at low drive while the Kiwis measure it. The first time you choose it, it asks you to confirm. | `TX: TUNE` |
+
+Both transmitting modes work in short bursts: about 8 Kiwis plus your Auto radios listen to each burst, then the radio rests while the next ones connect. Fifty Kiwis take about seven bursts. These limits can't be raised:
+
+- No transmission lasts more than **10 seconds** (bursts are 5 seconds by default, 2 to 10 in Settings).
+- The radio rests at least as long as it just transmitted.
+- One Audition transmits for **60 seconds** at most.
+- TUNE uses **10%** tune drive by default (1 to 25% in Settings) and puts yours back afterwards.
+- TUNE listens for 2 seconds first, and doesn't transmit if the frequency is busy.
+
+While it runs, a panel covers the window with what the radio is doing and a countdown. **Click anywhere, press Esc or press STOP** to stop at once. TUNE also stops if you key your radio, if the radio's TCI connection drops, or if you close Nice Rack. Afterwards, give your callsign. Automatic Auditions (on a band change, or when a radio is set to Auto) always only listen.
+
+Before using TUNE, make sure your antenna, tuner and any amplifier are ready for a carrier. Your radio program must accept the standard TCI `tune` and `tune_drive` commands. If it doesn't report TUNE on within 3 seconds, the Audition stops.
 
 ### Area Audition
 

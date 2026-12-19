@@ -11,7 +11,7 @@
 
 > [!WARNING]
 > **Nice Rack is beta software and a work in progress. Use it at your own risk.**
-> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it, but what you transmit while you use it is your responsibility.
+> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
 
 # Nice Rack
 

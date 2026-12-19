@@ -40,7 +40,7 @@ target_link_libraries(kiwirack_fakes PUBLIC kiwirack_core)
 add_executable(kiwi-rack-demo-radios tests/demo_radios.cpp)
 target_link_libraries(kiwi-rack-demo-radios PRIVATE kiwirack_core kiwirack_fakes)
 
-foreach(t tst_kiwiprotocol tst_tciparser tst_mastervfo tst_hearing tst_overfiles tst_demodulator tst_rack tst_rackserver tst_stations)
+foreach(t tst_kiwiprotocol tst_tciparser tst_mastervfo tst_hearing tst_overfiles tst_demodulator tst_rack tst_rackserver tst_stations tst_txaudition)
     add_executable(${t} tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE kiwirack_core kiwirack_fakes Qt6::Test)
     add_test(NAME ${t} COMMAND ${t})
