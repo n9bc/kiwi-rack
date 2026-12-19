@@ -26,9 +26,9 @@ Fill in the template. Then these run on their own:
 
 | Check | What it does |
 |---|---|
-| **Arch Linux**, **Windows**, **macOS** | Build Nice Rack, run every test, and make an installable build for each system. |
+| **Arch Linux** | Builds Nice Rack, runs every test, and makes an installable Linux build. Windows and macOS build after merging (or when Brent runs them), to keep pull requests quick. |
 | **CodeQL** | GitHub's security scanner reads the C++ and the workflows. |
-| **Builds to try** | Puts download links for the three builds in a comment on your pull request. |
+| **Builds to try** | Puts download links for the builds in a comment on your pull request. |
 
 The first time you contribute, GitHub waits for Brent to approve running the checks. That's normal.
 

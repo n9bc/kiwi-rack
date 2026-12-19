@@ -8,10 +8,11 @@ You don't need to watch for them. GitHub emails you, and a daily check posts any
 
 1. **First-time contributor? Let the checks run.** GitHub holds a newcomer's checks until you say so. Open the pull request, glance at **Files changed** for anything odd (especially in `.github/` or `packaging/`), then press **Approve and run workflows**.
 2. **Wait for green.** The checks at the bottom of the pull request show:
-   - **Linux build**, **Windows build**, **macOS build**: it builds and every test passes on all three.
+   - **Linux build**: it builds and every test passes on Linux. To keep pull requests quick, Windows and macOS don't build on their own here.
+   - **Windows build**, **macOS build** (only if you want them before merging): open **Actions**, pick **Windows** or **macOS**, **Run workflow**, choose the pull request's branch, and **Run workflow**. They take 10 to 15 minutes and then show in the **Builds to try** comment. This works for branches in this repository; a contributor's fork is built on Windows and Mac once it's merged.
    - **CodeQL**: GitHub's security scanner found nothing new.
    - A red ❌ means don't merge yet. Click **Details** to see why, or ask the contributor to fix it.
-3. **Try it.** A comment called **Builds to try** has a download link for each system. Take the one for your computer:
+3. **Try it.** A comment called **Builds to try** has a download link for the Linux build, and for Windows and Mac if you ran them. Take the one for your computer:
    - Mac: unzip `NiceRack-…-macos-arm64.zip`, right-click **NiceRack** and choose **Open** the first time (it isn't notarized by Apple).
    - Linux (CachyOS): unzip, then `sudo pacman -U nice-rack-*.pkg.tar.zst`.
    - Windows: run `NiceRack-…-setup.exe`.
@@ -22,7 +23,7 @@ You don't need to watch for them. GitHub emails you, and a daily check posts any
    - Not yet: **Review changes** → **Request changes**, and say what's wrong in plain words. The contributor pushes a fix, and everything above runs again.
    - Not for Nice Rack: close it with a short, kind note saying why.
 
-Nothing reaches `main` without your approval and three green builds, once the setup below is done.
+Nothing reaches `main` without your approval and a green Linux build, once the setup below is done. Every push to `main` then builds Windows and macOS too, so a break there shows up straight away, and a release builds all three again before it publishes anything.
 
 ## Making a release
 
@@ -59,7 +60,7 @@ These are GitHub settings only you can change. Each takes a minute.
 - Target branches: **Add target → Include default branch**.
 - Tick **Restrict deletions** and **Block force pushes**.
 - Tick **Require a pull request before merging**, then under it: Required approvals **1**, **Dismiss stale pull request approvals when new commits are pushed**, **Require review from Code Owners**, **Require conversation resolution before merging**.
-- Tick **Require status checks to pass**, then **Add checks** and add `Linux build`, `Windows build`, `macOS build` and `analyze (c-cpp)`. (They show in the list after they have run once on a pull request.)
+- Tick **Require status checks to pass**, then **Add checks** and add `Linux build` and `analyze (c-cpp)`. Don't add `Windows build` or `macOS build`: they don't run on pull requests, so a pull request would wait for them forever. (They show in the list after they have run once on a pull request.)
 - **Create**.
 
 ### 3. Private security reports and alerts
@@ -70,9 +71,12 @@ These are GitHub settings only you can change. Each takes a minute.
 
 | File | Runs on | Does |
 |---|---|---|
-| `arch.yml`, `windows.yml`, `macos.yml` | every push and pull request | Build, test, and make the downloadable builds. |
+| `arch.yml` | pull requests, `main`, releases, by hand | Linux build, tests and package. The quick one, so it's the pull request check. |
+| `windows.yml`, `macos.yml` | `main`, releases, by hand | Windows and Mac builds, tests and downloads. |
 | `codeql.yml` | pull requests, `main`, weekly | Security scan of the C++ and the workflows. |
 | `release.yml` | a pushed `v*` tag | Builds all three with the workflows above and publishes a GitHub Release. |
 | `pr-builds.yml` | after each build of a pull request | Keeps the **Builds to try** comment up to date. |
+
+The three build workflows keep their compiled files between runs with [ccache](https://ccache.dev) in GitHub's Actions cache, so a change recompiles only what it touched. Each build's log ends its **Build** step with how much ccache saved. To start a build afresh, delete the `ccache-…` entries under **Actions → Caches**.
 | `pages.yml` | `site/` changes on `main` | Publishes the website. |
 | `dependabot.yml` | monthly | Pull requests that update the actions the workflows use. |

@@ -1,11 +1,13 @@
 # Builds and tests Nice Rack (engine and window) on an Apple silicon Mac with Homebrew's Qt, and
 # makes NiceRack.app in a zip to try on a Mac. The app is not notarized: see packaging/macos/bundle.sh.
+# It runs on main, for releases, and by hand (Actions > macOS > Run workflow, on any branch), but not on
+# every pull request, where the quicker Linux build stands in for it. ccache keeps the compiled files
+# between runs.
 name: macOS
 
 on:
   push:
-    branches: ['claude/**', 'main']
-  pull_request:
+    branches: [main]
   workflow_dispatch:
   # release.yml builds the downloads for a release with this same workflow.
   workflow_call:
@@ -17,15 +19,34 @@ jobs:
   build:
     name: macOS build
     runs-on: macos-latest
+    env:
+      # Homebrew only installs: no updating itself or checking what else it could upgrade first.
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_UPGRADE: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_NOHASHDIR: 'true'
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 500M
     steps:
       - uses: actions/checkout@v4
       - name: Install the build tools and Qt
-        run: brew install cmake ninja qt fftw pkgconf
+        run: brew install cmake ninja qt fftw pkgconf ccache
+      - name: Bring back the compiled files from earlier builds
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-macos-${{ github.sha }}
+          restore-keys: ccache-macos-
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          ccache --zero-stats
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build
           echo "VERSION=$(packaging/version.sh)" >> "$GITHUB_ENV"
+          ccache --show-stats
       - name: Test
         run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
       - name: Render the six faces
