@@ -5,6 +5,7 @@
 #include <wdsp.h>
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <stdexcept>
 
@@ -63,7 +64,6 @@ Demodulator::Demodulator(int inputRate) : inputRate_(inputRate) {
     setAutoNotch(false);
     setSpectralBlanker(false);
     SetRXASPCWBandwidth(channel_, 100.0);
-    SetRXASPCWGain(channel_, 2.0);
     setPeakFilter(false, 600.0);
     setAgc(3);
     setSquelch(0);
@@ -116,10 +116,14 @@ void Demodulator::setSpectralBlanker(bool on) {
     SetRXASNBARun(channel_, on ? 1 : 0);
 }
 
-void Demodulator::setPeakFilter(bool on, double pitchHz) {
+void Demodulator::setPeakFilter(bool on, double pitchHz, double gainDb) {
     if (on && pitchHz != apfPitch_) {
         apfPitch_ = pitchHz;
         SetRXASPCWFreq(channel_, pitchHz);
+    }
+    if (on && gainDb != apfGainDb_) {
+        apfGainDb_ = gainDb;
+        SetRXASPCWGain(channel_, std::pow(10.0, gainDb / 20.0));
     }
     if (apf_ == int(on)) return;
     apf_ = on;
@@ -127,10 +131,30 @@ void Demodulator::setPeakFilter(bool on, double pitchHz) {
 }
 
 void Demodulator::setAgc(int mode) {
-    mode = std::clamp(mode, 1, 4);
+    mode = std::clamp(mode, 0, 4);  // 0: off
     if (agc_ == mode) return;
     agc_ = mode;
     SetRXAAGCMode(channel_, mode);
+}
+
+void Demodulator::setAgcTop(double db) {
+    db = std::clamp(db, 20.0, 120.0);
+    if (agcTop_ == db) return;
+    agcTop_ = db;
+    SetRXAAGCTop(channel_, db);
+}
+
+void Demodulator::setManualNotch(bool on, double centreHz, double widthHz) {
+    if (on && (!notchAdded_ || centreHz != notchCentre_ || widthHz != notchWidth_)) {
+        notchCentre_ = centreHz;
+        notchWidth_ = widthHz;
+        if (notchAdded_) RXANBPEditNotch(channel_, 0, centreHz, widthHz, 1);
+        else RXANBPAddNotch(channel_, 0, centreHz, widthHz, 1);
+        notchAdded_ = true;
+    }
+    if (manualNotch_ == int(on)) return;
+    manualNotch_ = on;
+    RXANBPSetNotchesRun(channel_, on ? 1 : 0);
 }
 
 double Demodulator::squelchThresholdDb(int level) {

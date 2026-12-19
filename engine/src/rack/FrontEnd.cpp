@@ -97,7 +97,7 @@ void FrontEnd::powerOn() {
     wantOn_ = false;
     kiwi_ = std::make_unique<KiwiClient>(favorite_.host, favorite_.port, clientName_);
     kiwi_->setManualGain(favorite_.manualGain);
-    kiwi_->setNoiseBlanker(favorite_.listen.nb);
+    kiwi_->setNoiseBlanker(favorite_.listen.nb, favorite_.listen.nbThreshold);
     timeLeft_ = -1;
     connect(kiwi_.get(), &KiwiClient::timeLeft, this, [this](int seconds, int type) {
         timeLeft_ = type ? seconds : -1;
@@ -223,14 +223,17 @@ void FrontEnd::applyListening() {
     demod_->setAutoNotch(!over && l.notch && !cw);
     demod_->setSpectralBlanker(!over && l.snb);
     demod_->setPeakFilter(!over && l.apf && cw,
-                          std::abs(tuning_.filterLowHz + tuning_.filterHighHz) / 2.0);
+                          std::abs(tuning_.filterLowHz + tuning_.filterHighHz) / 2.0, l.apfGainDb);
     demod_->setAgc(over ? 3 : l.agc);
+    demod_->setAgcTop(over ? ListenConfig{}.agcTopDb : l.agcTopDb);
+    // The notch is set at an audio pitch: on the lower sideband it lies below the carrier.
+    demod_->setManualNotch(!over && l.manualNotch, (lo + hi < 0 ? -1.0 : 1.0) * l.notchHz, l.notchWidthHz);
     demod_->setSquelch(over ? 0 : l.squelch);
 }
 
 void FrontEnd::setListen(const ListenConfig &listen) {
     favorite_.listen = listen;
-    if (kiwi_) kiwi_->setNoiseBlanker(listen.nb);
+    if (kiwi_) kiwi_->setNoiseBlanker(listen.nb, listen.nbThreshold);
     autoSince_ = steadySeconds();
     autoPeak_ = 0.0f;
     applyListening();

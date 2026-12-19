@@ -22,8 +22,11 @@ The top 11 features from the eight-agent review: the faceplate keys and knobs no
 - **Rack memories:** GEN 1-3 are RACK 1-3; hold to store all six stations, tap to recall them. ANT, RX ANT and INPUT open that radio's station picker.
 - **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank: Nice Rack never keys your radio.
 
+- **More of every face works** (166 of the 496 keys and knobs before this, 243 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
+
 ### Changed
 
+- MN, NCH and the faces' "manual notch" keys are a manual notch now, not a second automatic-notch key.
 - Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.
 - Recordings and the Hearing test always use your radio's filter and medium AGC with no noise reduction, notch, squelch or RIT, whatever each radio is set to for listening (ADR 0007).
 

@@ -15,8 +15,9 @@ The engine listens on `ws://127.0.0.1:40110` (`--port` changes it). Any number o
  "vfo":{"displayHz":7151000,"centerHz":7151700,"mode":"CWU","supported":true,"filterLowHz":-250,"filterHighHz":250},
  "frontEnds":[{"index":0,"name":"Eureka","host":"…","port":8073,"status":"receiving","detail":"",
                "poweredOn":true,"kiwiHz":7151700,"sMeterDbm":-97.4,"gain":50,"recording":false,"delaySeconds":1.2,"auto":false,
-               "listen":{"nr":0,"notch":false,"nb":false,"snb":false,"apf":false,"widthHz":0,"shiftHz":0,
-                         "agc":3,"squelch":0,"rit":false,"ritHz":0,"autoRf":false},
+               "listen":{"nr":0,"notch":false,"nb":false,"snb":false,"apf":false,"apfGainDb":6,"widthHz":0,"shiftHz":0,
+                         "agc":3,"agcTopDb":80,"squelch":0,"rit":false,"ritHz":0,"autoRf":false,
+                         "manualNotch":false,"notchHz":1000,"notchWidthHz":100,"nbThreshold":50},
                "listenLowHz":-250,"listenHighHz":250,"overloaded":false,"adcOverflow":false,
                "timeLeftSeconds":-1,"timeLimit":0}],
  "lastOver":{"folder":"…","heard":["…wav"],"notHeard":["…wav"]},
@@ -26,7 +27,7 @@ The engine listens on `ws://127.0.0.1:40110` (`--port` changes it). Any number o
 
 `status` is one of `off`, `connecting`, `receiving`, `outOfCoverage`, `unavailable` (with the reason in `detail`). `displayHz` is the frequency the SDR program shows; `centerHz` is where the Kiwis are tuned (they differ by the CW pitch in CW). `keyed` is true during an Over; `transmitting` whenever the radio transmits (a tune carrier too), `tuneOn` while it tunes. A Front End is recording while `recording` is true. `callsignSet` is false while `clientName` is the placeholder: no Front End connects then.
 
-`listen` is how the Front End is listened to (`nr`: 0 off, 1 NR, 2 NR2; `agc`: 1 long, 2 slow, 3 medium, 4 fast; `squelch`: 0 off, 1-100), and `listenLowHz` / `listenHighHz` the filter heard now. While recording, they are the Master VFO's. `overloaded` is true for 2 seconds after the Kiwi's ADC overflows (`adcOverflow`) or its I/Q clips. `timeLeftSeconds` is the time before the Kiwi's limit ends the connection (`timeLimit` 1: inactivity, 2: 24-hour per-IP limit), or -1 with no limit.
+`listen` is how the Front End is listened to (`nr`: 0 off, 1 NR, 2 NR2; `agc`: 0 off, 1 long, 2 slow, 3 medium, 4 fast; `apfGainDb`: the CW peaking filter's gain, 0-20 dB; `agcTopDb`: the AGC's most gain, 20-120 dB; `manualNotch`, `notchHz` (100-4000, an audio pitch) and `notchWidthHz` (20-600): one manual notch; `nbThreshold`: the Kiwi's noise blanker threshold, 0-100; `squelch`: 0 off, 1-100), and `listenLowHz` / `listenHighHz` the filter heard now. While recording, they are the Master VFO's. `overloaded` is true for 2 seconds after the Kiwi's ADC overflows (`adcOverflow`) or its I/Q clips. `timeLeftSeconds` is the time before the Kiwi's limit ends the connection (`timeLimit` 1: inactivity, 2: 24-hour per-IP limit), or -1 with no limit.
 
 **Spectrum** (binary, about 23 a second per Front End):
 

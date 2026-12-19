@@ -83,6 +83,9 @@ extern double GetRXAMeter (int channel, int mt);
 extern void SetRXAPanelBinaural(int channel, int bin);
 extern void SetRXAPanelPan (int channel, double pan);
 extern void RXANBPSetFreqs (int channel, double low, double high);
+extern int RXANBPAddNotch (int channel, int notch, double fcenter, double fwidth, int active);
+extern int RXANBPEditNotch (int channel, int notch, double fcenter, double fwidth, int active);
+extern void RXANBPSetNotchesRun (int channel, int run);
 extern void SetRXASNBAOutputBandwidth (int channel, double low, double high);
 
 extern void SetRXAANRRun(int channel, int run);

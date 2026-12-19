@@ -82,11 +82,12 @@ void KiwiClient::setManualGain(int manualGain) {
     if (streaming_) send(manualGainCommand(manualGain_));
 }
 
-void KiwiClient::setNoiseBlanker(bool on) {
-    if (noiseBlanker_ == on) return;
+void KiwiClient::setNoiseBlanker(bool on, int threshold) {
+    if (noiseBlanker_ == on && (!on || nbThreshold_ == threshold)) return;
     noiseBlanker_ = on;
+    nbThreshold_ = threshold;
     if (streaming_)
-        for (const QString &c : noiseBlankerCommands(noiseBlanker_)) send(c);
+        for (const QString &c : noiseBlankerCommands(noiseBlanker_, 100, nbThreshold_)) send(c);
 }
 
 void KiwiClient::onConnected() {
@@ -142,7 +143,7 @@ void KiwiClient::startStreaming() {
     send(compressionOffCommand());
     send(manualGainCommand(manualGain_));
     if (noiseBlanker_)
-        for (const QString &c : noiseBlankerCommands(true)) send(c);
+        for (const QString &c : noiseBlankerCommands(true, 100, nbThreshold_)) send(c);
     streaming_ = true;
     QTimer::singleShot(3000, this, [this] { if (streaming_) send(getUsersCommand()); });
     users_.start();
