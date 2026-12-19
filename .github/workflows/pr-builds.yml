@@ -68,7 +68,7 @@ jobs:
             row arch.yml    "Linux (Arch / CachyOS)" "(install with \`sudo pacman -U nice-rack-*.pkg.tar.zst\`)"
             later="not built for pull requests (see below)"
             row windows.yml "Windows"                "(\`NiceRack-*-setup.exe\` or the zip)" "$later"
-            row macos.yml   "Mac (Apple silicon)"    "(unzip, then right-click NiceRack and choose Open)" "$later"
+            row macos.yml   "Mac (Apple silicon)"    "(unzip; the first time, System Settings → Privacy & Security → Open Anyway)" "$later"
             echo
             echo "To keep pull requests quick, only Linux builds on its own. Windows and Mac build once this is merged,"
             echo "or now if this branch is in this repository and someone with write access runs **Windows** or **macOS** on it from the Actions tab."

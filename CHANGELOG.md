@@ -31,7 +31,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 
 - **Mouse and keys** is arranged by the rack, the top bar, a radio's knobs and keys, and the keyboard, and scrolls when the window is small. About Nice Rack links to this CHANGELOG.
 - The README, user guide, how-to, install pages and website are brought up to date with all of the above, with new screenshots of every screen.
-- **The Mac app is signed and notarized:** each release's app is signed with a Developer ID and notarized by Apple, so it opens with a double-click instead of right-click Open.
+- **Ready to sign the Mac app:** releases sign it with a Developer ID and have Apple notarize it once the signing secrets are set up ([how](docs/maintaining.md#4-sign-and-notarize-the-mac-app)). Until then it stays unsigned, as before.
 - MN, NCH and the faces' "manual notch" keys are a manual notch now, not a second automatic-notch key.
 - Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.
 - Recordings and the Hearing test always use your radio's filter and medium AGC with no noise reduction, notch, squelch or RIT, whatever each radio is set to for listening (ADR 0007).
