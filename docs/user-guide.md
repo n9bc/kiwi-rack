@@ -1,7 +1,7 @@
 # Nice Rack user guide
 
 > [!WARNING]
-> Nice Rack is beta software and a work in progress. Use it at your own risk. Things in this guide may change between versions.
+> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things in this guide may change between versions.
 
 New to Nice Rack? The [walkthrough](walkthrough.md) sets it up step by step and shows every screen with a picture. In the program, **Help > Set up Nice Rack** shows a checklist that turns green as you go, and **AUDIO CHECK** in the top bar walks you through your first Over and shows who heard you.
 

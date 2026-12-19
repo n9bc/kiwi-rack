@@ -133,6 +133,7 @@ Item {
                 Para { text: "<b>RECORD</b> arms recording of every Over. <b>AUDITION</b> finds the Kiwis that hear your frequency best; its <b>▾</b> stops it and sets where it looks. <b>AUDIO CHECK</b> walks you through an Over and shows who heard you, with a play button for each. <b>REPLAY</b> plays the selected radio's last 30 seconds again. <b>RX</b> mutes what you hear. <b>SETTINGS</b> opens Settings; the <b>⚙</b> gear has Settings, Mute on TX and the settings folder." }
                 Heading { text: "Knobs and keys on a radio" }
                 Para { text: "<b>Drag</b> a knob, or <b>scroll</b> over it, to turn it. <b>Hold</b> a key for its second job." }
+                Para { text: "<b>Not every button works yet.</b> Nice Rack is a work in progress: about half the faceplate keys and knobs work a Kiwi. The rest are lamps that follow your radio, are left to your radio, or aren't built yet, so pressing them does nothing." }
                 Para { text: "The big <b>main tuning knob</b> tunes your own radio over TCI: 10 Hz a step when dragged, 50 Hz a notch of the wheel. All six Kiwis follow. It shows LOCK while you transmit or your radio isn't connected." }
                 Para { text: "The noise keys (<b>NR</b>, <b>NB</b>, <b>NOTCH</b>, <b>APF</b>), <b>BW</b>, the <b>PBT</b> knobs, <b>AGC</b> and <b>AGC-T</b>, <b>SQL</b>, <b>RIT</b> and <b>Z-BEAT</b> change only what you hear from that radio, never your recordings. Press an AF knob to mute that radio." }
                 Para { text: "<b>REPLAY</b> plays its last 30 seconds again. <b>ZOOM</b>, <b>dB SPAN</b>, <b>AVG</b>, <b>PEAK HOLD</b> and <b>SPEED</b> set its scope. <b>ANT</b> chooses its station. <b>MENU</b> or <b>SETTINGS</b> opens Settings. Hold <b>RACK 1-3</b> to store the six stations, tap to recall them." }
@@ -160,10 +161,10 @@ Item {
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
-            Para { text: "Six public KiwiSDR receivers in one rack, following your own radio over TCI, with the sound made by WDSP on your computer." }
+            Para { text: "Six public KiwiSDR receivers in one rack, following your own radio (TCI, FlexRadio or Hamlib), with the sound made by WDSP on your computer." }
             Para { text: "Copyright © 2026 Brent, N9BC." }
             Para {
-                text: "Free software under the GNU General Public License, version 3 or later. Beta software and a work in progress, with no warranty: use it at your own risk. "
+                text: "Free software under the GNU General Public License, version 3 or later. Beta software and a work in progress: not every button works yet. No warranty: use it at your own risk. "
                     + "<a href=\"" + help.repo + "/blob/main/LICENSE\">Licence</a>"
             }
             Para {

@@ -12,7 +12,9 @@
 
 > [!WARNING]
 > **Nice Rack is beta software and a work in progress. Use it at your own risk.**
-> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
+> **Not every button works yet.** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+>
+> Features change from week to week, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
 
 # Nice Rack
 

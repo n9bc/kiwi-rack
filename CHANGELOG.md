@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as well as TCI, can compare Kiwis on your own transmitted signal, and has an Audio Check that tells you how you sound. Many more of the faceplate keys and knobs work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
 
 > [!IMPORTANT]
+> **A work in progress: not every button works yet.** About half the faceplate controls (243 of 496 keys and knobs) work a Kiwi. The rest, such as the band, mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+>
 > **Not yet tried on real hardware:** **TUNE Audition** (Nice Rack keying a low-drive tune carrier on your radio), **FlexRadio** support and **Hamlib** (`rigctld`) support have only been tested against simulated radios so far. Try them with care, watch your radio the first time, and please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with what you find. Listen only, the default, never transmits.
 >
 > **On a Mac**, the app isn't notarized by Apple. The first time you open it, macOS says it can't check it: click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or run `xattr -dr com.apple.quarantine /Applications/NiceRack.app` in Terminal.
