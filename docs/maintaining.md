@@ -7,7 +7,7 @@ How Brent takes a pull request from someone else to a release, and the one-time 
 You don't need to watch for them. GitHub emails you, and a daily check posts any new or updated pull requests in the Kiwi-Rack project chat with a summary.
 
 1. **First-time contributor? Let the checks run.** GitHub holds a newcomer's checks until you say so. Open the pull request, glance at **Files changed** for anything odd (especially in `.github/` or `packaging/`), then press **Approve and run workflows**.
-2. **Ask Claude for its review.** On a pull request from a fork, comment `/review`. Within a few minutes Claude posts one comment with a verdict, a code review, a security review, and a list of what to test. Your own pull requests get it automatically. Comment `/review` again any time for a fresh one, after new commits for example.
+2. **Ask Claude for its review, if you want one.** Comment `/review` on the pull request. Within a few minutes Claude posts one comment with a verdict, a code review, a security review, and a list of what to test. It only runs when you ask, so it uses your Claude plan only then. Comment `/review` again for a fresh one, after new commits for example.
 3. **Wait for green.** The checks at the bottom of the pull request show:
    - **Linux build**, **Windows build**, **macOS build**: it builds and every test passes on all three.
    - **CodeQL**: GitHub's security scanner found nothing new.
@@ -31,7 +31,7 @@ These are GitHub settings only you can change. Each takes a minute.
 
 ### 1. Give Claude review a key
 
-Claude review runs on your Claude subscription. On a computer with Claude Code, run `claude setup-token` and copy the token it prints. Then in GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name `CLAUDE_CODE_OAUTH_TOKEN`, paste the token, **Add secret**.
+Claude review runs on the Claude plan you already have, with no API charges; each `/review` counts toward your plan's usage like any other Claude Code session. On a computer with Claude Code, run `claude setup-token` and copy the token it prints. Then in GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name `CLAUDE_CODE_OAUTH_TOKEN`, paste the token, **Add secret**.
 
 (An Anthropic API key works too, as a secret named `ANTHROPIC_API_KEY`, and is billed per use instead.)
 
@@ -63,7 +63,7 @@ The Claude GitHub app must be installed on the repository for Claude to comment.
 |---|---|---|
 | `arch.yml`, `windows.yml`, `macos.yml` | every push and pull request | Build, test, and make the downloadable builds. |
 | `codeql.yml` | pull requests, `main`, weekly | Security scan of the C++ and the workflows. |
-| `claude-review.yml` | your pull requests when opened; `/review` from you on any | Code and security review comment. Never approves or merges. It reads the change but never builds or runs it, and has read-only access to the code. |
+| `claude-review.yml` | `/review` from you on a pull request | Code and security review comment. Never approves or merges. It reads the change but never builds or runs it, and has read-only access to the code. |
 | `pr-builds.yml` | after each build of a pull request | Keeps the **Builds to try** comment up to date. |
 | `pages.yml` | `site/` changes on `main` | Publishes the website. |
 | `dependabot.yml` | monthly | Pull requests that update the actions the workflows use. |

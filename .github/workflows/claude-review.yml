@@ -1,20 +1,18 @@
 # Claude reviews a pull request twice over, once for the code and once for security, and posts
 # what it found as one comment on the pull request. It never approves, merges or pushes.
 #
-# - Pull requests from branches of this repository (Brent's own) are reviewed when they open.
-# - Pull requests from forks (outside contributors) are reviewed when Brent, or anyone with write
-#   access, comments /review on them. GitHub gives a fork's own runs no secrets, and this way a
-#   stranger can't spend the Claude allowance just by opening pull requests.
-# - /review on any pull request asks for a fresh review, after new commits for example.
+# It runs only when Brent, or anyone with write access, comments /review on a pull request, so it
+# uses Brent's Claude plan only when he asks. GitHub gives a fork's own runs no secrets, and this
+# way a stranger can't start it just by opening a pull request. /review again after new commits
+# asks for a fresh review.
 #
 # Claude reads the change with `gh pr diff` and may read the rest of the code from main. The
 # contributor's code is never built or run in this job, and Claude can only read and comment.
-# Needs one secret, CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY: see docs/maintaining.md.
+# Needs one secret, CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, on Brent's plan, no API
+# charges) or ANTHROPIC_API_KEY (billed per use): see docs/maintaining.md.
 name: Claude review
 
 on:
-  pull_request:
-    types: [opened, ready_for_review, reopened]
   issue_comment:
     types: [created]
 
@@ -25,19 +23,15 @@ permissions:
   id-token: write
 
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: claude-review-${{ github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
   review:
     if: >-
-      (github.event_name == 'pull_request'
-        && !github.event.pull_request.draft
-        && github.event.pull_request.head.repo.full_name == github.repository)
-      || (github.event_name == 'issue_comment'
-        && github.event.issue.pull_request
-        && startsWith(github.event.comment.body, '/review')
-        && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+      github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '/review')
+      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -53,7 +47,7 @@ jobs:
           allow_fork_prs: "true"
           prompt: |
             REPO: ${{ github.repository }}
-            PR NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+            PR NUMBER: ${{ github.event.issue.number }}
 
             You are reviewing a pull request to Nice Rack, a GPL-3.0-or-later C++20/Qt 6 program that
             tunes public KiwiSDR receivers and runs WDSP locally. The working directory holds the
