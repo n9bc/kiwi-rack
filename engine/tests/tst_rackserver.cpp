@@ -7,6 +7,7 @@
 #include "rack/Rack.h"
 #include "rack/RackServer.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -88,6 +89,48 @@ private slots:
         const int before = audioSamples;
         QTest::qWait(500);
         QCOMPARE(audioSamples, before);
+    }
+
+    void callsignIsSetFromTheScreenAndSaved() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        const QString path = tmp.filePath(QStringLiteral("rack.json"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("{\"frontEnds\": []}");
+        }
+        QString error;
+        auto c = loadRackConfig(path, &error);
+        QVERIFY2(c, qPrintable(error));
+        QCOMPARE(c->clientName, QStringLiteral("KA0XYZ"));   // the default until the user sets theirs
+        c->tci = tci.url();
+        c->recordingsRoot = tmp.path();
+        c->directoryUrl = QStringLiteral("http://127.0.0.1:1/");
+        Rack rack(*c);
+        rack.setConfigPath(path);
+        RackServer server(rack);
+        QVERIFY(server.listen(0));
+        rack.start();
+
+        QWebSocket screen;
+        QJsonObject state;
+        connect(&screen, &QWebSocket::textMessageReceived, this, [&](const QString &t) {
+            const QJsonObject o = QJsonDocument::fromJson(t.toUtf8()).object();
+            if (o.value(u"type").toString() == u"state") state = o;
+        });
+        screen.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"clientName").toString(), QStringLiteral("KA0XYZ"), 5000);
+
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"callsign","value":"  W1AW "})"));
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"clientName").toString(), QStringLiteral("W1AW"), 2000);
+        auto saved = loadRackConfig(path, &error);
+        QVERIFY2(saved, qPrintable(error));
+        QCOMPARE(saved->clientName, QStringLiteral("W1AW"));
+
+        // An empty callsign goes back to the default rather than connecting with no name.
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"callsign","value":""})"));
+        QTRY_COMPARE_WITH_TIMEOUT(state.value(u"clientName").toString(), QStringLiteral("KA0XYZ"), 2000);
     }
 
     void refusesWebPages() {

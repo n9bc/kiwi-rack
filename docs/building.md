@@ -52,7 +52,7 @@ cmake --build build
 build/bin/nicerack
 ```
 
-Settings go in `~/.config/nice-rack/rack.json` and recordings in `~/Lyra/Rack`, as on Linux. If this doesn't build for you, please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with the error.
+Settings go in `~/Library/Preferences/nice-rack/rack.json` and recordings in `~/Lyra/Rack`. If this doesn't build for you, please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with the error.
 
 ## Try it without a radio
 

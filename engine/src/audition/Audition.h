@@ -76,6 +76,8 @@ public:
     // Returns how many stations were scored.
     int stopEarly();
     bool running() const { return running_; }
+    // Used for the next candidates it connects to.
+    void setClientName(const QString &name) { clientName_ = name; }
     int done() const { return done_; }
     int total() const { return total_; }
     double frequencyHz() const { return tuning_.centerHz; }

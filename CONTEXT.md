@@ -30,7 +30,7 @@ The person or site that runs a Remote Receiver and sets its access rules (time l
 _Avoid_: Host, operator's server
 
 **Client name**:
-The name every connection shows to the Station: `N9BC`.
+The name every connection shows to the Station: the user's callsign, `clientName` in rack.json (`KA0XYZ` until they set it).
 _Avoid_: User name, login
 
 **Out of coverage**:
