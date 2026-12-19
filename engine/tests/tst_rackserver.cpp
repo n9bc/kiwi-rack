@@ -133,6 +133,43 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(state.value(u"clientName").toString(), QStringLiteral("KA0XYZ"), 2000);
     }
 
+    void theScreenTunesTheRadioAndSeesItComeBack() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        RackConfig c;
+        c.tci = tci.url();
+        c.recordingsRoot = tmp.path();
+        c.directoryUrl = QStringLiteral("http://127.0.0.1:1/");
+        Rack rack(c);
+        RackServer server(rack);
+        QVERIFY(server.listen(0));
+        rack.start();
+
+        QWebSocket screen;
+        QJsonObject state;
+        QString error;
+        connect(&screen, &QWebSocket::textMessageReceived, this, [&](const QString &t) {
+            const QJsonObject o = QJsonDocument::fromJson(t.toUtf8()).object();
+            if (o.value(u"type").toString() == u"state") state = o;
+            if (o.value(u"type").toString() == u"error") error = o.value(u"message").toString();
+        });
+        screen.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+        const auto displayHz = [&] { return state.value(u"vfo").toObject().value(u"displayHz").toDouble(); };
+        QTRY_COMPARE_WITH_TIMEOUT(displayHz(), 7200000.0, 5000);
+
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"tune","hz":7200050})"));
+        QTRY_VERIFY_WITH_TIMEOUT(tci.received().contains(QStringLiteral("vfo:0,0,7200050;")), 2000);
+        tci.send(QStringLiteral("vfo:0,0,7200050;"));      // the radio reports its new frequency
+        QTRY_COMPARE_WITH_TIMEOUT(displayHz(), 7200050.0, 2000);
+
+        tci.send(QStringLiteral("trx:0,true;"));
+        QTRY_VERIFY_WITH_TIMEOUT(state.value(u"keyed").toBool(), 2000);
+        screen.sendTextMessage(QStringLiteral(R"({"cmd":"tune","hz":7200100})"));
+        QTRY_COMPARE_WITH_TIMEOUT(error, QStringLiteral("not while transmitting"), 2000);
+        QVERIFY(!tci.received().contains(QStringLiteral("vfo:0,0,7200100;")));
+    }
+
     void refusesWebPages() {
         QTemporaryDir tmp;
         FakeTciServer tci;

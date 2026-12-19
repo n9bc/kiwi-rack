@@ -154,6 +154,62 @@ private slots:
         QVERIFY2(tunes() - before <= 5, qPrintable(QString::number(tunes() - before)));
     }
 
+    void theDialTunesTheRadioNotTheRack() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;vfo:0,0,14230000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230000.0, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected(), 2000);
+        QVERIFY(rack.tuneRadio(14230050.0));
+        QTRY_VERIFY_WITH_TIMEOUT(tci.received().contains(QStringLiteral("vfo:0,0,14230050;")), 2000);
+        // Nothing moves until the radio reports its new frequency.
+        QTest::qWait(200);
+        QCOMPARE(rack.masterVfo().displayHz(), 14230000.0);
+        QCOMPARE(kiwi.tunedHz(), 14230000.0);
+        tci.send(QStringLiteral("vfo:0,0,14230050;"));
+        QTRY_COMPARE_WITH_TIMEOUT(kiwi.tunedHz(), 14230050.0, 2000);
+    }
+
+    void aSpinningDialDoesNotFloodTheRadio() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected() && rack.masterVfo().known(), 5000);
+        for (int i = 1; i <= 100; ++i) QVERIFY(rack.tuneRadio(7200000 + i * 10));
+        // The last frequency always goes out.
+        QTRY_VERIFY_WITH_TIMEOUT(tci.received().contains(QStringLiteral("vfo:0,0,7201000;")), 2000);
+        QTest::qWait(200);
+        QVERIFY2(tci.received().size() <= 5, qPrintable(tci.received().join(u' ')));
+    }
+
+    void theDialIsLockedWhileKeyedOrDisconnected() {
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        QVERIFY(!rack.tuneRadio(7200100));     // not started: no radio
+        rack.start();
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected() && rack.masterVfo().known(), 5000);
+        tci.send(QStringLiteral("trx:0,true;"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.keyed(), 2000);
+        QString why;
+        QVERIFY(!rack.tuneRadio(7200100, &why));
+        QCOMPARE(why, QStringLiteral("not while transmitting"));
+        tci.send(QStringLiteral("trx:0,false;"));
+        QTRY_VERIFY_WITH_TIMEOUT(!rack.keyed(), 2000);
+        QVERIFY(!rack.tuneRadio(-5));
+        QVERIFY(rack.tuneRadio(7200100));
+        QTRY_VERIFY_WITH_TIMEOUT(tci.received().contains(QStringLiteral("vfo:0,0,7200100;")), 2000);
+        QVERIFY(!tci.received().join(u' ').contains(u"trx"));     // tuning never keys the radio
+    }
+
     void neverReconnectsAfterATimeout() {
         QTemporaryDir tmp;
         FakeTciServer tci;

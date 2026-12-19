@@ -11,11 +11,18 @@
 #include <QJsonObject>
 #include <QLoggingCategory>
 
+#include <cmath>
+
 Q_LOGGING_CATEGORY(lcRack, "kiwirack.rack")
 
 namespace kr::rack {
 
 namespace {
+// At most 20 frequency changes a second to the SDR program while a dial spins.
+constexpr int kRadioTuneGapMs = 50;
+// The highest frequency a face may ask for (the radio refuses what it cannot tune).
+constexpr double kMaxRadioHz = 60e6;
+
 QString modeLabel(DemodMode m) {
     switch (m) {
     case DemodMode::LSB: return QStringLiteral("LSB");
@@ -67,6 +74,11 @@ QJsonObject infoJson(const OverRecording &r, const QString &file, const QDateTim
 
 Rack::Rack(RackConfig config, QObject *parent)
     : QObject(parent), config_(std::move(config)), audition_(config_.clientName) {
+    radioTuneGap_.setInterval(kRadioTuneGapMs);
+    radioTuneGap_.setSingleShot(true);
+    connect(&radioTuneGap_, &QTimer::timeout, this, [this] {
+        if (radioTunePendingHz_ > 0) sendRadioTune();
+    });
     root_ = config_.recordingsRoot.isEmpty() ? kr::record::defaultRoot()
                                              : kr::record::expandHome(config_.recordingsRoot);
     for (const FavoriteConfig &f : config_.frontEnds) {
@@ -173,6 +185,29 @@ void Rack::start() {
         emit radioConnectedChanged(c);
     });
     tci_->open();
+}
+
+bool Rack::tuneRadio(double hz, QString *why) {
+    const auto fail = [why](const QString &w) {
+        if (why) *why = w;
+        return false;
+    };
+    if (!tci_ || !radioConnected_) return fail(QStringLiteral("the radio is not connected"));
+    // Never move the radio during an Over: the Recording and the Kiwis stay put (ADR 0003).
+    if (vfo_.keyed()) return fail(QStringLiteral("not while transmitting"));
+    if (!vfo_.known()) return fail(QStringLiteral("the radio has not sent its frequency yet"));
+    if (!(hz > 0 && hz <= kMaxRadioHz)) return fail(QStringLiteral("no such frequency"));
+    radioTunePendingHz_ = std::round(hz);
+    if (!radioTuneGap_.isActive()) sendRadioTune();
+    return true;
+}
+
+void Rack::sendRadioTune() {
+    // The radio may have keyed or gone away while this waited for its gap.
+    if (tci_ && radioConnected_ && !vfo_.keyed())
+        tci_->send(QStringLiteral("vfo:0,0,%1;").arg(qlonglong(radioTunePendingHz_)));
+    radioTunePendingHz_ = 0.0;
+    radioTuneGap_.start();
 }
 
 void Rack::setMuteOnTx(bool on) {

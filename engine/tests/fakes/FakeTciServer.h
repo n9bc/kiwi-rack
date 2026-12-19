@@ -24,11 +24,14 @@ public:
     void send(const QString &line);        // to every client
     void dropClients();
     int clientCount() const { return int(clients_.size()); }
+    // Every text frame a client has sent, oldest first.
+    QStringList received() const { return received_; }
 
 private:
     QWebSocketServer server_;
     QList<QWebSocket *> clients_;
     QStringList initial_;
+    QStringList received_;
 };
 
 }  // namespace kr::test

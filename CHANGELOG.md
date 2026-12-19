@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
+### Added
+
+- **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar and all six Kiwis follow it. It is locked while you transmit and while the radio is disconnected.
+
 ## [0.9.0-beta.1] - 2026-12-19
 
 The first public beta.

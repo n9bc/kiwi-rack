@@ -26,6 +26,10 @@ TciClient::~TciClient() {
 
 void TciClient::open() { socket_.open(url_); }
 
+void TciClient::send(const QString &line) {
+    if (connected_) socket_.sendTextMessage(line);
+}
+
 void TciClient::onText(const QString &frame) {
     for (const Command &c : parse(frame)) emit command(c);
 }

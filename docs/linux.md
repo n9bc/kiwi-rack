@@ -44,7 +44,8 @@ Recordings go to `~/Lyra/Rack`, one folder per Over.
 
 - Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. Double-click it to zoom in; **Esc** goes back. The **RX** switch in the top bar turns the sound on and off.
 - The knobs, keys and soft keys that work on a Kiwi are mapped as on the Mac: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.
-- Band, mode, filter and tuning follow your radio, so those controls only select the radio.
+- The big main tuning knob on every face tunes your own radio: drag it or use the scroll wheel over it (10 Hz a step when dragged, 50 Hz a notch of the wheel). Your radio retunes, and the top bar and all six Kiwis follow it as they do when you turn the radio's own knob. The dial shows LOCK and won't move while you transmit or while your radio isn't connected.
+- Band, mode and filter follow your radio, so those controls only select the radio.
 - **Mute on TX**, in the **⚙** gear menu, silences the rack while you transmit. Recording carries on.
 
 ## Run from a build folder

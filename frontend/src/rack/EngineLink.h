@@ -7,6 +7,7 @@
 
 #include <QHash>
 #include <algorithm>
+#include <cmath>
 #include <QJsonObject>
 #include <QObject>
 #include <QTimer>
@@ -80,6 +81,8 @@ public:
     void stations(int index) { send({{"cmd", "stations"}, {"index", index}}); }
     void autoPick(int index) { send({{"cmd", "auto"}, {"index", index}}); }
     void audition() { send({{"cmd", "audition"}}); }
+    /// Asks the radio program to tune VFO A to this frequency (a face's main dial).
+    void tune(double hz) { send({{"cmd", "tune"}, {"hz", std::round(hz)}}); }
     void pin(int index, const QString &host, int port, const QString &name)
     {
         send({{"cmd", "pin"}, {"index", index}, {"host", host}, {"port", port}, {"name", name}});

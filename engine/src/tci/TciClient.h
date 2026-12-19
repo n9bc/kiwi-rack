@@ -20,6 +20,8 @@ public:
     ~TciClient() override;
     void open();
     bool isConnected() const { return connected_; }
+    // Sends one TCI command line, such as "vfo:0,0,7151000;". Dropped while not connected.
+    void send(const QString &line);
 
 signals:
     void command(const kr::tci::Command &command);

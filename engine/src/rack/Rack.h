@@ -50,6 +50,11 @@ public:
     int solo() const { return solo_; }
     void setSolo(int index);
     const OverSummary &lastOver() const { return lastOver_; }
+    // Asks the SDR program to tune its VFO A to `hz` (the frequency it shows), as a
+    // face's main dial does. The Master VFO moves only when the SDR program reports
+    // the new frequency back, so the radio stays the one source of truth (ADR 0013).
+    // Refused while keyed, while the radio is away, or before its frequency is known.
+    bool tuneRadio(double hz, QString *why = nullptr);
 
     // Station picker and Audition mode (ADR 0009, 0012).
     // Where changes to the Favorites are saved; empty: not saved.
@@ -127,6 +132,12 @@ private:
     double overFrequencyHz_ = 0.0;
     QTimer tail_;
     QTimer purge_;
+    // tuneRadio: the first frequency goes out at once; while the dial keeps
+    // spinning, the latest goes out at most every kRadioTuneGapMs, and the last
+    // is never dropped.
+    void sendRadioTune();
+    QTimer radioTuneGap_;
+    double radioTunePendingHz_ = 0.0;
 };
 
 }  // namespace kr::rack
