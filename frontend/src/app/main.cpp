@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // nicerack: the Nice Rack window. Six radio faces, each live on its own Kiwi, fed by the engine.
 //   nicerack [--engine ws://127.0.0.1:40110]
 #include "EngineStarter.h"

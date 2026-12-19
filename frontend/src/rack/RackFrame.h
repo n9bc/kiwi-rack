@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 #pragma once
 
 // The rack itself: the uprights with their square holes, the beams, the dark inside and any blank

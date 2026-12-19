@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // Nice Rack: one Front End's engine side: its Kiwi connection, Local DSP,
 // Hearing measurement and Recording.
 #pragma once

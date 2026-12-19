@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // The compact face (HL2-DUO): a small black brushed radio with a silver lid, on a rack shelf. A
 // backlit segment LCD (cyan or amber) over round blue push keys, two silver encoders whose job the
 // LCD names, and a big scalloped silver dial with a finger dimple. Ported from CompactLayout.swift.

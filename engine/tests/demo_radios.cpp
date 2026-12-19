@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // kiwi-rack-demo-radios <rack.json>: six fake KiwiSDRs and a fake SDR program (TCI), on this
 // computer, and a rack.json that points the engine at them. For trying the Front End with no
 // Kiwis and no radio:

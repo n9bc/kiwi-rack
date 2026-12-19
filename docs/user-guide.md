@@ -1,9 +1,9 @@
-# NiceRack user guide
+# SixEars user guide
 
 > [!WARNING]
-> NiceRack is beta software and a work in progress. Use it at your own risk. Things in this guide may change between versions.
+> SixEars is beta software and a work in progress. Use it at your own risk. Things in this guide may change between versions.
 
-- [What NiceRack is](#what-nice-rack-is)
+- [What SixEars is](#what-nice-rack-is)
 - [Your callsign](#your-callsign)
 - [The window](#the-window)
 - [Using the rack](#using-the-rack)
@@ -16,28 +16,28 @@
 - [Troubleshooting](#troubleshooting)
 - [Known limits](#known-limits)
 
-## What NiceRack is
+## What SixEars is
 
-![How NiceRack works](../site/img/how-it-works.svg)
+![How SixEars works](../site/img/how-it-works.svg)
 
-NiceRack is two programs that install together:
+SixEars is two programs that install together:
 
 - **`nicerack`**, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.
 - **`kiwi-rack-engine`**, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.
 
 You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over `ws://127.0.0.1:40110`, on your own computer only.
 
-NiceRack is a TCI **client**. It listens to your SDR program and never keys it, tunes it or changes its settings. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
+SixEars is a TCI **client**. It listens to your SDR program and never keys it, tunes it or changes its settings. Other TCI programs such as WSJT-X or a logger keep connecting to your SDR program as before.
 
 ## Your callsign
 
-Every KiwiSDR shows its owner the name each listener connects with. NiceRack uses the `clientName` in the [settings file](#settings-file), and it starts out as `N9BC`, the author's callsign. Set it to your own before you connect to any Kiwi:
+Every KiwiSDR shows its owner the name each listener connects with. SixEars uses the `clientName` in the [settings file](#settings-file), and it starts out as `N9BC`, the author's callsign. Set it to your own before you connect to any Kiwi:
 
 ```json
 "clientName": "W1AW"
 ```
 
-Close NiceRack before you edit the file, then start it again.
+Close SixEars before you edit the file, then start it again.
 
 ## The window
 
@@ -63,7 +63,7 @@ Close NiceRack before you edit the file, then start it again.
 - The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job. Many other controls are drawn but don't do anything yet.
 - Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
-- NiceRack works in **USB, LSB, CW and AM**. In any other mode (DIGU, FM and so on) the radios stay where they were and show "mode not supported".
+- SixEars works in **USB, LSB, CW and AM**. In any other mode (DIGU, FM and so on) the radios stay where they were and show "mode not supported".
 - AGC is fixed at medium on every radio, so they compare fairly.
 - A radio whose Kiwi can't receive your frequency sits idle and is left out of the Hearing test.
 - Powering a radio off with its power key releases its Kiwi channel at once.
@@ -101,7 +101,7 @@ Recordings that fail go into `Not heard`, which is emptied after 24 hours. Noise
 
 ## Settings file
 
-The first time, NiceRack writes its settings with six radios set to Auto and no stations yet.
+The first time, SixEars writes its settings with six radios set to Auto and no stations yet.
 
 | | |
 |---|---|
@@ -121,7 +121,7 @@ Most of it is set from the window. These keys are worth knowing:
 | `hearingThresholdDb` | How far above the band your signal must be to count as heard. Default `15`. |
 | `assumedDelaySeconds` | The Kiwi delay used when a station doesn't send GPS time and none can be measured. Default `1.5`. |
 
-Close NiceRack before editing the file by hand. Keys it doesn't know are kept.
+Close SixEars before editing the file by hand. Keys it doesn't know are kept.
 
 ## Command-line options
 
@@ -134,7 +134,7 @@ On Windows the engine that the window starts writes its messages to `%LOCALAPPDA
 
 ## Try it without a radio
 
-NiceRack comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.
+SixEars comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.
 
 Linux and macOS, from a build folder:
 
@@ -144,7 +144,7 @@ build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &
 build/bin/nicerack --no-engine
 ```
 
-Windows, in a Command Prompt in the NiceRack folder:
+Windows, in a Command Prompt in the SixEars folder:
 
 ```bat
 start kiwi-rack-demo-radios.exe %TEMP%\demo\rack.json
@@ -154,13 +154,13 @@ nicerack.exe --no-engine
 
 ## Station etiquette
 
-KiwiSDRs are run by volunteers, so NiceRack is polite with them:
+KiwiSDRs are run by volunteers, so SixEars is polite with them:
 
 - It shows your `clientName` to every station.
 - It holds at most one channel on any one KiwiSDR.
 - It skips stations that need a password.
 - It never reconnects to a station that has timed it out. A full or dropped station is tried again after 1 minute, then 2, 4 and so on up to 15 minutes.
-- Every powered-on radio holds its channel while the rack is open, so it's ready when you key up. Power off the radios you aren't using, and close NiceRack when you're done.
+- Every powered-on radio holds its channel while the rack is open, so it's ready when you key up. Power off the radios you aren't using, and close SixEars when you're done.
 
 ## Troubleshooting
 

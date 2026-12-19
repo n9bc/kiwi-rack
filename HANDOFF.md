@@ -1,10 +1,10 @@
-# Handoff: NiceRack
+# Handoff: SixEars
 
 Read `CONTEXT.md` (glossary: use these terms exactly) and every file in `docs/adr/` before writing code. This file is the build brief; the ADRs say why.
 
 ## What it is
 
-NiceRack is a companion app: a Rack of six Front Ends that runs beside the user's SDR program (Lyra first, any program with a TCI server later). Each Front End is a full receiver on a different public KiwiSDR. All six follow the Home Radio's frequency, mode and filter width, which the SDR program publishes over TCI. The main use is the Audio Check: the user transmits, and the Rack records how each distant KiwiSDR heard it, so they can tune their transmit audio.
+SixEars is a companion app: a Rack of six Front Ends that runs beside the user's SDR program (Lyra first, any program with a TCI server later). Each Front End is a full receiver on a different public KiwiSDR. All six follow the Home Radio's frequency, mode and filter width, which the SDR program publishes over TCI. The main use is the Audio Check: the user transmits, and the Rack records how each distant KiwiSDR heard it, so they can tune their transmit audio.
 
 ## Version 1 scope
 

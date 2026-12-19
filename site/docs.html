@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NiceRack documentation</title>
+<title>SixEars documentation</title>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">NiceRack</a>
+    <a class="brand" href="index.html"><img src="img/icon.svg" alt="">SixEars</a>
     <nav>
       <a href="index.html#radios">Radios</a>
       <a href="howto.html">How-to</a>
@@ -19,7 +19,7 @@
     </nav>
   </div>
 </header>
-<div class="beta"><div class="wrap"><strong>Public beta.</strong> NiceRack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> SixEars is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
 
 <div class="wrap doc">
   <aside>
@@ -43,17 +43,17 @@
   </aside>
   <main>
     <h2 id="overview">Overview</h2>
-    <p>NiceRack is two programs that install together:</p>
+    <p>SixEars is two programs that install together:</p>
     <ul>
       <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.</li>
       <li><strong><code>kiwi-rack-engine</code></strong>, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.</li>
     </ul>
     <p>You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over <code>ws://127.0.0.1:40110</code>, on your own computer only.</p>
 
-    <p class="note"><strong>Beta.</strong> NiceRack is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
+    <p class="note"><strong>Beta.</strong> SixEars is a work in progress, tested in one shack, and comes with no warranty. Use it at your own risk. It only listens to your radio and never keys it; what you transmit is up to you as control operator.</p>
 
     <h2 id="callsign">Your callsign</h2>
-    <p>Every KiwiSDR shows its owner the name each listener connects with. NiceRack uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>N9BC</code>, the author's call. Start NiceRack once so it writes the file, close it, and set your own call before you press AUDITION:</p>
+    <p>Every KiwiSDR shows its owner the name each listener connects with. SixEars uses <code>clientName</code> in the <a href="#settings">settings file</a>, and it starts out as <code>N9BC</code>, the author's call. Start SixEars once so it writes the file, close it, and set your own call before you press AUDITION:</p>
 <pre><code>"clientName": "W1AW"</code></pre>
 
     <h2 id="install">Install</h2>
@@ -61,13 +61,13 @@
 <pre><code>git clone https://github.com/n9bc/kiwi-rack.git
 cd kiwi-rack/packaging/arch
 makepkg -si</code></pre>
-    <p><code>makepkg</code> installs what the build needs (Qt 6 with Quick 3D, WebSockets and Multimedia, plus FFTW), builds both programs, runs the engine's tests and installs the <code>nice-rack</code> package. NiceRack then shows in your application menu. To remove it, run <code>sudo pacman -R nice-rack</code>.</p>
+    <p><code>makepkg</code> installs what the build needs (Qt 6 with Quick 3D, WebSockets and Multimedia, plus FFTW), builds both programs, runs the engine's tests and installs the <code>nice-rack</code> package. SixEars then shows in your application menu. To remove it, run <code>sudo pacman -R nice-rack</code>.</p>
     <p>Two optional fonts make the screens match the Mac: <code>sudo pacman -S inter-font ttf-jetbrains-mono</code>.</p>
 
     <h3 id="windows">Windows 10 and 11 (64-bit)</h3>
     <p>Every build of the <strong>Windows</strong> workflow (the repository's Actions tab) leaves a <code>nice-rack-windows</code> download with two ways in:</p>
     <ul>
-      <li><code>NiceRack-&lt;version&gt;-setup.exe</code>, an installer. It adds NiceRack to the Start menu, and the desktop if you tick the box, and can be removed from Settings &gt; Apps.</li>
+      <li><code>NiceRack-&lt;version&gt;-setup.exe</code>, an installer. It adds SixEars to the Start menu, and the desktop if you tick the box, and can be removed from Settings &gt; Apps.</li>
       <li><code>NiceRack-&lt;version&gt;-windows-x64.zip</code>, the same files with no installer. Unzip it anywhere and run <code>nicerack.exe</code>.</li>
     </ul>
     <p class="note">The installer isn't signed yet, so the first time Windows SmartScreen may say it "protected your PC". Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
@@ -99,7 +99,7 @@ build/bin/nicerack</code></pre>
       <li>The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.</li>
       <li>Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.</li>
       <li>Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow VFO B while you transmit.</li>
-      <li>NiceRack works in USB, LSB, CW and AM. AGC is fixed at medium on every radio so they compare fairly.</li>
+      <li>SixEars works in USB, LSB, CW and AM. AGC is fixed at medium on every radio so they compare fairly.</li>
     </ul>
 
     <h2 id="audition">AUDITION</h2>
@@ -115,7 +115,7 @@ build/bin/nicerack</code></pre>
     <p>The <strong>Hearing test</strong> checks whether each Kiwi really heard you. Your signal must be at least 15 dB above the band just before you keyed up, and it must follow your keying: there while you talk and gone once you unkey, so another station on the frequency doesn't count. Recordings that fail go into <code>Not heard</code>, which is emptied after 24 hours. Noise reduction and notch are switched off while recording, so the files are what the Kiwi heard.</p>
 
     <h2 id="settings">Settings file</h2>
-    <p>The first time, NiceRack writes its settings with six radios set to Auto and no stations yet.</p>
+    <p>The first time, SixEars writes its settings with six radios set to Auto and no stations yet.</p>
     <table>
       <tr><th>Linux and macOS</th><td><code>~/.config/nice-rack/rack.json</code></td></tr>
       <tr><th>Windows</th><td><code>%LOCALAPPDATA%\nice-rack\rack.json</code></td></tr>
@@ -132,7 +132,7 @@ build/bin/nicerack</code></pre>
       <tr><td><code>hearingThresholdDb</code></td><td>How far above the band your signal must be to count as heard. Default <code>15</code>.</td></tr>
       <tr><td><code>assumedDelaySeconds</code></td><td>The Kiwi delay used when a station doesn't send GPS time. Default <code>1.5</code>.</td></tr>
     </table>
-    <p>Close NiceRack before editing the file by hand. Keys it doesn't know are kept.</p>
+    <p>Close SixEars before editing the file by hand. Keys it doesn't know are kept.</p>
 
     <h2 id="options">Command-line options</h2>
     <table>
@@ -142,12 +142,12 @@ build/bin/nicerack</code></pre>
     <p>On Windows the engine that the window starts writes its messages to <code>%LOCALAPPDATA%\nice-rack\engine.log</code>.</p>
 
     <h2 id="demo">Try it without a radio</h2>
-    <p>NiceRack comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.</p>
+    <p>SixEars comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.</p>
     <p>Linux, from a build folder:</p>
 <pre><code>build/bin/kiwi-rack-demo-radios /tmp/demo/rack.json &amp;
 build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &amp;
 build/bin/nicerack --no-engine</code></pre>
-    <p>Windows, in a Command Prompt in the NiceRack folder:</p>
+    <p>Windows, in a Command Prompt in the SixEars folder:</p>
 <pre><code>start kiwi-rack-demo-radios.exe %TEMP%\demo\rack.json
 start kiwi-rack-engine.exe --config %TEMP%\demo\rack.json
 nicerack.exe --no-engine</code></pre>
@@ -168,7 +168,7 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
     <p><code>dist/NiceRack</code> is then the whole program, ready to copy to any Windows PC. <code>packaging/windows/NiceRack.iss</code> makes the installer from it with <a href="https://jrsoftware.org/isinfo.php">Inno Setup</a>.</p>
 
     <h2 id="etiquette">Station etiquette</h2>
-    <p>KiwiSDRs are run by volunteers, so NiceRack is polite with them:</p>
+    <p>KiwiSDRs are run by volunteers, so SixEars is polite with them:</p>
     <ul>
       <li>It shows your <code>clientName</code> to every station.</li>
       <li>It holds at most one channel on any one KiwiSDR.</li>
@@ -200,10 +200,10 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
 <footer>
   <div class="wrap">
     <div>
-      <span>NiceRack is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
+      <span>SixEars is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
       <p class="legal">Public beta, provided as is, with no warranty of any kind: use it at your own risk.</p>
     </div>
-    <img src="img/six-ears.png" alt="Six Ears">
+    <img src="img/six-ears.png" alt="SixEars">
   </div>
 </footer>
 </body>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // The 990 face: a black, key-dense HF transceiver face in the TS-990 style: analog multi-meter and
 // bandscope on the main screen, a sub screen over the big dial, a band keypad, and a framed
 // sub-receiver column. Translated from TS990Layout.swift (itself generated from the prototype's

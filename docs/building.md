@@ -1,9 +1,9 @@
-# Build NiceRack yourself
+# Build SixEars yourself
 
 > [!WARNING]
-> NiceRack is beta software and a work in progress. Use it at your own risk.
+> SixEars is beta software and a work in progress. Use it at your own risk.
 
-NiceRack is C++20 with Qt 6 (Quick, Quick 3D, WebSockets, Multimedia) and FFTW. WDSP is included in `third_party/wdsp` and built with everything else. The build makes four programs in `build/bin`:
+SixEars is C++20 with Qt 6 (Quick, Quick 3D, WebSockets, Multimedia) and FFTW. WDSP is included in `third_party/wdsp` and built with everything else. The build makes four programs in `build/bin`:
 
 | Program | What it is |
 |---|---|
@@ -42,7 +42,7 @@ packaging/windows/bundle.sh build dist/NiceRack
 
 ## macOS
 
-There's no macOS package yet. NiceRack runs on the author's Mac from a source build, and that is the only Mac it has been tried on. With [Homebrew](https://brew.sh):
+There's no macOS package yet. SixEars runs on the author's Mac from a source build, and that is the only Mac it has been tried on. With [Homebrew](https://brew.sh):
 
 ```sh
 brew install cmake ninja qt fftw

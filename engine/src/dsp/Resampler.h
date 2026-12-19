@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Brent, N9BC. Part of NiceRack: https://github.com/n9bc/kiwi-rack
+// Copyright (C) 2026 Brent, N9BC. Part of SixEars: https://github.com/n9bc/kiwi-rack
 // Nice Rack: a small streaming resampler for complex I/Q.
 //
 // Used to bring the Kiwi's 20.25 kHz three channel mode down to 12 kHz: WDSP

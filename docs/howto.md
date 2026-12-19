@@ -1,27 +1,27 @@
-# How-to: your first Overs with NiceRack
+# How-to: your first Overs with SixEars
 
 > [!WARNING]
-> NiceRack is beta software and a work in progress. Use it at your own risk. You are the control operator of your station.
+> SixEars is beta software and a work in progress. Use it at your own risk. You are the control operator of your station.
 
 From a fresh install to six recordings of your own signal, in about ten minutes.
 
 You need:
 
-- NiceRack installed: [Linux](linux.md), [Windows](windows.md) or [macOS from source](building.md#macos).
+- SixEars installed: [Linux](linux.md), [Windows](windows.md) or [macOS from source](building.md#macos).
 - An SDR program with a TCI server, on the same computer: Lyra, ArcturusSDR, Thetis, ExpertSDR or similar.
 - A licence for the band you'll transmit on, and a clear frequency.
 
-![The NiceRack window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top](../site/img/rack-2400.jpg)
+![The SixEars window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top](../site/img/rack-2400.jpg)
 
 ## 1. Turn on TCI in your SDR program
 
-Switch the TCI server on. It listens on port 40001 by default, which is where NiceRack looks. In Lyra, TCI is off until you turn it on.
+Switch the TCI server on. It listens on port 40001 by default, which is where SixEars looks. In Lyra, TCI is off until you turn it on.
 
-## 2. Start NiceRack once, then put in your callsign
+## 2. Start SixEars once, then put in your callsign
 
-Open NiceRack from the application menu on Linux, the Start menu on Windows, or `build/bin/nicerack` on macOS. You only start the window: it starts the engine behind it and stops it again when you close the window.
+Open SixEars from the application menu on Linux, the Start menu on Windows, or `build/bin/nicerack` on macOS. You only start the window: it starts the engine behind it and stops it again when you close the window.
 
-The first time, NiceRack writes its settings file with six empty radios set to Auto, so it isn't connected to any KiwiSDR yet. **Close it now** and open the settings file in a text editor:
+The first time, SixEars writes its settings file with six empty radios set to Auto, so it isn't connected to any KiwiSDR yet. **Close it now** and open the settings file in a text editor:
 
 | | |
 |---|---|
@@ -35,7 +35,7 @@ Set `"clientName"` to your own callsign, and add your grid square so the station
 "homeGrid": "FN31",
 ```
 
-Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `N9BC`, the author's call, so please change it before you connect to anything. Save the file and start NiceRack again.
+Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `N9BC`, the author's call, so please change it before you connect to anything. Save the file and start SixEars again.
 
 ![The top bar](../site/img/guide-top.png)
 
@@ -43,7 +43,7 @@ At the top right, **Radio connected** and **Engine running** should both turn gr
 
 ## 3. Fill the rack with AUDITION
 
-Tune your own radio to the band you'll use, then press **AUDITION**. NiceRack tries up to 50 Kiwis on that frequency, about 8 at a time for a few seconds each, and puts the best six in the radios that are set to Auto. The button counts as it goes, and a full run takes about 25 seconds.
+Tune your own radio to the band you'll use, then press **AUDITION**. SixEars tries up to 50 Kiwis on that frequency, about 8 at a time for a few seconds each, and puts the best six in the radios that are set to Auto. The button counts as it goes, and a full run takes about 25 seconds.
 
 AUDITION ranks Kiwis by what they hear on your frequency, so it works best when there's a signal there: your own Over, a beacon, a net or FT8. The little menu under the button picks where to look: **United States** (the default), **Australia** or **Worldwide**.
 
