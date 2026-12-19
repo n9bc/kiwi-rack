@@ -145,7 +145,7 @@ void PanelBuilder::key(const Control &c, QPointF p, float w, float h, bool round
         add(cap, PanelStyle::solidKey(c.finishRgb, true), at(p.x(), p.y(), d / 2), "solid:" + c.id + ":lit");
         m_parts.back().visible = false;
     } else {
-        add(cap, m_style.key, at(p.x(), p.y(), d / 2));
+        add(cap, m_style.key, at(p.x(), p.y(), d / 2), "cap:" + c.id); // its own part, so it can be pressed
     }
     if (m_style.keyWell) {
         const Mesh well = mesh::box(w + 0.0014f, h + 0.0014f, 0.0006f, round ? (std::min(w, h) + 0.0014f) * 0.49f : 0.001f);

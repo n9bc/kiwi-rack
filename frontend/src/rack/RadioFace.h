@@ -51,6 +51,8 @@ public:
     void setKnob(const QString &controlId, double position);
     /// Spins a free-turning knob (the dial) by an angle, radians.
     void setSpin(const QString &controlId, double radians);
+    /// A key pushed in while it is held down.
+    void setPressed(const QString &controlId, bool down);
     /// A screen's new picture ("main", "sub" or "meters").
     void setScreen(const QString &screen, const QImage &img);
     /// The texture size, points, a screen is painted at.

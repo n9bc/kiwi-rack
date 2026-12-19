@@ -65,11 +65,16 @@ public:
     void setVisible(const QString &tag, bool on);
     /// Turns a knob's spinning parts, radians clockwise from the top.
     void setSpin(const QString &controlId, float radians);
+    /// Pushes a key's cap (and its lamp band) into the panel while it is held, by `depthMm`.
+    void setPressed(const QString &controlId, float depthMm);
 
 private:
     std::vector<Part> m_parts;
     std::vector<QPointer<PanelGeometry>> m_geometry;
     std::vector<float> m_spin;
+    std::vector<float> m_press;
+    /// The parts of each key that move when it is pressed.
+    QHash<QString, std::vector<int>> m_byKey;
     QHash<QString, std::vector<int>> m_byTag;
     TextureStore *m_textures;
 };
