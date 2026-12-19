@@ -107,6 +107,8 @@ private slots:
         quiet.setToneOn(true);
 
         RackConfig c;
+
+        c.clientName = QStringLiteral("N9TEST");
         c.tci = tci.url();
         c.recordingsRoot = tmp.path();
         c.directoryUrl = QStringLiteral("http://127.0.0.1:1/none");   // never fetched successfully

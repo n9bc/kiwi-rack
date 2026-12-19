@@ -68,10 +68,11 @@ Tuning MasterVfo::compute(bool forTransmit) const {
         if (lower) { t.filterLowHz = -hi; t.filterHighHz = -lo; }
         else { t.filterLowHz = lo; t.filterHighHz = hi; }
     };
-    if (mode_ == u"USB") {
+    // A data mode is plain upper or lower sideband to a receiver.
+    if (mode_ == u"USB" || mode_ == u"DIGU") {
         t.mode = DemodMode::USB;
         if (t.filterHighHz <= 0) onSide(false);
-    } else if (mode_ == u"LSB") {
+    } else if (mode_ == u"LSB" || mode_ == u"DIGL") {
         t.mode = DemodMode::LSB;
         if (t.filterLowHz >= 0) onSide(true);
     } else if (mode_ == u"AM") {

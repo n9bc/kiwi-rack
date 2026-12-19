@@ -48,6 +48,7 @@ int main(int argc, char **argv)
     const QString dir = QFileInfo(path).absolutePath();
     QDir().mkpath(dir);
     const QJsonObject config{{"tci", tci.url().toString()},
+                             {"clientName", "N0DEMO"},     // the fake Kiwis need a callsign too
                              {"recordingsRoot", dir + "/recordings"},
                              {"armed", false},
                              {"directoryUrl", "http://127.0.0.1:9/none"},
