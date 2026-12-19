@@ -24,7 +24,7 @@ class SoloAudio;
 
 class KiwiRadio : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QObject *face READ faceObject CONSTANT)
+    Q_PROPERTY(QObject *face READ faceObject NOTIFY faceChanged)
 
 public:
     KiwiRadio(int index, const QString &styleId, EngineLink *engine, SoloAudio *audio, QObject *parent = nullptr);
@@ -33,6 +33,9 @@ public:
     RadioFace *face() const { return m_face; }
     QObject *faceObject() const { return m_face; }
     const screens::Snapshot &snapshot() const { return m_snap; }
+    /// Hangs another face on this Kiwi (a style id from the catalog). The station, gain, volume
+    /// and the rest stay with the Kiwi; only what the radio looks like changes.
+    void setStyle(const QString &styleId);
     double volume() const { return m_snap.audio.volume; }
     bool muted() const { return m_snap.audio.muted; }
 
@@ -53,7 +56,11 @@ public:
     /// Scroll-wheel detents on a knob.
     void turn(const QString &controlId, int detents);
 
+signals:
+    void faceChanged();
+
 private:
+    void makePainter();
     static bool worksAction(const panel::Action &a);
     void press(const panel::Action &a);
     void tap();

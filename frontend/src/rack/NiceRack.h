@@ -42,6 +42,8 @@ class NiceRack : public QObject {
     Q_PROPERTY(int auditionTotal READ auditionTotal NOTIFY stateChanged)
     Q_PROPERTY(int directoryStations READ directoryStations NOTIFY stateChanged)
     Q_PROPERTY(QVariantList radioInfo READ radioInfo NOTIFY radioInfoChanged)
+    /// Every face a slot can wear, as {id, title}.
+    Q_PROPERTY(QVariantList faceChoices READ faceChoices CONSTANT)
 
     Q_PROPERTY(QString refusal READ refusal NOTIFY refusalChanged)
     Q_PROPERTY(int picking READ picking WRITE setPicking NOTIFY pickingChanged)
@@ -49,6 +51,7 @@ class NiceRack : public QObject {
     Q_PROPERTY(bool stationsLoaded READ stationsLoaded NOTIFY stationsChanged)
 
 public:
+    /// Which face each slot wears until someone picks another, in the engine's order.
     static const QStringList faces;
 
     explicit NiceRack(const QUrl &engine, QObject *parent = nullptr);
@@ -76,6 +79,13 @@ public:
     int auditionTotal() const { return state() && state()->audition ? state()->audition->total : 0; }
     int directoryStations() const { return state() ? state()->directoryStations : 0; }
     QVariantList radioInfo() const;
+    QVariantList faceChoices() const;
+
+    /// Hangs a face (a catalog style id) in a slot. Any face can be in any slot, and in more than
+    /// one; the choice is kept for the next launch.
+    Q_INVOKABLE void setFace(int slot, const QString &styleId);
+    /// The style id slot i wears now.
+    QString faceOf(int i) const;
 
     QString refusal() const { return m_refusal; }
     int picking() const { return m_picking; }
@@ -127,6 +137,7 @@ private:
     std::optional<std::pair<int, QPointF>> faceAt(QPointF p) const;
     QString workingControl(int radio, QPointF faceMm) const;
     void solo(int i);
+    void arrange();
 
     EngineLink m_engine;
     SoloAudio m_audio;
