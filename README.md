@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2"><img alt="Newest release: 0.9.0-beta.2" src="https://img.shields.io/github/v/release/n9bc/kiwi-rack?include_prereleases&label=download&color=ffb547"></a>
   <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-ffb547">
   <img alt="Platforms: Linux, Windows, macOS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-4fd1c5">
   <img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-8b949e">
@@ -11,7 +12,9 @@
 
 > [!WARNING]
 > **Nice Rack is beta software and a work in progress. Use it at your own risk.**
-> Features change from week to week, some controls on the faceplates do nothing yet, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
+> **Not every button works yet.** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+>
+> Features change from week to week, and it has been tested in one shack. It comes with no warranty of any kind (see [`LICENSE`](LICENSE), sections 15 and 16). You are the control operator of your own station: Nice Rack only listens to your radio and never keys it unless you turn on TUNE Audition yourself, but what you transmit while you use it is your responsibility.
 
 # Nice Rack
 
@@ -52,7 +55,7 @@ It runs beside your SDR program (Lyra, ArcturusSDR, Thetis, ExpertSDR or anythin
 
 ## The six radios
 
-Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 243 of the 496 on the six faces, from power, volume and RF gain to the noise keys, the listening width, RIT and the scope. A key that would mean nothing on a Kiwi is relabelled (MOX is ON AIR, GEN 1-3 are RACK 1-3) or left blank. The [user guide](docs/user-guide.md#the-faceplate-keys-and-knobs) lists every one. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
+Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 288 of the 496 on the six faces, from power, volume and RF gain to the noise keys, the listening width, RIT and the scope. A key that would mean nothing on a Kiwi is relabelled (MOX is ON AIR, GEN 1-3 are RACK 1-3) or left blank. The [user guide](docs/user-guide.md#the-faceplate-keys-and-knobs) lists every one. The Hermanati seal is on the tuning knobs and the Six Ears mark is on the rack ears.
 
 | | |
 |---|---|
@@ -76,7 +79,7 @@ Every other window, from the Welcome window to the station picker and Settings, 
 
 ## Get started
 
-1. **Install Nice Rack** from the newest release on the [Releases page](../../releases). Each one is listed in [CHANGELOG.md](CHANGELOG.md).
+1. **Install Nice Rack** from the newest release, [0.9.0-beta.2](https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2), or any release on the [Releases page](../../releases). Each one is listed in [CHANGELOG.md](CHANGELOG.md).
    - **CachyOS and other Arch-based Linux:** download `nice-rack-….pkg.tar.zst` and run `sudo pacman -U nice-rack-*.pkg.tar.zst`, or build the package yourself. Full steps: [docs/linux.md](docs/linux.md).
    - **Windows 10 and 11:** download `NiceRack-…-setup.exe` and run it. Full steps: [docs/windows.md](docs/windows.md).
    - **macOS (Apple silicon):** download `NiceRack-…-macos-arm64.zip`, unzip it, and drag **NiceRack** to Applications. It isn't notarized by Apple yet: the first time you open it, macOS says it can't check it for malicious software. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or in Terminal, run `xattr -dr com.apple.quarantine` followed by the app's path (such as `/Applications/NiceRack.app`). Right-click **Open** no longer gets past this on recent macOS. Or build it: [docs/building.md](docs/building.md).
@@ -108,7 +111,7 @@ What works today, and what doesn't yet:
 | | |
 |---|---|
 | Works | Following your radio over TCI, tuning it from any face's main dial, six live Kiwis, AUDITION and Area Audition, RECORD, the Hearing test, Solo, zoom, Mute on TX, the station and radio pickers, the Settings window, all six faceplates with live spectrum and waterfall. |
-| Partly | Following a FlexRadio (SmartSDR API) or a rig through Hamlib's rigctld: built and tested against fake radios only, not yet on a real one. About half the faceplate controls (243 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
+| Partly | Following a FlexRadio (SmartSDR API) or a rig through Hamlib's rigctld: built and tested against fake radios only, not yet on a real one. More than half the faceplate controls (288 of 496) act on a Kiwi; the rest are drawn but do nothing yet. Windows live screens have had little testing on real PCs. |
 | Not yet | A signed Windows installer, the HL2-9000D's world clock pages, playback inside the rack, the CW skimmer windows. |
 
 Found a bug? [Open an issue](../../issues/new/choose) with your operating system, your SDR program, and what you saw. Want to add something? See [CONTRIBUTING.md](CONTRIBUTING.md).

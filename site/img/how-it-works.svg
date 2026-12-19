@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="How Nice Rack works: your radio sends its frequency and keying to the Nice Rack engine over TCI; your signal goes out on the air to six public KiwiSDRs; each KiwiSDR streams I/Q back to the engine, which demodulates it with WDSP, shows it in the six faceplates and records every Over.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="How Nice Rack works: your radio sends its frequency and keying to the Nice Rack engine over TCI, a FlexRadio's own network link or Hamlib; your signal goes out on the air to six public KiwiSDRs; each KiwiSDR streams I/Q back to the engine, which demodulates it with WDSP, shows it in the six faceplates and records every Over.">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4fd1c5"/></marker>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb547"/></marker>
@@ -21,14 +21,14 @@
   <!-- your radio -->
   <rect x="40" y="200" width="260" height="150" rx="12" class="box"/>
   <text x="62" y="236" class="h">Your radio</text>
-  <text x="62" y="264" class="s">Lyra, ArcturusSDR, Thetis,</text>
-  <text x="62" y="284" class="s">ExpertSDR or any program</text>
-  <text x="62" y="304" class="s">with a TCI server</text>
+  <text x="62" y="264" class="s">A TCI program (Lyra, Thetis,</text>
+  <text x="62" y="284" class="s">ExpertSDR…), a FlexRadio,</text>
+  <text x="62" y="304" class="s">or a rig through Hamlib</text>
   <circle cx="276" cy="226" r="7" fill="#ff3b30"/>
 
   <!-- TCI -->
   <line x1="300" y1="275" x2="472" y2="275" stroke="#4fd1c5" stroke-width="2.5" marker-end="url(#a)"/>
-  <text x="386" y="262" class="l" text-anchor="middle" style="fill:#4fd1c5">TCI</text>
+  <text x="386" y="262" class="l" text-anchor="middle" style="fill:#4fd1c5">TCI · Flex · Hamlib</text>
   <text x="386" y="298" class="k" text-anchor="middle" style="fill:#8b949e">frequency, mode,</text>
   <text x="386" y="316" class="k" text-anchor="middle" style="fill:#8b949e">filter, key up</text>
 

@@ -6,7 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
-The top 11 features from the eight-agent review, and more: the faceplate keys and knobs now work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
+## [0.9.0-beta.2] - 2026-12-19
+
+The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as well as TCI, can compare Kiwis on your own transmitted signal, and has an Audio Check that tells you how you sound. You can type a frequency on the HL2-7851, HL2-990 and HL2-9000D keypads. Many more of the faceplate keys and knobs work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
+
+> [!IMPORTANT]
+> **A work in progress: not every button works yet.** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+>
+> **Not yet tried on real hardware:** **TUNE Audition** (Nice Rack keying a low-drive tune carrier on your radio), **FlexRadio** support and **Hamlib** (`rigctld`) support have only been tested against simulated radios so far. Try them with care, watch your radio the first time, and please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with what you find. Listen only, the default, never transmits.
+>
+> **On a Mac**, the app isn't notarized by Apple. The first time you open it, macOS says it can't check it: click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or run `xattr -dr com.apple.quarantine /Applications/NiceRack.app` in Terminal.
 
 ### Added
 
@@ -31,7 +40,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 - **Set up Nice Rack** in the Help menu: a checklist of the five setup steps (engine, callsign, radio over TCI, stations, RECORD) that turns green as each is done, with buttons for Settings, AUDITION and RECORD.
 - **A walkthrough** ([docs/walkthrough.md](docs/walkthrough.md) and on the website): setting up step by step, then a picture of every window and menu with what each part does. **Help > Every screen** opens it.
 - **An app icon:** a rack faceplate with the Six Ears mark, on Linux, Windows and macOS.
-- **More of every face works** (166 of the 496 keys and knobs before this, 243 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
+- **More of every face works** (166 of the 496 keys and knobs before this, 288 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
 
 ### Changed
 
@@ -72,5 +81,6 @@ The first public beta.
 
 - The radio faces' screens no longer freeze, which made it look as if the radios stopped retuning during AUDITION.
 
-[Unreleased]: https://github.com/n9bc/kiwi-rack/compare/v0.9.0-beta.1...HEAD
+[Unreleased]: https://github.com/n9bc/kiwi-rack/compare/v0.9.0-beta.2...HEAD
+[0.9.0-beta.2]: https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2
 [0.9.0-beta.1]: https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.1

@@ -1,7 +1,7 @@
 # Nice Rack user guide
 
 > [!WARNING]
-> Nice Rack is beta software and a work in progress. Use it at your own risk. Things in this guide may change between versions.
+> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things in this guide may change between versions.
 
 New to Nice Rack? The [walkthrough](walkthrough.md) sets it up step by step and shows every screen with a picture. In the program, **Help > Set up Nice Rack** shows a checklist that turns green as you go, and **AUDIO CHECK** in the top bar walks you through your first Over and shows who heard you.
 
@@ -309,7 +309,7 @@ Still stuck? [Open an issue](https://github.com/n9bc/kiwi-rack/issues) with your
 
 ## Known limits
 
-- About half the faceplate controls are still drawn but don't act on a Kiwi: 243 of the 496 keys and knobs work.
+- Some faceplate controls are still drawn but don't act on a Kiwi: 288 of the 496 keys and knobs work.
 - The macOS app is for Apple silicon only.
 - The Windows installer isn't signed.
 - The HL2-9000D's world clock pages aren't drawn; its DISP key steps past them.

@@ -20,7 +20,7 @@
     </nav>
   </div>
 </header>
-<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress: use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
+<div class="beta"><div class="wrap"><strong>Public beta.</strong> Nice Rack is a work in progress, and <strong>not every button works yet</strong>: more than half the faceplate controls work a Kiwi. Use it at your own risk. Set your own callsign before you connect. <a href="docs.html#callsign">How</a></div></div>
 
 <div class="wrap doc">
   <aside>
@@ -60,7 +60,7 @@
     <p>Every KiwiSDR shows its owner the name each listener connects with. The first time you start Nice Rack, a <strong>Welcome</strong> window asks for your callsign, and Nice Rack connects to no Kiwi until you set it. Change it later under the <strong>⚙</strong> gear, <strong>Settings…</strong>, or with a radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It is saved as <code>clientName</code> in the <a href="#settings">settings file</a>.</p>
 
     <h2 id="install">Install</h2>
-    <p>Each release, with downloads for Linux, Windows and Apple silicon Macs, is on the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a>. Betas are marked as pre-releases.</p>
+    <p>The newest release is <a href="https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2"><strong>0.9.0-beta.2</strong></a>. Each release, with downloads for Linux, Windows and Apple silicon Macs, is on the <a href="https://github.com/n9bc/kiwi-rack/releases">Releases page</a>. Betas are marked as pre-releases.</p>
     <h3 id="linux">CachyOS and other Arch-based Linux</h3>
     <p>Download <code>nice-rack-&lt;version&gt;-1-x86_64.pkg.tar.zst</code> and install it with <code>sudo pacman -U nice-rack-*.pkg.tar.zst</code>. Or build the package yourself from the newest code:</p>
 <pre><code>git clone https://github.com/n9bc/kiwi-rack.git
@@ -235,7 +235,7 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
     <ul>
       <li>The HL2-9000D's world clock pages. Its DISP key steps past them.</li>
       <li>A signed Windows installer, so SmartScreen stops warning.</li>
-      <li>About half the faceplate controls: 243 of the 496 keys and knobs act on a Kiwi, and the rest are drawn but do nothing yet.</li>
+      <li>More than half the faceplate controls: 288 of the 496 keys and knobs act on a Kiwi, and the rest are drawn but do nothing yet.</li>
       <li>Playback inside the rack, and the CW skimmer windows.</li>
     </ul>
 

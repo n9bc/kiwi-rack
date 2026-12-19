@@ -178,6 +178,8 @@ ApplicationWindow {
                 onClicked: auditionMenu.popup(auditionMenuButton, 0, auditionMenuButton.height)
                 Menu {
                     id: auditionMenu
+                    // Wide enough for "TUNE: Nice Rack keys my radio" in full.
+                    width: 280
                     MenuItem {
                         text: "Stop Audition"
                         enabled: nicerack.auditionRunning

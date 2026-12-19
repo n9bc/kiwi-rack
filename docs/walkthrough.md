@@ -1,7 +1,7 @@
 # Walkthrough: set up Nice Rack, then every screen
 
 > [!WARNING]
-> Nice Rack is beta software and a work in progress. Use it at your own risk. Things on these screens may change between versions.
+> Nice Rack is beta software and a work in progress. Use it at your own risk. **Not every button works yet:** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing. Things on these screens may change between versions.
 
 This page has two parts. **[Set up](#set-up)** takes you from the download to a rack that follows your radio. **[Every screen](#every-screen)** shows each window and menu in Nice Rack and says what everything on it does.
 
@@ -41,7 +41,7 @@ You need:
 
 ### 1. Install Nice Rack
 
-Download the newest release from the [Releases page](https://github.com/n9bc/kiwi-rack/releases). Betas are marked as pre-releases.
+Download the newest release, [0.9.0-beta.2](https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2), or any release from the [Releases page](https://github.com/n9bc/kiwi-rack/releases). Betas are marked as pre-releases.
 
 | | |
 |---|---|
