@@ -34,6 +34,7 @@
     <a href="#window">The window</a>
     <a href="#rack">Using the rack</a>
     <a href="#audition">AUDITION</a>
+    <a href="#audio-check">Audio Check</a>
     <a href="#recordings">Recordings</a>
     <a href="#settings">Settings file</a>
     <a href="#options">Command-line options</a>
@@ -48,7 +49,7 @@
     <h2 id="overview">Overview</h2>
     <p>Nice Rack is two programs that install together:</p>
     <ul>
-      <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, RX, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.</li>
+      <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, AUDIO CHECK, REPLAY, RX, SETTINGS, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.</li>
       <li><strong><code>kiwi-rack-engine</code></strong>, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.</li>
     </ul>
     <p>You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over <code>ws://127.0.0.1:40110</code>, on your own computer only.</p>
@@ -85,16 +86,19 @@ cmake --build build
 build/bin/nicerack</code></pre>
 
     <h2 id="window">The window</h2>
-    <figure class="guide"><img width="1600" height="632" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
+    <figure class="guide"><img width="1600" height="692" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, AUDIO CHECK, REPLAY, RX, your frequency and mode, Last Over, the two status lights, SETTINGS and the settings gear"></figure>
     <figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
     <table>
       <tr><th>Control</th><th>What it does</th></tr>
       <tr><td><strong>RECORD</strong></td><td>Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded.</td></tr>
       <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs. The <strong>▾</strong> beside it stops a run, picks Listen only, Manual TX or TUNE (shown on the key; see the user guide for the limits on transmitting), picks United States, Australia or World, and opens the Area Audition settings.</td></tr>
+      <tr><td><strong>AUDIO CHECK</strong></td><td><a href="#audio-check">How do I sound?</a> A checklist that gets you ready, times your Over, and shows which Kiwis heard you with a play button for each.</td></tr>
+      <tr><td><strong>REPLAY</strong></td><td>Plays the selected radio's last 30 seconds again (the same as its faceplate REPLAY key). It reads <strong>■ STOP</strong> while anything is replaying; click it to go back to the live audio.</td></tr>
       <tr><td><strong>RX</strong></td><td>Mutes and unmutes what you hear.</td></tr>
       <tr><td><strong>Last Over: 4 heard</strong></td><td>Shows once an Over is recorded: how many Kiwis heard you. Click it to open that Over's folder.</td></tr>
-      <tr><td><strong>⚙</strong> (top right)</td><td><strong>Settings…</strong> (callsign, grid square, TCI address, Hearing threshold, Audition region and area), <strong>Mute on TX</strong> (silences the rack while you transmit; recording carries on), <strong>Open settings folder</strong> (where <code>rack.json</code> lives), Mouse and keys, and About.</td></tr>
-      <tr><td><strong>Help</strong> (menu bar)</td><td><strong>Set up Nice Rack</strong> (a checklist that turns green as you go), <strong>Every screen</strong> (the <a href="walkthrough.html#every-screen">walkthrough</a>), User guide (F1), How-to, Mouse and keys, Report a problem, and About Nice Rack.</td></tr>
+      <tr><td><strong>SETTINGS</strong></td><td>Opens the Settings window. In a narrow window it moves into the <strong>⚙</strong> gear only.</td></tr>
+      <tr><td><strong>⚙</strong> (top right)</td><td><strong>Settings…</strong>, <strong>Audio Check…</strong> (callsign, grid square, TCI address, Hearing threshold, Audition region and area), <strong>Mute on TX</strong> (silences the rack while you transmit; recording carries on), <strong>Open settings folder</strong> (where <code>rack.json</code> lives), Mouse and keys, and About.</td></tr>
+      <tr><td><strong>Help</strong> (menu bar)</td><td><strong>Set up Nice Rack</strong> (a checklist that turns green as you go), <strong>Audio Check: how do I sound?</strong>, <strong>Every screen</strong> (the <a href="walkthrough.html#every-screen">walkthrough</a>), User guide (F1), How-to, Mouse and keys, Report a problem, and About Nice Rack.</td></tr>
       <tr><td>Radio name beside the station (7760 ▾)</td><td>Choose which faceplate hangs in that slot. The station stays with the slot.</td></tr>
       <tr><td>Frequency and mode</td><td>Your radio's frequency and mode, as it reports them over TCI.</td></tr>
       <tr><td>Radio connected, Engine running</td><td>Green when the engine has your radio over TCI, and when the window has the engine.</td></tr>
@@ -102,7 +106,7 @@ build/bin/nicerack</code></pre>
     </table>
 
     <figure class="guide"><img width="1600" height="780" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
-    <figure class="guide narrow"><img width="660" height="500" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: five setup steps, each with a green tick when done"></figure>
+    <figure class="guide narrow"><img width="646" height="504" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: five setup steps, each with a green tick when done, then an AUDIO CHECK button"></figure>
     <figure class="guide narrow"><img width="660" height="700" src="img/screen-keys.png" loading="lazy" alt="The Mouse and keys window from the Help menu"></figure>
     <figure class="guide narrow"><img width="600" height="370" src="img/screen-about.png" loading="lazy" alt="About Nice Rack, with the version, licence and credits"></figure>
     <p>Every other window, with what each part does, is in the <a href="walkthrough.html#every-screen">walkthrough</a>.</p>
@@ -124,6 +128,19 @@ build/bin/nicerack</code></pre>
     <p>A run takes about 25 seconds. If you key up during one, it keeps its scores and finishes after you unkey. It ranks best with a signal on the frequency: your own Over, a beacon, a net or FT8. Please don't run it back to back; some Kiwis limit how long one address may listen each day.</p>
     <h3 id="area">Area Audition</h3>
     <p>To hear yourself in one area, open <strong>Settings…</strong> (or <strong>Area and one ear per area…</strong> under AUDITION's <strong>▾</strong>). <strong>Area centre</strong> and <strong>Within</strong> keep AUDITION to Kiwis within that many miles of a grid square: centre <code>JO22</code> and 600 miles for "am I getting into Europe?". Leave the centre empty to measure from your own grid square. <strong>One ear per area</strong> keeps the Auto radios at least that many miles apart, so each one hears a different place.</p>
+
+    <h2 id="audio-check">Audio Check: how do I sound?</h2>
+    <figure class="guide narrow"><img width="664" height="754" src="img/screen-audio-check.png" loading="lazy" alt="The Audio Check after an Over: six green steps, then Heard by 4 of 6 Kiwis with a Play button for each"></figure>
+    <p>Press <strong>AUDIO CHECK</strong> in the top bar (or find it in the Help menu, the <strong>⚙</strong> gear and the setup checklist). One window walks you through it, each step turning green when it's done:</p>
+    <ol>
+      <li>Your radio is connected over TCI (<strong>Settings…</strong> if not).</li>
+      <li>Your radio is in USB, LSB, CW or AM. Change it on the radio; Nice Rack never changes your mode.</li>
+      <li>The rack has stations on your frequency (<strong>Run AUDITION</strong> if not). AUDITION runs the way you set it: it only listens unless you chose a transmitting Audition, and the button names the mode.</li>
+      <li>Mute on TX is on. This one is advice, shown amber: <strong>Turn on</strong> silences the rack while you talk.</li>
+      <li>RECORD is armed (<strong>Arm RECORD</strong>).</li>
+      <li>Key up, identify and talk for 15 to 20 seconds. You key the radio yourself; the window counts the seconds and tells you when to unkey. Nice Rack never keys your radio here.</li>
+    </ol>
+    <p>Once the Over is saved, it shows how many Kiwis heard you and lists every one, heard ones first, with how far you were over the noise or, in plain words, why a Kiwi didn't count. <strong>▶ Play</strong> plays that Kiwi's Recording in the rack, so you hear yourself as it heard you. <strong>Open folder</strong> opens the Recordings; <strong>Check again</strong> waits for another Over. Overs under 8 seconds get a warning, because the Hearing test needs time to be sure.</p>
 
     <h2 id="recordings">Recordings</h2>
     <p>Each Over goes in its own folder, named for the UTC time and the frequency, for example <code>2026-12-14_180512Z_7151.000kHz</code>. Inside is one 48 kHz WAV file per radio, named for its station, with a JSON info file beside each.</p>
@@ -166,10 +183,12 @@ build/bin/nicerack</code></pre>
 
     <h2 id="demo">Try it without a radio</h2>
     <p>Nice Rack comes with six fake Kiwis and a fake radio, so you can try the whole window anywhere.</p>
-    <p>Linux, from a build folder:</p>
-<pre><code>build/bin/kiwi-rack-demo-radios /tmp/demo/rack.json &amp;
-build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &amp;
+    <p>Linux, from a build folder. In one terminal, start the fake Kiwis and radio, and leave them running:</p>
+<pre><code>build/bin/kiwi-rack-demo-radios /tmp/demo/rack.json</code></pre>
+    <p>In a second terminal:</p>
+<pre><code>build/bin/kiwi-rack-engine --config /tmp/demo/rack.json &amp;
 build/bin/nicerack --no-engine</code></pre>
+    <p>In the fake radios' terminal or window, type <code>key</code> and press Enter to key it as if you'd pressed your PTT, and <code>unkey</code> to let go. From the first <code>key</code>, the fake Kiwis hear their signal only while you're keyed, so you can make an Over and try the <a href="#audio-check">Audio Check</a>. The first <code>key</code> waits 2.5 seconds, because the Hearing test measures the quiet before you key up.</p>
     <p>Windows, in a Command Prompt in the Nice Rack folder:</p>
 <pre><code>start kiwi-rack-demo-radios.exe %TEMP%\demo\rack.json
 start kiwi-rack-engine.exe --config %TEMP%\demo\rack.json
