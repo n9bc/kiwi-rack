@@ -11,6 +11,7 @@
 #include "RackFrame.h"
 #include "SoloAudio.h"
 
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QObject>
 #include <QPointF>
@@ -47,6 +48,8 @@ class NiceRack : public QObject {
     Q_PROPERTY(int picking READ picking WRITE setPicking NOTIFY pickingChanged)
     Q_PROPERTY(QVariantList stations READ stations NOTIFY stationsChanged)
     Q_PROPERTY(bool stationsLoaded READ stationsLoaded NOTIFY stationsChanged)
+    /// The radio shown alone, filling the window (-1: the whole rack).
+    Q_PROPERTY(int zoomed READ zoomed NOTIFY layoutChanged)
 
 public:
     static const QStringList faces;
@@ -82,6 +85,13 @@ public:
     void setPicking(int i);
     QVariantList stations() const { return m_stations; }
     bool stationsLoaded() const { return m_stationsLoaded; }
+    int zoomed() const { return m_zoomed; }
+
+    /// Shows radio i alone, filling the window, and makes it the Solo radio so it keeps playing
+    /// while the others are silent. A double-click off its controls, or Esc, goes back.
+    Q_INVOKABLE void zoom(int i);
+    /// Back to the whole rack. The zoomed radio stays the Solo radio.
+    Q_INVOKABLE void unzoom();
 
     /// The view the rack is drawn in, points.
     Q_INVOKABLE void fit(double width, double height);
@@ -153,6 +163,15 @@ private:
         QPointF start;
     };
     std::optional<Press> m_press;
+    /// The last click off a radio's controls, to tell a double-click.
+    struct Click {
+        int radio;
+        QPointF at;
+        qint64 ms;
+    };
+    std::optional<Click> m_lastClick;
+    QElapsedTimer m_clock;
+    int m_zoomed = -1;
     int m_wheelAccum = 0;
 };
 

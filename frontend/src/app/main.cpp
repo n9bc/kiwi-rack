@@ -27,6 +27,7 @@ int main(int argc, char **argv)
     if (qEnvironmentVariableIsSet("NICERACK_NO_VSYNC")) format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QGuiApplication::setApplicationName("Nice Rack");
+    QGuiApplication::setApplicationVersion(NICERACK_VERSION);
     QGuiApplication::setOrganizationName("NiceRack");
     QGuiApplication::setDesktopFileName("nicerack");
     QGuiApplication::setWindowIcon(QIcon::fromTheme("nicerack"));
@@ -34,6 +35,7 @@ int main(int argc, char **argv)
     QCommandLineParser args;
     args.setApplicationDescription("Nice Rack: six KiwiSDR radios on one rack, following your radio program.");
     args.addHelpOption();
+    args.addVersionOption();
     QCommandLineOption engineUrl("engine", "The engine's WebSocket.", "url", "ws://127.0.0.1:40110");
     args.addOption(engineUrl);
     QCommandLineOption noEngine("no-engine", "Never start the engine; wait for one started some other way.");

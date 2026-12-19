@@ -60,6 +60,8 @@ Close Nice Rack before you edit the file, then start it again.
 ![One radio, the HL2-7760, outlined as the Solo radio, with its power key, spectrum and waterfall, tuning knob and AF knob marked](../site/img/guide-face.png)
 
 - Click anywhere on a radio that isn't a working control to make it the **Solo** radio, the one you hear. It's outlined in cyan. Click it again to hear none.
+- Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio, so you keep hearing it while the others stay silent. Double-click it again, or press **Esc**, to see the whole rack; it stays the Solo radio.
+- The **Help** menu opens this guide (**F1**), the how-to, a summary of the mouse and keys, a link for reporting a problem, and About Nice Rack with the version, licence and credits.
 - The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job. Many other controls are drawn but don't do anything yet.
 - Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.
 - Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow your transmit VFO while you transmit.
