@@ -22,6 +22,7 @@
       <a href="#demo">Demo</a>
       <a href="#radios">Radios</a>
       <a href="howto.html">How-to</a>
+      <a href="walkthrough.html">Walkthrough</a>
       <a href="docs.html">Documentation</a>
       <a href="docs.html#install">Download</a>
       <a href="#credits">Credits</a>
@@ -75,11 +76,13 @@
   <div class="wrap">
     <h2>What it does</h2>
     <div class="features">
-      <div class="card"><h3>Six receivers, one frequency</h3><p>Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio and all six retune with it, in USB, LSB, CW or AM.</p></div>
+      <div class="card"><h3>Six receivers, one frequency</h3><p>Every radio in the rack is a real KiwiSDR on the internet. Tune your own radio, or turn the big knob on any face, and all six retune with it, in USB, LSB, CW, AM or data.</p></div>
       <div class="card"><h3>Sound made on your computer</h3><p>Each Kiwi sends raw I/Q, and WDSP demodulates it on your machine with the same AGC on all six, so the far stations sound like your own receiver.</p></div>
       <div class="card"><h3>RECORD every Over</h3><p>Arm RECORD and each transmission is saved from all six at once, one folder per Over, as 48 kHz WAV files.</p></div>
       <div class="card"><h3>The Hearing test</h3><p>Nice Rack measures whether each Kiwi really heard you. Recordings that didn't pass go to a Not heard folder that clears itself after a day.</p></div>
       <div class="card"><h3>AUDITION</h3><p>One press tries up to 50 Kiwis on your frequency, ranks them by measured signal, and puts the best in the radios set to Auto.</p></div>
+      <div class="card"><h3>Faceplates that work</h3><p>Noise reduction, blanker and notch, listening width and PBT, AGC, squelch, RIT, REPLAY and the scope keys work each radio's Kiwi on its own, and never touch your recordings.</p></div>
+      <div class="card"><h3>Easy to set up</h3><p>A Welcome window asks for your callsign, a Settings window holds the rest, and Help &gt; Set up Nice Rack shows each step turning green. <a href="walkthrough.html">Walkthrough</a></p></div>
       <div class="card"><h3>Solo, zoom and Mute on TX</h3><p>Click any radio to make it the one you hear, or double-click it to fill the window. Mute on TX, in the ⚙ gear menu, silences the rack while you transmit, and the recording carries on.</p></div>
     </div>
   </div>
@@ -88,18 +91,18 @@
 <section id="window">
   <div class="wrap">
     <h2>The window, explained</h2>
-    <p class="lead">Everything you press lives in the top bar, the strip above each radio and two small menus.</p>
+    <p class="lead">Everything you press lives in the top bar, the strip above each radio and a few small menus. The <a href="walkthrough.html#every-screen">walkthrough</a> shows every window, from the Welcome window to the station picker and Settings.</p>
     <figure class="guide"><img width="1600" height="632" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
     <figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
     <figure class="guide"><img width="1675" height="1070" src="img/guide-face.png" loading="lazy" alt="One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob"></figure>
-    <figure class="guide"><img width="1600" height="736" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
+    <figure class="guide"><img width="1600" height="780" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
   </div>
 </section>
 
 <section id="radios">
   <div class="wrap">
     <h2>The six radios</h2>
-    <p class="lead">Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record and the screen keys. Click a picture to open it full size.</p>
+    <p class="lead">Each Kiwi gets its own faceplate. The knobs and keys that mean something on a KiwiSDR work and say what they do: 243 of the 496 on the six faces, from volume and RF gain to the noise keys, RIT and the scope. Click a picture to open it full size.</p>
 
     <div class="radio" data-radio>
       <h3>HL2-7760</h3>
@@ -155,11 +158,11 @@
   <div class="wrap">
     <h2>Get it</h2>
     <div class="features">
-      <div class="card"><h3>CachyOS and Arch Linux</h3><p>Build and install the package with <code>makepkg -si</code>. <a href="docs.html#linux">Linux install steps</a></p></div>
-      <div class="card"><h3>Windows 10 and 11</h3><p>An installer and a zip come from every Windows build. <a href="docs.html#windows">Windows install steps</a></p></div>
-      <div class="card"><h3>macOS</h3><p>Builds from source with Homebrew. No package yet. <a href="docs.html#macos">macOS build steps</a></p></div>
+      <div class="card"><h3>CachyOS and Arch Linux</h3><p>Install the package from the Releases page with <code>pacman -U</code>, or build it with <code>makepkg -si</code>. <a href="docs.html#linux">Linux install steps</a></p></div>
+      <div class="card"><h3>Windows 10 and 11</h3><p>An installer or a zip from the Releases page. <a href="docs.html#windows">Windows install steps</a></p></div>
+      <div class="card"><h3>macOS</h3><p>An app for Apple silicon Macs, signed and notarized by Apple. <a href="docs.html#macos">macOS install steps</a></p></div>
       <div class="card"><h3>Your radio</h3><p>Any SDR program with a TCI server: Lyra, ArcturusSDR, Thetis, ExpertSDR and others. Turn TCI on and Nice Rack finds it on port 40001.</p></div>
-      <div class="card"><h3>Your callsign</h3><p>Every KiwiSDR owner sees the name you connect with. Set <code>clientName</code> to your own call before you press AUDITION. <a href="docs.html#callsign">How</a></p></div>
+      <div class="card"><h3>Your callsign</h3><p>Every KiwiSDR owner sees the name you connect with. The Welcome window asks for it the first time, and Nice Rack connects to no Kiwi until it's set. <a href="walkthrough.html#3-start-nice-rack-and-fill-in-the-welcome-window">How</a></p></div>
     </div>
   </div>
 </section>

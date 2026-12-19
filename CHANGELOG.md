@@ -6,7 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
-The top 11 features from the eight-agent review: the faceplate keys and knobs now work a Kiwi and say what they do.
+The top 11 features from the eight-agent review, and more: the faceplate keys and knobs now work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.
 
 ### Added
 
@@ -22,10 +22,15 @@ The top 11 features from the eight-agent review: the faceplate keys and knobs no
 - **Data modes:** DIGU and DIGL are followed and heard as USB and LSB.
 - **Rack memories:** GEN 1-3 are RACK 1-3; hold to store all six stations, tap to recall them. ANT, RX ANT and INPUT open that radio's station picker.
 - **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank: Nice Rack never keys your radio.
+- **Set up Nice Rack** in the Help menu: a checklist of the five setup steps (engine, callsign, radio over TCI, stations, RECORD) that turns green as each is done, with buttons for Settings, AUDITION and RECORD.
+- **A walkthrough** ([docs/walkthrough.md](docs/walkthrough.md) and on the website): setting up step by step, then a picture of every window and menu with what each part does. **Help > Every screen** opens it.
+- **An app icon:** a rack faceplate with the Six Ears mark, on Linux, Windows and macOS.
 - **More of every face works** (166 of the 496 keys and knobs before this, 243 now): ZOOM / SPAN, dB SPAN / REF.LEV, AVG, PEAK HOLD and waterfall SPEED on the scope; AGC-T knobs, AGC OFF and AUTO AGC; a manual notch on MN / NCH with its NOTCH and width knobs; the NB level and APF gain knobs; Z-BEAT; STEP; BW LOCK; VISUALS and EXIT; DSP steps the noise reduction; a press on an AF knob mutes; the SUB AF knobs and MUTE B work the one Kiwi; and TOOLS is REC on the two faces with no REC key.
 
 ### Changed
 
+- **Mouse and keys** is arranged by the rack, the top bar, a radio's knobs and keys, and the keyboard, and scrolls when the window is small. About Nice Rack links to this CHANGELOG.
+- The README, user guide, how-to, install pages and website are brought up to date with all of the above, with new screenshots of every screen.
 - **The Mac app is signed and notarized:** each release's app is signed with a Developer ID and notarized by Apple, so it opens with a double-click instead of right-click Open.
 - MN, NCH and the faces' "manual notch" keys are a manual notch now, not a second automatic-notch key.
 - Nice Rack connects to no Kiwi, and AUDITION doesn't run, until you set your own callsign: `KA0XYZ` has the form of a real callsign.

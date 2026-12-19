@@ -3,11 +3,11 @@
 > [!WARNING]
 > Nice Rack is beta software and a work in progress. Use it at your own risk. You are the control operator of your station.
 
-From a fresh install to six recordings of your own signal, in about ten minutes.
+From a fresh install to six recordings of your own signal, in about ten minutes. For a picture of every screen, see the [walkthrough](walkthrough.md).
 
 You need:
 
-- Nice Rack installed: [Linux](linux.md), [Windows](windows.md) or [macOS from source](building.md#macos).
+- Nice Rack installed: [Linux](linux.md), [Windows](windows.md) or [macOS](building.md#macos) (see [Install](walkthrough.md#1-install-nice-rack)).
 - An SDR program with a TCI server, on the same computer: Lyra, ArcturusSDR, Thetis, ExpertSDR or similar.
 - A licence for the band you'll transmit on, and a clear frequency.
 
@@ -19,23 +19,17 @@ Switch the TCI server on. It listens on port 40001 by default, which is where Ni
 
 ## 2. Start Nice Rack once, then put in your callsign
 
-Open Nice Rack from the application menu on Linux, the Start menu on Windows, or `build/bin/nicerack` on macOS. You only start the window: it starts the engine behind it and stops it again when you close the window.
+Open Nice Rack from the application menu on Linux, the Start menu on Windows, or Applications on macOS. You only start the window: it starts the engine behind it and stops it again when you close the window.
 
-The first time, Nice Rack writes its settings file with six empty radios set to Auto, so it isn't connected to any KiwiSDR yet. **Close it now** and open the settings file in a text editor:
+The first time, its six radios are empty and set to Auto, and a **Welcome** window asks for your callsign. Every KiwiSDR owner sees it in their list of listeners, so Nice Rack connects to nothing until you set it. Add your grid square too, so the station picker can show distances. If your SDR program is on another computer or port, change **Radio (TCI)**. Press **Start**.
 
-| | |
-|---|---|
-| Linux | `~/.config/nice-rack/rack.json` |
-| macOS | `~/Library/Preferences/nice-rack/rack.json` |
-| Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
-
-The first time Nice Rack starts, a **Welcome** window asks for your callsign. Every KiwiSDR owner sees it in their list of listeners, so Nice Rack connects to nothing until you set it. Add your grid square too, so the station picker can show distances, and press **Start**.
+![The Welcome window: callsign, grid square, radio address, Hearing test, and where AUDITION looks](../site/img/screen-welcome.png)
 
 You can change both later under the **⚙** gear, **Settings…**, or with a radio's **MENU** or **SETTINGS** key.
 
 ![The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear](../site/img/guide-top.png)
 
-At the top right, **Radio connected** and **Engine running** should both turn green. If the radio light stays off, TCI isn't on yet.
+At the top right, **Radio connected** and **Engine running** should both turn green. If the radio light stays off, TCI isn't on yet, or the address in **Settings…** is wrong. **Help > Set up Nice Rack** shows the same steps as a checklist that turns green as you go.
 
 ## 3. Fill the rack with AUDITION
 
@@ -59,7 +53,7 @@ Click anywhere on a faceplate that isn't a working control. That radio becomes t
 
 ![One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob](../site/img/guide-face.png)
 
-The knobs and keys on each faceplate change only that radio's Kiwi: power, volume (AF), mute, RF gain and the screen keys. Band, mode, filter and tuning follow your own radio.
+The knobs and keys on each faceplate change only what you hear from that radio: power, volume (AF), RF gain, the noise keys, the listening width and more (the [user guide](user-guide.md#the-faceplate-keys-and-knobs) lists them all). They never change your recordings. Band and mode follow your own radio. The big main tuning knob tunes your radio, and all six Kiwis follow it.
 
 ![The HL2-990 as the Solo radio, on a Kiwi on the Massachusetts and Connecticut border](../site/img/demo-spotlight.jpg)
 

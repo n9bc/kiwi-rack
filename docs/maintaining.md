@@ -106,6 +106,23 @@ To sign on your own Mac instead, after a build: `packaging/macos/bundle.sh build
 | `release.yml` | a pushed `v*` tag | Builds all three with the workflows above and publishes a GitHub Release. |
 | `pr-builds.yml` | after each build of a pull request | Keeps the **Builds to try** comment up to date. |
 
-The three build workflows keep their compiled files between runs with [ccache](https://ccache.dev) in GitHub's Actions cache, so a change recompiles only what it touched. Each build's log ends its **Build** step with how much ccache saved. To start a build afresh, delete the `ccache-…` entries under **Actions → Caches**.
 | `pages.yml` | `site/` changes on `main` | Publishes the website. |
 | `dependabot.yml` | monthly | Pull requests that update the actions the workflows use. |
+
+The three build workflows keep their compiled files between runs with [ccache](https://ccache.dev) in GitHub's Actions cache, so a change recompiles only what it touched. Each build's log ends its **Build** step with how much ccache saved. To start a build afresh, delete the `ccache-…` entries under **Actions → Caches**.
+
+## Keep the docs current
+
+When a change adds or moves something you can see or press, update these in the same pull request:
+
+| What | Where |
+|---|---|
+| What changed | `CHANGELOG.md`, under **Unreleased**. |
+| Every control | `docs/user-guide.md`, and `site/docs.html` to match. |
+| Every screen | `docs/walkthrough.md`, then `site/walkthrough.html` to match (it says so at the top). |
+| First steps | `docs/howto.md` and `site/howto.html`. |
+| In the program | `frontend/qml/HelpDialogs.qml`: Set up Nice Rack, Mouse and keys and About. |
+| The front page | `README.md` and `site/index.html`. |
+
+To retake the screenshots, run the six fake Kiwis, the engine and the window as in [Try it without a radio](user-guide.md#try-it-without-a-radio), with a 1600×1000 window. `NICERACK_SCREENSHOT=shot.png:12 build/bin/nicerack --no-engine` saves the whole window after 12 seconds and quits. For menus and windows, open them by hand and take a screenshot. On a Linux machine with no screen, `Xvfb :99 -screen 0 1700x1100x24` with `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1` works, and `xdotool` can click. Screenshots go in `site/img/`, named `screen-….png` for one window and `guide-….png` for the labelled ones.
+

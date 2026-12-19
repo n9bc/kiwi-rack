@@ -30,6 +30,15 @@ ApplicationWindow {
         Menu {
             title: "&Help"
             Action {
+                text: "Set up Nice Rack"
+                onTriggered: helpDialogs.showSetup()
+            }
+            Action {
+                text: "Every screen"
+                onTriggered: Qt.openUrlExternally(win.docs + "walkthrough.md#every-screen")
+            }
+            MenuSeparator {}
+            Action {
                 text: "User guide"
                 shortcut: StandardKey.HelpContents
                 onTriggered: Qt.openUrlExternally(win.docs + "user-guide.md")
@@ -558,7 +567,10 @@ ApplicationWindow {
         }
     }
 
-    HelpDialogs { id: helpDialogs }
+    HelpDialogs {
+        id: helpDialogs
+        onSettingsWanted: settingsDialog.open()
+    }
 
     SettingsDialog { id: settingsDialog }
 
