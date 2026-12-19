@@ -10,6 +10,7 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 
 ### Added
 
+- **Transmitting Auditions:** AUDITION can now compare Kiwis on your own signal. Choose **Listen only** (the default, never transmits), **Manual TX** (a countdown tells you when to key and talk; Nice Rack never keys your radio) or **TUNE** (Nice Rack keys a low-drive tune carrier, after you confirm once). The AUDITION key shows the mode. Both transmitting modes run in short bursts with hard limits: 10 s per transmission, rest between bursts, 60 s per Audition, a busy-frequency check first, and an instant stop on a click, Esc, your own PTT or a lost radio connection.
 - **Tune your radio from the rack:** the main tuning knob on every face now tunes your own radio over TCI, and the top bar, all six Kiwis and every face's dial follow it. It is locked while you transmit and while the radio is disconnected.
 - **Noise keys on every radio:** NR, NR2, NB (the Kiwi's own noise blanker), SNB, NOTCH and APF, each radio set on its own. Auto-notch stays off in CW, where it would remove the signal.
 - **Listening trim:** BW and FIL step a narrower listening width, the PBT knobs move the passband's edges, AGC steps fast, medium, slow and long, and the SQL knobs set squelch.
@@ -21,7 +22,10 @@ The top 11 features from the eight-agent review, and more: the faceplate keys an
 - **Settings window and first-run setup:** callsign, grid square, TCI address, Hearing threshold and Audition settings, from the ⚙ gear or a radio's MENU or SETTINGS key. No more editing rack.json.
 - **Data modes:** DIGU and DIGL are followed and heard as USB and LSB.
 - **Rack memories:** GEN 1-3 are RACK 1-3; hold to store all six stations, tap to recall them. ANT, RX ANT and INPUT open that radio's station picker.
-- **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank: Nice Rack never keys your radio.
+- **Honest lamps:** MOX, TRANSMIT and SEND are now ON AIR and light while your radio transmits, TX and TUNE light too, and band, mode and split keys light for your radio's state. VOX, 2-TONE and PS are blank.
+- **Audio Check: how do I sound?** One window gets you ready (radio connected, a mode Nice Rack hears, stations in the rack, Mute on TX, RECORD armed, each with a button), counts the seconds while you key up and talk, and then lists which Kiwis heard you and how well, in plain words, with a ▶ Play button that plays each Kiwi's Recording in the rack. You key the radio yourself: Nice Rack never keys it here.
+- **Top-bar buttons** for **AUDIO CHECK**, **REPLAY** (the selected radio's last 30 seconds, or ■ STOP) and **SETTINGS**, so they're easy to find. The top bar squeezes to fit narrower windows.
+- **The fake radio can key:** type `key` and `unkey` in `kiwi-rack-demo-radios` to make an Over without a radio.
 - **Set up Nice Rack** in the Help menu: a checklist of the five setup steps (engine, callsign, radio over TCI, stations, RECORD) that turns green as each is done, with buttons for Settings, AUDITION and RECORD.
 - **A walkthrough** ([docs/walkthrough.md](docs/walkthrough.md) and on the website): setting up step by step, then a picture of every window and menu with what each part does. **Help > Every screen** opens it.
 - **An app icon:** a rack faceplate with the Six Ears mark, on Linux, Windows and macOS.

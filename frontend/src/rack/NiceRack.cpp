@@ -4,6 +4,8 @@
 
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -11,9 +13,41 @@
 #include <QSettings>
 #include <QStyleHints>
 #include <QUrl>
+#include <QtEndian>
+#include <algorithm>
 #include <cmath>
 
 namespace rack {
+
+namespace {
+/// A mono 32-bit float WAV at `rate`, as the engine writes Recordings; nothing for any other kind.
+std::optional<QVector<float>> readWavFloat(const QString &path, int rate)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 256 << 20) return std::nullopt;
+    const QByteArray b = f.readAll();
+    if (b.size() < 12 || !b.startsWith("RIFF") || b.mid(8, 4) != "WAVE") return std::nullopt;
+    auto u32 = [&](qsizetype at) { return qFromLittleEndian<quint32>(b.constData() + at); };
+    auto u16 = [&](qsizetype at) { return qFromLittleEndian<quint16>(b.constData() + at); };
+    bool fmtOk = false;
+    for (qsizetype at = 12; at + 8 <= b.size();) {
+        const QByteArray id = b.mid(at, 4);
+        const qsizetype len = u32(at + 4), body = at + 8;
+        if (body + len > b.size()) return std::nullopt;
+        if (id == "fmt ") {
+            if (len < 16) return std::nullopt;
+            fmtOk = u16(body) == 3 && u16(body + 2) == 1 && int(u32(body + 4)) == rate && u16(body + 14) == 32;
+        } else if (id == "data") {
+            if (!fmtOk) return std::nullopt;
+            QVector<float> out(len / 4);
+            for (qsizetype i = 0; i < out.size(); ++i) out[i] = qFromLittleEndian<float>(b.constData() + body + i * 4);
+            return out;
+        }
+        at = body + len + (len & 1);
+    }
+    return std::nullopt;
+}
+} // namespace
 
 /// Which face each Front End wears until someone picks another, in the engine's order.
 const QStringList NiceRack::faces = {"blackTouch", "ts990", "panel7851", "panel9000d", "walnut5000", "compactBlue"};
@@ -74,6 +108,7 @@ QList<QObject *> NiceRack::radios() const
 
 void NiceRack::tick()
 {
+    notePlayback();
     const int n = int(m_radios.size());
     for (int k = 0; k < std::min(3, n); ++k) {
         m_turn = (m_turn + 1) % n;
@@ -173,6 +208,12 @@ void NiceRack::takeState()
         return !x || (x->running == y->running && x->done == y->done && x->total == y->total && x->results == y->results);
     };
     const bool stale = (!same(a, m_lastAudition) && !(a && a->running)) || names != m_lastNames;
+    // A TUNE Audition has just ended after transmitting: time to identify.
+    if (m_lastAudition && m_lastAudition->running && m_lastAudition->mode == "tune" && a && !a->running &&
+        a->txUsedMs > 0 && !m_idReminder) {
+        m_idReminder = true;
+        emit idReminderChanged();
+    }
     m_lastAudition = a;
     m_lastNames = names;
     if (stale) askStations();
@@ -246,7 +287,21 @@ QVariantMap NiceRack::settings() const
             {"region", auditionRegion()},
             {"auditionGrid", t.auditionGrid},
             {"auditionRadiusMiles", t.auditionRadiusMiles},
-            {"auditionSpreadMiles", t.auditionSpreadMiles}};
+            {"auditionSpreadMiles", t.auditionSpreadMiles},
+            {"auditionTx", t.auditionTx},
+            {"auditionBurstSeconds", t.auditionBurstSeconds},
+            {"tuneDrivePercent", t.tuneDrivePercent},
+            {"tuneConfirmed", t.tuneConfirmed}};
+}
+
+QVariantMap NiceRack::auditionTx() const
+{
+    const RackState *s = state();
+    if (!s || !s->audition) return {{"mode", "listen"}, {"phase", "idle"}};
+    const auto &a = *s->audition;
+    return {{"mode", a.mode},           {"phase", a.phase},         {"countdownMs", a.countdownMs},
+            {"burstMs", a.burstMs},     {"txUsedMs", a.txUsedMs},   {"txLimitMs", a.txLimitMs},
+            {"restMs", a.restMs},       {"overrun", a.overrun},     {"tuneKeyed", a.tuneKeyed}};
 }
 
 QString NiceRack::auditionRegion() const
@@ -260,7 +315,7 @@ void NiceRack::saveSettings(const QVariantMap &values)
     const QVariantMap now = settings();
     QJsonObject changed;
     for (auto it = values.begin(); it != values.end(); ++it) {
-        if (now.value(it.key()) == it.value()) continue;
+        if (it.key() != "confirmTune" && now.value(it.key()) == it.value()) continue;
         changed[it.key()] = QJsonValue::fromVariant(it.value());
     }
     if (!changed.isEmpty()) m_engine.settings(changed);
@@ -369,6 +424,77 @@ void NiceRack::openLastOver()
     // The folder only: the path comes from the engine's connection, and nothing in it is run.
     const QString folder = state()->lastOver->folder;
     if (QDir(folder).exists()) QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+}
+
+void NiceRack::notePlayback()
+{
+    const std::pair<int, QString> now{m_audio.replaying(), m_audio.playingFile()};
+    if (now == m_playing) return;
+    m_playing = now;
+    emit playbackChanged();
+}
+
+void NiceRack::toggleReplay()
+{
+    if (m_audio.replaying() >= 0 || !m_audio.playingFile().isEmpty()) {
+        stopPlayback();
+        return;
+    }
+    const int i = soloRadio();
+    if (i < 0 || !m_audio.replay(i)) refuse("Nothing heard from the selected radio yet: REPLAY plays its last 30 seconds");
+    notePlayback();
+}
+
+void NiceRack::stopPlayback()
+{
+    m_audio.stopReplay();
+    notePlayback();
+}
+
+QVariantList NiceRack::lastOverReport() const
+{
+    QVariantList out;
+    if (!state() || !state()->lastOver) return out;
+    const auto &o = *state()->lastOver;
+    auto add = [&](const QString &wav, bool heard) {
+        const QFileInfo fi(wav);
+        QFile f(fi.path() + "/" + fi.completeBaseName() + ".json");
+        const QJsonObject j = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(1 << 20)).object() : QJsonObject();
+        out.append(QVariantMap{{"name", j.value("remoteReceiver").toString(fi.completeBaseName())},
+                               {"file", wav},
+                               {"heard", heard},
+                               {"snrDb", j.contains("snrDb") ? j.value("snrDb").toDouble() : QVariant()},
+                               {"reason", j.value("notHeardBecause").toString()},
+                               {"thresholdDb", j.value("thresholdDb").toDouble(15)},
+                               {"seconds", j.value("seconds").toDouble()}});
+    };
+    for (const QString &w : o.heard) add(w, true);
+    for (const QString &w : o.notHeard) add(w, false);
+    std::stable_sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        const QVariantMap x = a.toMap(), y = b.toMap();
+        if (x["heard"].toBool() != y["heard"].toBool()) return x["heard"].toBool();
+        return x["snrDb"].toDouble() > y["snrDb"].toDouble();
+    });
+    return out;
+}
+
+void NiceRack::playRecording(const QString &file)
+{
+    // Only a Recording the engine named for the last Over: the path comes from its connection.
+    if (!state() || !state()->lastOver) return;
+    const auto &o = *state()->lastOver;
+    if (!o.heard.contains(file) && !o.notHeard.contains(file)) return;
+    if (m_audio.playingFile() == file) {
+        stopPlayback();
+        return;
+    }
+    const auto samples = readWavFloat(file, SoloQueue::rate);
+    if (!samples) {
+        refuse("Can't play that Recording: " + QFileInfo(file).fileName());
+        return;
+    }
+    m_audio.playFile(file, *samples);
+    notePlayback();
 }
 
 void NiceRack::solo(int i)

@@ -50,6 +50,10 @@ struct SettingsState {
     QString tci, homeGrid, auditionGrid;
     bool hasHome = false;
     double hearingThresholdDb = 15, auditionRadiusMiles = 0, auditionSpreadMiles = 0;
+    /// How a pressed AUDITION gets a signal: "listen", "manual" or "tune".
+    QString auditionTx = "listen";
+    int auditionBurstSeconds = 5, tuneDrivePercent = 10;
+    bool tuneConfirmed = false;
 };
 
 struct VfoState {
@@ -72,7 +76,16 @@ struct RackState {
     QVector<FrontEndState> frontEnds;
     struct Over { QString folder; QStringList heard, notHeard; };
     std::optional<Over> lastOver;
-    struct Audition { bool running = false; int done = 0, total = 0, results = 0; QString region; };
+    struct Audition {
+        bool running = false;
+        int done = 0, total = 0, results = 0;
+        QString region;
+        /// Transmitting Auditions: the mode, where the burst is ("quiet", "waitKey", "keyed",
+        /// "unkey", "tail", "rest", ...), ms left in it (-1: none), and transmit time used.
+        QString mode = "listen", phase = "idle";
+        int countdownMs = -1, burstMs = 5000, txUsedMs = 0, txLimitMs = 60000, restMs = 0;
+        bool overrun = false, tuneKeyed = false;
+    };
     std::optional<Audition> audition;
     int directoryStations = 0;
 
@@ -118,7 +131,8 @@ public:
         send(values);
     }
     /// Changes only the settings named in `values`: callsign, homeGrid, hearingThresholdDb, tci,
-    /// region, auditionGrid, auditionRadiusMiles, auditionSpreadMiles.
+    /// region, auditionGrid, auditionRadiusMiles, auditionSpreadMiles, auditionTx (with
+    /// confirmTune the first time it is "tune"), auditionBurstSeconds, tuneDrivePercent.
     void settings(QJsonObject values)
     {
         values["cmd"] = "settings";

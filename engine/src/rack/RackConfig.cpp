@@ -95,6 +95,12 @@ std::optional<RackConfig> parseRackConfig(const QByteArray &json, QString *error
     c.auditionRadiusMiles = o.value(u"auditionRadiusMiles").toDouble(0.0);
     c.auditionUsesProxy = o.value(u"auditionUsesProxy").toBool(false);
     c.auditionRegion = o.value(u"auditionRegion").toString(c.auditionRegion);
+    c.tuneConfirmed = o.value(u"tuneConfirmed").toBool(false);
+    c.auditionTx = o.value(u"auditionTx").toString(c.auditionTx);
+    if (c.auditionTx != u"manual" && !(c.auditionTx == u"tune" && c.tuneConfirmed))
+        c.auditionTx = QStringLiteral("listen");
+    c.auditionBurstSeconds = std::clamp(o.value(u"auditionBurstSeconds").toInt(c.auditionBurstSeconds), 2, 10);
+    c.tuneDrivePercent = std::clamp(o.value(u"tuneDrivePercent").toInt(c.tuneDrivePercent), 1, 25);
     c.auditionGrid = o.value(u"auditionGrid").toString();
     c.auditionSpreadMiles = std::max(0.0, o.value(u"auditionSpreadMiles").toDouble(0.0));
 
@@ -146,6 +152,10 @@ bool saveRackConfig(const QString &path, const RackConfig &c, QString *error) {
     }
     o[u"frontEnds"] = list;
     o[u"auditionRegion"] = c.auditionRegion;
+    o[u"auditionTx"] = c.auditionTx;
+    o[u"auditionBurstSeconds"] = c.auditionBurstSeconds;
+    o[u"tuneDrivePercent"] = c.tuneDrivePercent;
+    o[u"tuneConfirmed"] = c.tuneConfirmed;
     o[u"clientName"] = c.clientName;
     o[u"tci"] = c.tci.toString();
     o[u"hearingThresholdDb"] = c.hearingThresholdDb;

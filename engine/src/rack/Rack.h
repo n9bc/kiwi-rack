@@ -67,12 +67,20 @@ public:
     bool pin(int index, const QString &host, int port, const QString &name, QString *error);
     // Hands Front End `index` to Audition mode.
     void setAuto(int index);
-    // Runs an Audition now on the Master VFO; false when it cannot.
-    bool runAudition(QString *why = nullptr);
+    // Runs an Audition now on the Master VFO; false when it cannot. Only one the user
+    // pressed (`pressed`) uses the chosen transmit mode; any other only listens.
+    bool runAudition(QString *why = nullptr, bool pressed = false);
     // Stops a running Audition and drops what it had scored; a queued one (waiting for the Over to end) is dropped too.
     void stopAudition();
     // Stops any running Audition and starts a fresh one.
-    bool restartAudition(QString *why = nullptr);
+    bool restartAudition(QString *why = nullptr, bool pressed = false);
+    // How a pressed AUDITION gets a signal: "listen", "manual" or "tune" (ADR 0014).
+    // "tune" is refused until the user has confirmed it once (`confirmTune`). Saved.
+    bool setAuditionTx(const QString &mode, bool confirmTune, QString *why = nullptr);
+    void setAuditionBurstSeconds(int seconds);
+    void setTuneDrivePercent(int percent);
+    // Nice Rack has the radio's tune carrier keyed right now.
+    bool tuneKeyedByRack() const { return tuneOwned_; }
     QList<kr::directory::Station> auditionCandidates() const;
     // Where Audition looks: "us" (default), "au" or "world". Saved.
     QString auditionRegion() const { return config_.auditionRegion; }
@@ -106,6 +114,8 @@ signals:
     void radioConnectedChanged(bool connected);
     void settingsChanged();
     void stationsChanged();
+    // Something the user should be told (a transmitting Audition stopped, and why).
+    void notice(const QString &text);
 
 private:
     void onOverStarted();
@@ -155,6 +165,14 @@ private:
     // spinning, the latest goes out at most every kRadioTuneGapMs, and the last
     // is never dropped.
     void sendRadioTune();
+    // TUNE Audition: the only place Nice Rack keys the radio.
+    void keyTune(int ms);
+    void unkeyTune();
+    void updateAuditionTx();
+    bool tuneOwned_ = false;
+    bool unkeyOnReconnect_ = false;
+    int driveBeforeTune_ = -1;
+    QTimer tuneCeiling_;
     QTimer radioTuneGap_;
     double radioTunePendingHz_ = 0.0;
 };

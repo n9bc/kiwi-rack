@@ -38,6 +38,16 @@ class NiceRack : public QObject {
     Q_PROPERTY(QString modeText READ modeText NOTIFY stateChanged)
     Q_PROPERTY(bool modeSupported READ modeSupported NOTIFY stateChanged)
     Q_PROPERTY(int lastOverHeard READ lastOverHeard NOTIFY stateChanged)
+    /// The folder of the last saved Over, or empty: a new one means a new Over was saved.
+    Q_PROPERTY(QString lastOverFolder READ lastOverFolder NOTIFY stateChanged)
+    /// The radio program is keyed (an Over or a tune), and whether that is TUNE.
+    Q_PROPERTY(bool keyed READ keyed NOTIFY stateChanged)
+    Q_PROPERTY(bool tuneOn READ tuneOn NOTIFY stateChanged)
+    /// The Solo radio (the one heard), or -1.
+    Q_PROPERTY(int soloRadio READ soloRadio NOTIFY stateChanged)
+    /// The radio whose last 30 seconds are replaying, or -1; and the Recording playing, or empty.
+    Q_PROPERTY(int replaying READ replaying NOTIFY playbackChanged)
+    Q_PROPERTY(QString playingFile READ playingFile NOTIFY playbackChanged)
     Q_PROPERTY(bool auditionRunning READ auditionRunning NOTIFY stateChanged)
     Q_PROPERTY(int auditionDone READ auditionDone NOTIFY stateChanged)
     Q_PROPERTY(int auditionTotal READ auditionTotal NOTIFY stateChanged)
@@ -61,6 +71,11 @@ class NiceRack : public QObject {
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
     /// Where Audition looks: "us", "au" or "world".
     Q_PROPERTY(QString auditionRegion READ auditionRegion NOTIFY stateChanged)
+    /// How a pressed AUDITION gets a signal, and a transmitting one's progress: mode ("listen",
+    /// "manual", "tune"), phase, countdownMs, burstMs, txUsedMs, txLimitMs, restMs, overrun, tuneKeyed.
+    Q_PROPERTY(QVariantMap auditionTx READ auditionTx NOTIFY stateChanged)
+    /// A TUNE Audition transmitted: remind the user to give their callsign.
+    Q_PROPERTY(bool idReminder READ idReminder NOTIFY idReminderChanged)
 
 public:
     /// Which face each slot wears until someone picks another, in the engine's order.
@@ -86,6 +101,21 @@ public:
     QString modeText() const;
     bool modeSupported() const;
     int lastOverHeard() const;
+    QString lastOverFolder() const { return state() && state()->lastOver ? state()->lastOver->folder : QString(); }
+    bool keyed() const { return state() && state()->keyed; }
+    bool tuneOn() const { return state() && state()->tuneOn; }
+    int soloRadio() const { return state() ? state()->solo : -1; }
+    int replaying() const { return m_playing.first; }
+    QString playingFile() const { return m_playing.second; }
+    /// The top bar's REPLAY: plays the Solo radio's last 30 seconds again, or stops a replay.
+    Q_INVOKABLE void toggleReplay();
+    /// Every Recording of the last Over, heard ones first and strongest first: name, file, heard,
+    /// snrDb, thresholdDb, reason (why not heard), seconds. Read from the .json beside each WAV.
+    Q_INVOKABLE QVariantList lastOverReport() const;
+    /// Plays one of the last Over's Recordings in the rack, instead of the live audio.
+    Q_INVOKABLE void playRecording(const QString &file);
+    /// Stops a replay or a Recording, back to the live audio.
+    Q_INVOKABLE void stopPlayback();
     bool auditionRunning() const { return state() && state()->audition && state()->audition->running; }
     int auditionDone() const { return state() && state()->audition ? state()->audition->done : 0; }
     int auditionTotal() const { return state() && state()->audition ? state()->audition->total : 0; }
@@ -110,6 +140,13 @@ public:
     bool callsignSet() const { return !state() || state()->callsignSet; }
     QVariantMap settings() const;
     QString auditionRegion() const;
+    QVariantMap auditionTx() const;
+    bool idReminder() const { return m_idReminder; }
+    Q_INVOKABLE void dismissIdReminder()
+    {
+        m_idReminder = false;
+        emit idReminderChanged();
+    }
     /// Sends the settings that changed (the keys of `settings`).
     Q_INVOKABLE void saveSettings(const QVariantMap &values);
     Q_INVOKABLE void setAuditionRegion(const QString &region) { m_engine.settings({{"region", region}}); }
@@ -155,6 +192,8 @@ signals:
     void pickingChanged();
     void stationsChanged();
     void rxMutedChanged();
+    void idReminderChanged();
+    void playbackChanged();
     /// No engine answered (see EngineLink::unreachable).
     void engineUnreachable(const QString &why);
     /// A MENU or SETTINGS key was pressed.
@@ -188,6 +227,7 @@ private:
     QVariantList m_stations;
     bool m_stationsLoaded = false;
     std::optional<RackState::Audition> m_lastAudition;
+    bool m_idReminder = false;
     QStringList m_lastNames;
 
     struct Press {
@@ -208,6 +248,9 @@ private:
     int m_zoomed = -1;
     bool m_rxMuted = false;
     int m_wheelAccum = 0;
+    /// What SoloAudio is replaying, as last seen (it ends on the audio thread).
+    std::pair<int, QString> m_playing{-1, {}};
+    void notePlayback();
 };
 
 } // namespace rack

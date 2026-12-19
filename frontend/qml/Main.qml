@@ -25,6 +25,9 @@ ApplicationWindow {
     palette.placeholderText: "#8c8c8c"
 
     readonly property string docs: "https://github.com/n9bc/kiwi-rack/blob/main/docs/"
+    // How much the top bar has to squeeze: 0 roomy, 1 shorter labels, 2 smallest (SETTINGS is
+    // then only in the gear).
+    readonly property int barTier: width >= 1480 ? 0 : width >= 1200 ? 1 : 2
 
     menuBar: MenuBar {
         Menu {
@@ -32,6 +35,11 @@ ApplicationWindow {
             Action {
                 text: "Set up Nice Rack"
                 onTriggered: helpDialogs.showSetup()
+            }
+            Action {
+                text: "Audio Check: how do I sound?"
+                enabled: nicerack.engineRunning
+                onTriggered: audioCheck.open()
             }
             Action {
                 text: "Every screen"
@@ -64,10 +72,24 @@ ApplicationWindow {
         }
     }
 
+    // Choosing TUNE the first time asks for a confirmation (ADR 0014).
+    function setAuditionTx(mode) {
+        if (mode === "tune" && !nicerack.settings.tuneConfirmed) tuneConfirm.ask({})
+        else nicerack.saveSettings({ "auditionTx": mode })
+    }
+
+    // Esc stops a transmitting Audition, before anything else.
+    Shortcut {
+        sequence: StandardKey.Cancel
+        enabled: nicerack.auditionRunning && (nicerack.auditionTx.mode || "listen") !== "listen"
+        onActivated: nicerack.stopAudition()
+    }
+
     // Esc leaves a zoomed radio (the station picker takes Esc for itself while it's open).
     Shortcut {
         sequence: StandardKey.Cancel
-        enabled: nicerack.zoomed >= 0 && nicerack.picking < 0
+        enabled: nicerack.zoomed >= 0 && nicerack.picking < 0 &&
+                 !(nicerack.auditionRunning && (nicerack.auditionTx.mode || "listen") !== "listen")
         onActivated: nicerack.unzoom()
     }
 
@@ -76,9 +98,9 @@ ApplicationWindow {
         color: "#171717"
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 18
-            spacing: 22
+            anchors.leftMargin: win.barTier < 2 ? 18 : 10
+            anchors.rightMargin: win.barTier < 2 ? 18 : 10
+            spacing: win.barTier === 0 ? 16 : 10
 
             RecordButton {
                 armed: nicerack.armed
@@ -88,17 +110,24 @@ ApplicationWindow {
             }
             AbstractButton {
                 id: audition
+                // How AUDITION gets its signal, on the key itself so nobody misses it (ADR 0014).
+                readonly property string txMode: nicerack.auditionTx.mode || "listen"
+                readonly property color tint: txMode === "tune" ? "#ff453a" : txMode === "manual" ? "#ff9f0a" : "#32c8e6"
                 enabled: nicerack.engineRunning && !nicerack.auditionRunning
                 hoverEnabled: true
                 ToolTip.visible: hovered
-                ToolTip.text: "Listen to up to 50 Kiwis on your frequency and rank them by signal. Radios set to Auto get the best ones; pinned radios stay as they are."
-                implicitHeight: 38
-                implicitWidth: auditionRow.implicitWidth + 28
+                ToolTip.text: txMode === "tune"
+                              ? "TUNE Audition: Nice Rack keys your radio's TUNE carrier at low drive, in short bursts, while up to 50 Kiwis measure it. Change it in the ▾ menu."
+                              : txMode === "manual"
+                                ? "Manual TX Audition: Nice Rack tells you when to key and talk, and measures you on up to 50 Kiwis. It never keys your radio. Change it in the ▾ menu."
+                                : "Listen only: compares up to 50 Kiwis on whatever is already on your frequency. Never transmits. Radios set to Auto get the best ones; pinned radios stay as they are."
+                implicitHeight: 44
+                implicitWidth: auditionRow.implicitWidth + (win.barTier === 2 ? 18 : 28)
                 background: Rectangle {
                     radius: 8
-                    color: Qt.rgba(0.2, 0.78, 0.9, nicerack.auditionRunning ? 0.15 : 0.25)
-                    border.color: "#32c8e6"
-                    border.width: 1.5
+                    color: Qt.rgba(audition.tint.r, audition.tint.g, audition.tint.b, nicerack.auditionRunning ? 0.15 : 0.25)
+                    border.color: audition.tint
+                    border.width: audition.txMode === "listen" ? 1.5 : 2.5
                     opacity: nicerack.engineRunning ? 1 : 0.5
                 }
                 contentItem: Row {
@@ -113,12 +142,24 @@ ApplicationWindow {
                         to: Math.max(nicerack.auditionTotal, 1)
                         value: nicerack.auditionDone
                     }
-                    Text {
+                    Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: nicerack.auditionRunning ? "Audition " + nicerack.auditionDone + "/" + nicerack.auditionTotal : "AUDITION"
-                        color: "white"
-                        font.pixelSize: 15
-                        font.bold: true
+                        spacing: 0
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: nicerack.auditionRunning ? "Audition " + nicerack.auditionDone + "/" + nicerack.auditionTotal : "AUDITION"
+                            color: "white"
+                            font.pixelSize: win.barTier === 2 ? 13 : 15
+                            font.bold: true
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: audition.txMode === "tune" ? "TX: TUNE" : audition.txMode === "manual" ? "TX: MANUAL" : "LISTEN ONLY"
+                            color: audition.txMode === "listen" ? "#9a9a9a" : audition.tint
+                            font.pixelSize: 10
+                            font.bold: audition.txMode !== "listen"
+                            font.letterSpacing: 0.5
+                        }
                     }
                 }
                 onClicked: nicerack.audition()
@@ -133,7 +174,7 @@ ApplicationWindow {
                 Layout.leftMargin: -18
                 hoverEnabled: true
                 ToolTip.visible: hovered && !auditionMenu.visible
-                ToolTip.text: "Where Audition looks: region, area, one ear per area"
+                ToolTip.text: "Transmit or listen only, and where Audition looks: region, area, one ear per area"
                 onClicked: auditionMenu.popup(auditionMenuButton, 0, auditionMenuButton.height)
                 Menu {
                     id: auditionMenu
@@ -143,9 +184,41 @@ ApplicationWindow {
                         onTriggered: nicerack.stopAudition()
                     }
                     MenuSeparator {}
+                    // Transmit or not: near the top of the menu, so it is never a surprise.
+                    MenuItem {
+                        text: "Listen only (never transmits)"
+                        checkable: true
+                        checked: audition.txMode === "listen"
+                        enabled: nicerack.engineRunning && !nicerack.auditionRunning
+                        onTriggered: {
+                            win.setAuditionTx("listen")
+                            checked = Qt.binding(() => audition.txMode === "listen")
+                        }
+                    }
+                    MenuItem {
+                        text: "Manual TX: I key and talk"
+                        checkable: true
+                        checked: audition.txMode === "manual"
+                        enabled: nicerack.engineRunning && !nicerack.auditionRunning
+                        onTriggered: {
+                            win.setAuditionTx("manual")
+                            checked = Qt.binding(() => audition.txMode === "manual")
+                        }
+                    }
+                    MenuItem {
+                        text: "TUNE: Nice Rack keys my radio"
+                        checkable: true
+                        checked: audition.txMode === "tune"
+                        enabled: nicerack.engineRunning && !nicerack.auditionRunning
+                        onTriggered: {
+                            win.setAuditionTx("tune")
+                            checked = Qt.binding(() => audition.txMode === "tune")
+                        }
+                    }
+                    MenuSeparator {}
                     Instantiator {
                         model: [["us", "United States"], ["au", "Australia"], ["world", "World"]]
-                        onObjectAdded: (i, item) => auditionMenu.insertItem(2 + i, item)
+                        onObjectAdded: (i, item) => auditionMenu.insertItem(6 + i, item)   // after Stop, the three modes and two separators
                         onObjectRemoved: (i, item) => auditionMenu.removeItem(item)
                         delegate: MenuItem {
                             required property var modelData
@@ -166,6 +239,24 @@ ApplicationWindow {
                     }
                 }
             }
+            TopButton {
+                text: "AUDIO CHECK"
+                compact: win.barTier === 2
+                tint: "#30d158"
+                enabled: nicerack.engineRunning
+                lit: audioCheck.visible
+                tip: "How do I sound? A step-by-step check: get ready, talk for 15 to 20 seconds, then see which Kiwis heard you and listen to yourself."
+                onClicked: audioCheck.visible ? audioCheck.close() : audioCheck.open()
+            }
+            TopButton {
+                text: nicerack.replaying >= 0 || nicerack.playingFile.length > 0 ? "■ STOP" : "REPLAY"
+                tint: "#ff9f0a"
+                compact: win.barTier === 2
+                enabled: nicerack.engineRunning
+                lit: nicerack.replaying >= 0 || nicerack.playingFile.length > 0
+                tip: lit ? "Stop and go back to the live audio" : "Play the selected radio's last 30 seconds again (its REPLAY key does the same)"
+                onClicked: nicerack.toggleReplay()
+            }
             Switch {
                 text: "RX"
                 checked: !nicerack.rxMuted
@@ -185,7 +276,7 @@ ApplicationWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: nicerack.vfoText
                     color: "white"
-                    font.pixelSize: 26
+                    font.pixelSize: win.barTier === 0 ? 26 : 20
                     font.weight: Font.DemiBold
                     font.family: "monospace"
                 }
@@ -200,7 +291,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
             Button {
                 visible: nicerack.lastOverHeard >= 0
-                text: "Last Over: " + nicerack.lastOverHeard + " heard"
+                text: (win.barTier === 0 ? "Last Over: " : "") + nicerack.lastOverHeard + " heard"
                 onClicked: nicerack.openLastOver()
                 hoverEnabled: true
                 ToolTip.visible: hovered
@@ -208,8 +299,17 @@ ApplicationWindow {
             }
             Column {
                 spacing: 4
-                Lamp { on: nicerack.radioConnected; text: on ? "Radio connected" : "Radio disconnected" }
-                Lamp { on: nicerack.engineRunning; text: on ? "Engine running" : "Engine not running" }
+                Lamp { on: nicerack.radioConnected; text: on ? "Radio connected" : "Radio disconnected"; shortText: "Radio"; compact: win.barTier > 0 }
+                Lamp { on: nicerack.engineRunning; text: on ? "Engine running" : "Engine not running"; shortText: "Engine"; compact: win.barTier > 0 }
+            }
+            TopButton {
+                text: "SETTINGS"
+                visible: win.barTier < 2
+                tint: "#9a9a9a"
+                enabled: nicerack.engineRunning
+                tip: "Your callsign, grid square, radio link, Hearing test and where Audition looks"
+                onClicked: settingsDialog.open()
+                Layout.rightMargin: -10
             }
             ToolButton {
                 id: gear
@@ -227,6 +327,11 @@ ApplicationWindow {
                         text: "Settings…"
                         enabled: nicerack.engineRunning
                         onTriggered: settingsDialog.open()
+                    }
+                    MenuItem {
+                        text: "Audio Check…"
+                        enabled: nicerack.engineRunning
+                        onTriggered: audioCheck.open()
                     }
                     MenuSeparator {}
                     MenuItem {
@@ -567,8 +672,54 @@ ApplicationWindow {
         }
     }
 
+    // A TUNE Audition transmitted: identify.
+    Rectangle {
+        visible: nicerack.idReminder && !txOverlay.active
+        parent: Overlay.overlay
+        z: 900
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+        y: 80
+        width: idRow.implicitWidth + 36
+        height: idRow.implicitHeight + 20
+        radius: 10
+        color: "#ff9f0a"
+        RowLayout {
+            id: idRow
+            anchors.centerIn: parent
+            spacing: 16
+            Text {
+                text: "TUNE Audition transmitted. Give your callsign now."
+                color: "black"
+                font.pixelSize: 15
+                font.bold: true
+            }
+            Button {
+                text: "Done"
+                onClicked: nicerack.dismissIdReminder()
+            }
+        }
+    }
+
+    TxAuditionOverlay {
+        id: txOverlay
+        parent: Overlay.overlay
+        anchors.fill: parent
+        z: 1000
+    }
+
+    TuneConfirmDialog {
+        id: tuneConfirm
+        onConfirmed: values => nicerack.saveSettings(values)
+    }
+
     HelpDialogs {
         id: helpDialogs
+        onSettingsWanted: settingsDialog.open()
+        onAudioCheckWanted: audioCheck.open()
+    }
+
+    AudioCheck {
+        id: audioCheck
         onSettingsWanted: settingsDialog.open()
     }
 

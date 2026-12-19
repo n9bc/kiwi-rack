@@ -21,7 +21,7 @@ The engine listens on `ws://127.0.0.1:40110` (`--port` changes it). Any number o
                "listenLowHz":-250,"listenHighHz":250,"overloaded":false,"adcOverflow":false,
                "timeLeftSeconds":-1,"timeLimit":0}],
  "lastOver":{"folder":"…","heard":["…wav"],"notHeard":["…wav"]},
- "audition":{"running":false,"done":0,"total":0,"frequencyHz":7151700,"results":0},
+ "audition":{"running":false,"done":0,"total":0,"frequencyHz":7151700,"results":0,"mode":"listen","phase":"idle","countdownMs":-1,"burstMs":5000,"txUsedMs":0,"txLimitMs":60000,"restMs":0,"overrun":false,"tuneKeyed":false},
  "directoryStations":812}
 ```
 
@@ -65,14 +65,14 @@ Text, JSON:
   auditioned stations first (by measured signal on the current band), then nearest (needs `home` in rack.json), then by directory SNR.
 - `{"cmd":"pin","index":2,"host":"…","port":8073,"name":"…"}`: makes that station the Front End's Favorite and turns Auto off. Saved to rack.json.
 - `{"cmd":"auto","index":2}`: hands the Front End to Audition mode (ADR 0012). Saved to rack.json.
-- `{"cmd":"audition"}`: runs an Audition now. Refused only while one is already running.
-- `{"cmd":"auditionStop"}`: stops a running Audition; nothing it scored is used. Also drops one waiting for the Over to end.
+- `{"cmd":"audition"}`: runs an Audition now, in the chosen transmit mode (`auditionTx`, ADR 0014). Refused while one is already running; a transmitting one is also refused while keyed, while the radio is away, and while the radio rests after the last one.
+- `{"cmd":"auditionStop"}`: stops a running Audition, dropping TUNE at once; nothing it scored is used. Also drops one waiting for the Over to end.
 - `{"cmd":"auditionRestart"}`: stops any running Audition and starts a fresh one.
 - `{"cmd":"callsign","value":"W1AW"}`: the callsign every Kiwi owner sees. Saved as `clientName` in rack.json and shown as `clientName` in the state. Each Kiwi uses it from its next connection; an empty value means the default, `KA0XYZ`.
 - `{"cmd":"tune","hz":7151050}`: a face's main dial. Asks the SDR program to tune VFO A to that frequency (the one it shows, `vfo.displayHz`) with TCI `vfo:0,0,<hz>;`, at most 20 times a second while the dial spins, the last one never dropped. Nothing else changes until the SDR program reports the new frequency, which then comes back in the state like any other move of its VFO (ADR 0013). Refused while `keyed`, while the radio is disconnected, and before its frequency is known.
 - `{"cmd":"region","value":"us"}`: where Audition looks: `us` (default), `au` or `world`. Saved as `auditionRegion` in rack.json and shown as `audition.region` in the state.
 - `{"cmd":"listen","index":2,"nr":1,"widthHz":500,…}`: changes only the `listen` keys sent (see the state). Saved with the Front End in rack.json.
-- `{"cmd":"settings","callsign":"W1AW","homeGrid":"EN52","hearingThresholdDb":12,"tci":"ws://127.0.0.1:40001","region":"world","auditionGrid":"JO22","auditionRadiusMiles":600,"auditionSpreadMiles":200}`: the Settings window. Any subset of the keys; each is saved to rack.json. A grid that is not a Maidenhead locator or a TCI address that is not `ws://` gets an error. A new TCI address reconnects at once.
+- `{"cmd":"settings","callsign":"W1AW","homeGrid":"EN52","hearingThresholdDb":12,"tci":"ws://127.0.0.1:40001","region":"world","auditionGrid":"JO22","auditionRadiusMiles":600,"auditionSpreadMiles":200}`: the Settings window. Any subset of the keys; each is saved to rack.json. A grid that is not a Maidenhead locator or a TCI address that is not `ws://` gets an error. A new TCI address reconnects at once. `"auditionTx"` is `"listen"`, `"manual"` or `"tune"`; `"tune"` gets an error until it is sent once with `"confirmTune":true`. `"auditionBurstSeconds"` (2 to 10) and `"tuneDrivePercent"` (1 to 25) are clamped.
 
 A refused command gets `{"type":"error","message":"…"}`.
 

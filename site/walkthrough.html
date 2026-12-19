@@ -43,6 +43,7 @@
     <a href="#the-rack">&nbsp;&nbsp;The rack</a>
     <a href="#the-top-bar">&nbsp;&nbsp;The top bar</a>
     <a href="#auditions-menu">&nbsp;&nbsp;AUDITION's menu</a>
+    <a href="#audio-check">&nbsp;&nbsp;The Audio Check</a>
     <a href="#the-strip-above-each-radio">&nbsp;&nbsp;The strip above each radio</a>
     <a href="#the-station-picker">&nbsp;&nbsp;The station picker</a>
     <a href="#the-radio-picker">&nbsp;&nbsp;The radio picker</a>
@@ -93,7 +94,7 @@
 <li><strong>Lyra:</strong> TCI is off until you turn it on.</li>
 <li><strong>Another computer or another port:</strong> that's fine. You'll put the address in the Welcome window in the next step, such as <code>ws://192.168.1.20:40001</code>.</li>
 </ul>
-<p>Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio. It retunes it only when you turn a face's main tuning knob.</p>
+<p>Nice Rack is a TCI client like WSJT-X or a logger, and they can all connect at the same time. It never keys your radio unless you turn on TUNE Audition. It retunes it only when you turn a face's main tuning knob.</p>
 <h3 id="3-start-nice-rack-and-fill-in-the-welcome-window">3. Start Nice Rack and fill in the Welcome window</h3>
 <p>Open <strong>Nice Rack</strong> from the application menu (Linux), the Start menu (Windows) or Applications (macOS). You only start the window: it starts the engine behind it and stops it again when you close the window.</p>
 <p>The first time, the <strong>Welcome to Nice Rack</strong> window opens by itself:</p>
@@ -128,7 +129,7 @@
 </tr>
 </tbody>
 </table>
-<p>Press <strong>Start</strong>. It stays greyed out, with "Enter your callsign to start", until there is a callsign. Everything is saved to the settings file, and you can change it later from the <strong>⚙</strong> gear, <strong>Settings…</strong>.</p>
+<p>Press <strong>Start</strong>. It stays greyed out, with "Enter your callsign to start", until there is a callsign. Everything is saved to the settings file, and you can change it later with <strong>SETTINGS</strong> in the top bar or the <strong>⚙</strong> gear's <strong>Settings…</strong>. The Welcome window ends by pointing you at <strong>AUDIO CHECK</strong> for when the rack is ready.</p>
 <h3 id="4-check-the-two-lights">4. Check the two lights</h3>
 <p>At the top right of the window, two lights should turn green:</p>
 <ul>
@@ -136,8 +137,8 @@
 <li><strong>Engine running</strong>: the window has the engine.</li>
 </ul>
 <p>If <strong>Radio connected</strong> stays red, TCI isn't on, or the address in <strong>Settings…</strong> is wrong. If <strong>Engine running</strong> stays red, see <a href="docs.html#trouble">Troubleshooting</a>.</p>
-<p>You can check every step at once in <strong>Help &gt; Set up Nice Rack</strong>. Each step turns green when it's done, and the buttons beside them open Settings, run AUDITION and arm RECORD:</p>
-<figure class="guide narrow"><img width="660" height="500" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: the engine, your callsign, your radio, stations on the radios and RECORD, each with a green tick when done"></figure>
+<p>You can check every step at once in <strong>Help &gt; Set up Nice Rack</strong>. Each step turns green when it's done, and the buttons beside them open Settings, run AUDITION and arm RECORD. When they're all green, its <strong>AUDIO CHECK</strong> button takes you on to your first Over:</p>
+<figure class="guide narrow"><img width="646" height="504" src="img/screen-setup.png" loading="lazy" alt="Set up Nice Rack: the engine, your callsign, your radio, stations on the radios and RECORD, each with a green tick when done"></figure>
 <h3 id="5-fill-the-rack-with-audition">5. Fill the rack with AUDITION</h3>
 <p>The first time, the six radios have no stations and are set to <strong>Auto</strong>. Tune your own radio to the band you'll use, ideally where there's a signal (your own Over, a beacon, a net or FT8), and press <strong>AUDITION</strong>. It tries up to 50 Kiwis, about 8 at a time, and puts the best in every radio set to Auto. A full run takes about 25 seconds.</p>
 <p>Please don't run AUDITION over and over: each run briefly takes a channel on dozens of volunteer-run receivers.</p>
@@ -145,7 +146,7 @@
 <p>The rack is set up. Next:</p>
 <ul>
 <li>Click a radio to hear it, and pin the stations you like (see <a href="#the-station-picker">The station picker</a>).</li>
-<li>Arm <strong>RECORD</strong>, turn on <strong>Mute on TX</strong> in the <strong>⚙</strong> gear, and transmit an Over.</li>
+<li>Press <strong>AUDIO CHECK</strong> to find out how you sound. It checks that you're ready, arms RECORD and turns on Mute on TX if you want, times your first Over, then shows which Kiwis heard you with a play button for each (see <a href="#audio-check">The Audio Check</a>).</li>
 </ul>
 <p>The <a href="howto.html">how-to</a> walks through your first Overs and where the recordings go.</p>
 <h2 id="every-screen">Every screen</h2>
@@ -159,7 +160,7 @@
 <li>Make the window bigger or smaller and the rack scales to fit.</li>
 </ul>
 <h3 id="the-top-bar">The top bar</h3>
-<figure class="guide"><img width="1600" height="632" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
+<figure class="guide"><img width="1600" height="692" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, AUDIO CHECK, REPLAY, RX, your frequency and mode, Last Over, the two status lights, SETTINGS and the settings gear"></figure>
 <p>From left to right:</p>
 <table>
 <thead>
@@ -186,6 +187,14 @@
 <td><a href="#auditions-menu">AUDITION's menu</a>.</td>
 </tr>
 <tr>
+<td><strong>AUDIO CHECK</strong></td>
+<td><a href="#audio-check">The Audio Check</a>: how do I sound? Lit while its window is open.</td>
+</tr>
+<tr>
+<td><strong>REPLAY</strong></td>
+<td>Plays the last 30 seconds you heard from the selected (Solo) radio again, the same as that radio's own REPLAY key. It reads <strong>■ STOP</strong> while a replay or a Recording plays; click it to go back to the live audio.</td>
+</tr>
+<tr>
 <td><strong>RX</strong></td>
 <td>Mutes and unmutes what you hear. Remembered for next time.</td>
 </tr>
@@ -202,11 +211,16 @@
 <td>Green when the engine has your radio, and when the window has the engine.</td>
 </tr>
 <tr>
+<td><strong>SETTINGS</strong></td>
+<td><a href="#the-settings-window">The Settings window</a>.</td>
+</tr>
+<tr>
 <td><strong>⚙</strong></td>
 <td>The <a href="#the--gear-menu">gear menu</a>.</td>
 </tr>
 </tbody>
 </table>
+<p>In a narrow window the top bar squeezes: the lights read just <strong>Radio</strong> and <strong>Engine</strong> (hover for the whole sentence), Last Over drops its first words, and below about 1200 points wide SETTINGS is only in the <strong>⚙</strong> gear.</p>
 <h3 id="auditions-menu">AUDITION's menu</h3>
 <figure class="guide narrow"><img width="560" height="250" src="img/screen-audition-menu.png" loading="lazy" alt="The menu beside AUDITION: Stop Audition, United States, Australia, World, and Area and one ear per area"></figure>
 <p>The <strong>▾</strong> beside AUDITION opens:</p>
@@ -232,6 +246,46 @@
 </tr>
 </tbody>
 </table>
+<h3 id="audio-check">The Audio Check</h3>
+<figure class="guide narrow"><img width="664" height="754" src="img/screen-audio-check.png" loading="lazy" alt="The Audio Check after an Over: six green steps, then Heard by 4 of 6 Kiwis, each Kiwi with its signal over the noise and a Play button"></figure>
+<p><strong>AUDIO CHECK</strong> in the top bar (also in the Help menu, the <strong>⚙</strong> gear and the setup checklist) answers "how do I sound?" in one window. Each step turns green when it's done:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Your radio is connected</strong></td>
+<td>Nice Rack has your SDR program over TCI. If not, <strong>Settings…</strong> opens the TCI address.</td>
+</tr>
+<tr>
+<td><strong>2. USB, LSB, CW or AM</strong></td>
+<td>Your radio is in a mode Nice Rack can hear. Change it on the radio: Nice Rack doesn't change your mode.</td>
+</tr>
+<tr>
+<td><strong>3. The rack has stations</strong></td>
+<td>At least one radio is receiving. <strong>Run AUDITION</strong> finds some. It runs the way AUDITION is set: it listens only unless you chose a transmitting Audition, and the button says which.</td>
+</tr>
+<tr>
+<td><strong>4. Mute on TX</strong> (advised, amber until on)</td>
+<td><strong>Turn on</strong> silences the rack while you talk. Recordings carry on.</td>
+</tr>
+<tr>
+<td><strong>5. RECORD is armed</strong></td>
+<td><strong>Arm RECORD</strong> arms it.</td>
+</tr>
+<tr>
+<td><strong>6. Key up and talk</strong></td>
+<td>You key your radio yourself, with your PTT, foot switch or key, give your callsign and talk for 15 to 20 seconds. The step counts the seconds with a bar and tells you when to unkey. A TUNE carrier isn't an Over, and it says so.</td>
+</tr>
+</tbody>
+</table>
+<p>Nice Rack never keys your radio during the Audio Check. The only time Nice Rack ever keys it is a TUNE Audition, and only when you chose TUNE yourself.</p>
+<p>When the Over is saved, the window shows <strong>Heard by 4 of 6 Kiwis</strong> and lists every Kiwi, the ones that heard you first: how far your signal was over the noise ("46 dB over the noise (strong, easy copy)"), or in plain words why it didn't count ("Only 13 dB over the noise; the Hearing test needs 15"). <strong>▶ Play</strong> plays that Kiwi's Recording in the rack, so you hear yourself as that Kiwi heard you; press it again, or <strong>■ STOP</strong> in the top bar, to go back to the live audio. An Over under 8 seconds gets a warning, because the Hearing test needs time to be sure.</p>
+<p><strong>Open folder</strong> opens the Over's Recordings. <strong>Check again</strong> waits for another Over.</p>
 <h3 id="the-strip-above-each-radio">The strip above each radio</h3>
 <figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
 <table>
@@ -335,7 +389,7 @@
 <p>Double-click again, or press <strong>Esc</strong>, to see the whole rack. The radio stays the Solo radio.</p>
 <h3 id="the-settings-window">The Settings window</h3>
 <figure class="guide narrow"><img width="660" height="480" src="img/screen-settings.png" loading="lazy" alt="The Settings window: callsign, grid square, radio address, Hearing test, and the Audition region, area centre, radius and one ear per area"></figure>
-<p>Open it from the <strong>⚙</strong> gear, <strong>Settings…</strong>, from <strong>Area and one ear per area…</strong> in AUDITION's menu, or with any radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It's the same window as the Welcome window.</p>
+<p>Open it with <strong>SETTINGS</strong> in the top bar, from the <strong>⚙</strong> gear, <strong>Settings…</strong>, from <strong>Area and one ear per area…</strong> in AUDITION's menu, or with any radio's <strong>MENU</strong> or <strong>SETTINGS</strong> key. It's the same window as the Welcome window.</p>
 <table>
 <thead>
 <tr>
@@ -383,7 +437,7 @@
 </tbody>
 </table>
 <h3 id="the--gear-menu">The ⚙ gear menu</h3>
-<figure class="guide narrow"><img width="560" height="250" src="img/screen-gear-menu.png" loading="lazy" alt="The gear menu: Settings, Mute on TX, Open settings folder, Mouse and keys, and About Nice Rack"></figure>
+<figure class="guide narrow"><img width="560" height="310" src="img/screen-gear-menu.png" loading="lazy" alt="The gear menu: Settings, Audio Check, Mute on TX, Open settings folder, Mouse and keys, and About Nice Rack"></figure>
 <table>
 <thead>
 <tr>
@@ -395,6 +449,10 @@
 <tr>
 <td><strong>Settings…</strong></td>
 <td><a href="#the-settings-window">The Settings window</a>.</td>
+</tr>
+<tr>
+<td><strong>Audio Check…</strong></td>
+<td><a href="#audio-check">The Audio Check</a>.</td>
 </tr>
 <tr>
 <td><strong>Mute on TX</strong></td>
@@ -411,7 +469,7 @@
 </tbody>
 </table>
 <h3 id="the-help-menu">The Help menu</h3>
-<figure class="guide narrow"><img width="420" height="290" src="img/screen-help-menu.png" loading="lazy" alt="The Help menu: Set up Nice Rack, Walkthrough of every screen, User guide, How-to, Mouse and keys, Report a problem, About Nice Rack"></figure>
+<figure class="guide narrow"><img width="420" height="320" src="img/screen-help-menu.png" loading="lazy" alt="The Help menu: Set up Nice Rack, Audio Check, Walkthrough of every screen, User guide, How-to, Mouse and keys, Report a problem, About Nice Rack"></figure>
 <table>
 <thead>
 <tr>
@@ -422,7 +480,11 @@
 <tbody>
 <tr>
 <td><strong>Set up Nice Rack</strong></td>
-<td>The <a href="#4-check-the-two-lights">setup checklist</a>: five steps that turn green as they're done.</td>
+<td>The <a href="#4-check-the-two-lights">setup checklist</a>: five steps that turn green as they're done, then an <strong>AUDIO CHECK</strong> button.</td>
+</tr>
+<tr>
+<td><strong>Audio Check: how do I sound?</strong></td>
+<td><a href="#audio-check">The Audio Check</a>.</td>
 </tr>
 <tr>
 <td><strong>Every screen</strong></td>

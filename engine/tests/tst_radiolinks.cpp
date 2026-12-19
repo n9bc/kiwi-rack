@@ -128,7 +128,7 @@ private slots:
         // A tune carrier is not an Over.
         flexFeed(t, v, "S1|transmit tune=1 tunepower=10");
         QVERIFY(v.tuneOn());
-        //TD QCOMPARE(v.tuneDrive(), 10);
+        QCOMPARE(v.tuneDrive(), 10);
         flexFeed(t, v, "S1|interlock state=TRANSMITTING source=TUNE");
         QVERIFY(v.transmitting());
         QCOMPARE(started.size(), 1);

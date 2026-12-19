@@ -43,6 +43,8 @@ public:
     // The radio is transmitting (an Over or a tune carrier), and tuning.
     bool transmitting() const { return trx_; }
     bool tuneOn() const { return tune_; }
+    // The radio's tune drive (TCI tune_drive), -1 until it reports one.
+    int tuneDrive() const { return tuneDrive_; }
     // The radio's split switch.
     bool split() const { return split_; }
     bool known() const { return rxHz_ > 0; }
@@ -68,6 +70,7 @@ private:
     bool split_ = false;
     bool trx_ = false;
     bool tune_ = false;
+    int tuneDrive_ = -1;
 
     bool overActive_ = false;
     Tuning current_;

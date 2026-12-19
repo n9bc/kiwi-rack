@@ -127,8 +127,8 @@ Layout kiwiLabelled(const Layout &radio)
         const Action &a = c.action;
         switch (a.kind) {
         case Act::Transmit:
-            if (a.arg == "mox") relabel(c, "ON AIR", "On air: lights while your radio transmits; Nice Rack never keys it");
-            else if (a.arg == "tune") c.function = "Tune: lights while your radio tunes; Nice Rack never keys it";
+            if (a.arg == "mox") relabel(c, "ON AIR", "On air: lights while your radio transmits; Nice Rack keys it only for a TUNE Audition you turned on");
+            else if (a.arg == "tune") c.function = "Tune: lights while your radio tunes; Nice Rack keys it only for a TUNE Audition you turned on";
             else blank(c); // VOX, 2-TONE
             break;
         case Act::TxProtection: blank(c); break; // PS

@@ -30,11 +30,16 @@ Popup {
         areaGrid.text = s.auditionGrid || ""
         radius.value = Math.round(s.auditionRadiusMiles || 0)
         spread.value = Math.round(s.auditionSpreadMiles || 0)
+        txMode.currentIndex = Math.max(0, dialog.txModes.indexOf(s.auditionTx || "listen"))
+        burst.value = s.auditionBurstSeconds || 5
+        drive.value = s.tuneDrivePercent || 10
         callsign.forceActiveFocus()
     }
 
+    readonly property var txModes: ["listen", "manual", "tune"]
+
     function save() {
-        nicerack.saveSettings({
+        const values = {
             "callsign": callsign.text.trim().toUpperCase(),
             "homeGrid": homeGrid.text.trim(),
             "tci": tci.text.trim(),
@@ -42,9 +47,20 @@ Popup {
             "region": ["us", "au", "world"][region.currentIndex],
             "auditionGrid": areaGrid.text.trim(),
             "auditionRadiusMiles": radius.value,
-            "auditionSpreadMiles": spread.value
-        })
+            "auditionSpreadMiles": spread.value,
+            "auditionTx": dialog.txModes[txMode.currentIndex],
+            "auditionBurstSeconds": burst.value,
+            "tuneDrivePercent": drive.value
+        }
         close()
+        // TUNE keys the radio: the first time, it is confirmed before anything is saved.
+        if (values.auditionTx === "tune" && !nicerack.settings.tuneConfirmed) tuneConfirmDialog.ask(values)
+        else nicerack.saveSettings(values)
+    }
+
+    TuneConfirmDialog {
+        id: tuneConfirmDialog
+        onConfirmed: values => nicerack.saveSettings(values)
     }
 
     component Note: Label {
@@ -72,7 +88,7 @@ Popup {
             visible: dialog.firstRun
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Every KiwiSDR owner sees your callsign in their list of listeners. Nice Rack connects to no Kiwi until you set yours."
+            text: "Every KiwiSDR owner sees your callsign in their list of listeners. Nice Rack connects to no Kiwi until you set yours. Then press AUDIO CHECK in the top bar to find out how you sound."
         }
         GridLayout {
             Layout.fillWidth: true
@@ -115,6 +131,42 @@ Popup {
             }
 
             Heading { text: "Audition" }
+            Label { text: "Transmit" }
+            ComboBox {
+                id: txMode
+                Layout.fillWidth: true
+                model: ["Listen only: never transmits", "Manual TX: you key and talk", "TUNE: Nice Rack keys your radio"]
+            }
+            Note {
+                color: txMode.currentIndex === 0 ? "#9a9a9a" : txMode.currentIndex === 1 ? "#ff9f0a" : "#ff6b60"
+                text: [
+                    "AUDITION compares the Kiwis on whatever is already on your frequency. Nothing is transmitted. Automatic Auditions always work this way.",
+                    "AUDITION connects the Kiwis, then tells you when to key and talk, with a countdown, and measures how each Kiwi hears you. Nice Rack never keys your radio.",
+                    "AUDITION keys your radio's TUNE carrier at low drive, in short bursts, while the Kiwis measure it. It listens first and won't transmit on a busy frequency. No key-down lasts more than 10 s, the radio rests between bursts, and one Audition transmits for 60 s at most. Click anywhere or press Esc to stop."
+                ][txMode.currentIndex]
+            }
+            Label { text: "Burst"; visible: txMode.currentIndex > 0 }
+            RowLayout {
+                visible: txMode.currentIndex > 0
+                SpinBox {
+                    id: burst
+                    from: 2
+                    to: 10
+                    editable: true
+                }
+                Label { text: "seconds per transmission (10 at most)"; color: "#9a9a9a" }
+            }
+            Label { text: "Tune drive"; visible: txMode.currentIndex === 2 }
+            RowLayout {
+                visible: txMode.currentIndex === 2
+                SpinBox {
+                    id: drive
+                    from: 1
+                    to: 25
+                    editable: true
+                }
+                Label { text: "% of full power, restored afterwards"; color: "#9a9a9a" }
+            }
             Label { text: "Region" }
             ComboBox {
                 id: region
