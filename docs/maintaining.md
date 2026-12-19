@@ -41,7 +41,7 @@ These are GitHub settings only you can change. Each takes a minute.
 - Target branches: **Add target → Include default branch**.
 - Tick **Restrict deletions** and **Block force pushes**.
 - Tick **Require a pull request before merging**, then under it: Required approvals **1**, **Dismiss stale pull request approvals when new commits are pushed**, **Require review from Code Owners**, **Require conversation resolution before merging**.
-- Tick **Require status checks to pass**, then **Add checks** and add `Linux build`, `Windows build`, `macOS build` and `Analyze (c-cpp)`. (They show in the list after they have run once on a pull request.)
+- Tick **Require status checks to pass**, then **Add checks** and add `Linux build`, `Windows build`, `macOS build` and `analyze (c-cpp)`. (They show in the list after they have run once on a pull request.)
 - **Create**.
 
 ### 3. Private security reports and alerts
