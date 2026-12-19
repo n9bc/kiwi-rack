@@ -38,6 +38,17 @@ int main(int argc, char **argv)
     FakeTciServer tci;
     tci.setInitialState({QStringLiteral("modulation:0,USB;rx_filter_band:0,100,2800;"),
                          QStringLiteral("dds:0,7151000;vfo:0,0,7151000;trx:0,false;")});
+    // Like a real SDR program, the fake radio retunes when a client sets its VFO (a face's dial or
+    // keypad) and tells every client its new frequency.
+    QObject::connect(&tci, &FakeTciServer::lineReceived, &app, [&tci](const QString &frame) {
+        for (const QString &cmd : frame.split(';', Qt::SkipEmptyParts)) {
+            const QStringList p = cmd.trimmed().split(':');
+            if (p.size() != 2 || p[0].toLower() != "vfo") continue;
+            const QStringList a = p[1].split(',');
+            if (a.size() != 3 || a[0] != "0" || a[1] != "0") continue;
+            tci.send(QStringLiteral("vfo:0,0,%1;dds:0,%1;").arg(a[2]));
+        }
+    });
     const char *names[] = {"Twente", "Hack Green", "Bodø", "Kuju", "Utah", "Wellington"};
     // A signal 1 kHz into USB, strong on some Kiwis and lost in the noise on others.
     const double levels[] = {3000, 800, 200, 60, 1500, 15};

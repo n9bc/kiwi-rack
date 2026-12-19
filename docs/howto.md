@@ -53,7 +53,7 @@ Click anywhere on a faceplate that isn't a working control. That radio becomes t
 
 ![One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob](../site/img/guide-face.png)
 
-The knobs and keys on each faceplate change only what you hear from that radio: power, volume (AF), RF gain, the noise keys, the listening width and more (the [user guide](user-guide.md#the-faceplate-keys-and-knobs) lists them all). They never change your recordings. Band and mode follow your own radio. The big main tuning knob tunes your radio, and all six Kiwis follow it.
+The knobs and keys on each faceplate change only what you hear from that radio: power, volume (AF), RF gain, the noise keys, the listening width and more (the [user guide](user-guide.md#the-faceplate-keys-and-knobs) lists them all). They never change your recordings. Band and mode follow your own radio. The big main tuning knob tunes your radio, and all six Kiwis follow it. On the HL2-7851, HL2-990 and HL2-9000D you can also type a frequency on the band keys and press ENT.
 
 ![The HL2-990 as the Solo radio, on a Kiwi on the Massachusetts and Connecticut border](../site/img/demo-spotlight.jpg)
 
