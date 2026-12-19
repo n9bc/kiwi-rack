@@ -35,6 +35,10 @@ public:
     explicit TextureStore(QObject *parent = nullptr) : QObject(parent) {}
     PanelTexture *get(const QString &name);
     void set(const QString &name, const QImage &img);
+    /// True for the textures C++ keeps replacing (the screens and the print layers). They must not
+    /// be mipmapped: the mip levels are made once, from the first picture, and a face drawn small
+    /// in the rack shows those levels, so its screens would never change.
+    static bool isLive(const QString &name);
 
 private:
     QHash<QString, PanelTexture *> m_textures;
@@ -48,6 +52,7 @@ public:
         GeometryRole = Qt::UserRole + 1, BaseColorRole, MetalnessRole, RoughnessRole, ClearcoatRole,
         ClearcoatRoughRole, SpecularRole, EmissiveRole, UnlitRole, BlendRole, OpacityRole, AlphaCutRole,
         BaseTexRole, NormalTexRole, UvScaleRole, CastsShadowsRole, VisibleRole, PositionRole, SpinRole,
+        LiveTexRole,
     };
 
     PartsModel(std::vector<Part> parts, TextureStore *textures, QObject *parent = nullptr);
