@@ -62,7 +62,7 @@ PanelTexture *TextureStore::get(const QString &name)
             img.fill(Qt::transparent);
         }
         t->setImage(img);
-    } else if (!name.startsWith("live:") && !name.startsWith("screen:") && !name.startsWith("print:")) {
+    } else if (!isLive(name)) {
         t->setImage(textures::image(name));
     } else {
         QImage blank(4, 4, QImage::Format_RGBA8888);
@@ -71,6 +71,11 @@ PanelTexture *TextureStore::get(const QString &name)
     }
     m_textures.insert(name, t);
     return t;
+}
+
+bool TextureStore::isLive(const QString &name)
+{
+    return name.startsWith("live:") || name.startsWith("screen:") || name.startsWith("print:");
 }
 
 void TextureStore::set(const QString &name, const QImage &img)
@@ -104,7 +109,7 @@ QHash<int, QByteArray> PartsModel::roleNames() const
         {SpecularRole, "specular"}, {EmissiveRole, "emissive"}, {UnlitRole, "unlit"}, {BlendRole, "blend"},
         {OpacityRole, "partOpacity"}, {AlphaCutRole, "alphaCut"}, {BaseTexRole, "baseTex"}, {NormalTexRole, "normalTex"},
         {UvScaleRole, "uvScale"}, {CastsShadowsRole, "castsShadow"}, {VisibleRole, "partVisible"},
-        {PositionRole, "partPosition"}, {SpinRole, "spin"},
+        {PositionRole, "partPosition"}, {SpinRole, "spin"}, {LiveTexRole, "liveTex"},
     };
 }
 
@@ -137,6 +142,7 @@ QVariant PartsModel::data(const QModelIndex &index, int role) const
     case AlphaCutRole: return m.alphaCut;
     case BaseTexRole: return QVariant::fromValue<QObject *>(m_textures->get(m.baseTex));
     case NormalTexRole: return QVariant::fromValue<QObject *>(m_textures->get(m.normalTex));
+    case LiveTexRole: return TextureStore::isLive(m.baseTex);
     case UvScaleRole: return m.uvScale;
     case CastsShadowsRole: return m.castsShadow;
     case VisibleRole: return p.visible;
