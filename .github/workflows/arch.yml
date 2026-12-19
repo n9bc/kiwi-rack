@@ -22,7 +22,7 @@ jobs:
           pacman -Syu --noconfirm --needed base-devel git cmake ninja fftw \
             qt6-base qt6-declarative qt6-quick3d qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-shadertools \
             hicolor-icon-theme xorg-server-xvfb mesa
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -41,7 +41,7 @@ jobs:
           chown -R builder .
           cd packaging/arch
           sudo -u builder makepkg --noconfirm --nocheck
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nice-rack-arch
           path: |
