@@ -164,6 +164,26 @@ void RackServer::onText(const QString &text) {
             sendError(qobject_cast<QWebSocket *>(sender()), err);
     } else if (cmd == u"auto" && fe) {
         rack_.setAuto(index);
+    } else if (cmd == u"listen" && fe) {
+        // Only the keys sent change; the rest keep their values.
+        rack_.setListen(index, listenFromJson(o, fe->listen()));
+    } else if (cmd == u"settings") {
+        auto *c = qobject_cast<QWebSocket *>(sender());
+        if (o.contains(u"callsign")) rack_.setClientName(o.value(u"callsign").toString());
+        if (o.contains(u"homeGrid") && !rack_.setHomeGrid(o.value(u"homeGrid").toString()))
+            sendError(c, QStringLiteral("%1 is not a grid square").arg(o.value(u"homeGrid").toString()));
+        if (o.contains(u"hearingThresholdDb"))
+            rack_.setHearingThreshold(o.value(u"hearingThresholdDb").toDouble(rack_.config().hearingThresholdDb));
+        if (o.contains(u"tci") && !rack_.setTciUrl(o.value(u"tci").toString()))
+            sendError(c, QStringLiteral("%1 is not a TCI address (ws://host:port)").arg(o.value(u"tci").toString()));
+        if (o.contains(u"region")) rack_.setAuditionRegion(o.value(u"region").toString());
+        if (o.contains(u"auditionGrid") || o.contains(u"auditionRadiusMiles") || o.contains(u"auditionSpreadMiles")) {
+            const RackConfig &cfg = rack_.config();
+            const QString grid = o.value(u"auditionGrid").toString(cfg.auditionGrid);
+            if (!rack_.setAuditionArea(grid, o.value(u"auditionRadiusMiles").toDouble(cfg.auditionRadiusMiles),
+                                       o.value(u"auditionSpreadMiles").toDouble(cfg.auditionSpreadMiles)))
+                sendError(c, QStringLiteral("%1 is not a grid square").arg(grid));
+        }
     } else if (cmd == u"callsign") {
         rack_.setClientName(o.value(u"value").toString());
     } else if (cmd == u"region") {
@@ -193,11 +213,28 @@ QByteArray RackServer::stateJson() const {
     s[u"keyed"] = rack_.keyed();
     s[u"recordingsRoot"] = rack_.recordingsRoot();
     s[u"clientName"] = rack_.clientName();
+    s[u"callsignSet"] = rack_.callsignSet();
+    s[u"transmitting"] = rack_.transmitting();
+    s[u"tuneOn"] = rack_.tuneOn();
+    s[u"split"] = rack_.masterVfo().split();
+    {
+        const RackConfig &cfg = rack_.config();
+        QJsonObject set;
+        set[u"tci"] = cfg.tci.toString();
+        set[u"homeGrid"] = cfg.homeGrid;
+        set[u"hasHome"] = cfg.hasHome;
+        set[u"hearingThresholdDb"] = cfg.hearingThresholdDb;
+        set[u"auditionGrid"] = cfg.auditionGrid;
+        set[u"auditionRadiusMiles"] = cfg.auditionRadiusMiles;
+        set[u"auditionSpreadMiles"] = cfg.auditionSpreadMiles;
+        s[u"settings"] = set;
+    }
     const Tuning t = rack_.masterVfo().tuning();
     QJsonObject v;
     v[u"displayHz"] = rack_.masterVfo().displayHz();
     v[u"centerHz"] = t.centerHz;
-    v[u"mode"] = t.supported ? modeName(t.mode) : t.modeName;
+    // A data mode keeps its own name: it is heard as USB or LSB.
+    v[u"mode"] = t.supported && !t.modeName.startsWith(u"DIG") ? modeName(t.mode) : t.modeName;
     v[u"supported"] = t.supported;
     v[u"filterLowHz"] = t.filterLowHz;
     v[u"filterHighHz"] = t.filterHighHz;
@@ -220,6 +257,14 @@ QByteArray RackServer::stateJson() const {
         f[u"recording"] = fe.recording();
         f[u"delaySeconds"] = fe.delaySeconds();
         f[u"auto"] = fe.favorite().autoPick;
+        f[u"listen"] = listenToJson(fe.listen());
+        const auto [lo, hi] = fe.listeningFilter();
+        f[u"listenLowHz"] = lo;
+        f[u"listenHighHz"] = hi;
+        f[u"overloaded"] = fe.overloaded();
+        f[u"adcOverflow"] = fe.adcOverflow();
+        f[u"timeLeftSeconds"] = fe.timeLeftSeconds();
+        f[u"timeLimit"] = fe.timeLimitType();
         list.append(f);
     }
     s[u"frontEnds"] = list;

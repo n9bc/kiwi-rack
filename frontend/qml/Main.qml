@@ -114,6 +114,49 @@ ApplicationWindow {
                 }
                 onClicked: nicerack.audition()
             }
+            // Where Audition looks.
+            ToolButton {
+                id: auditionMenuButton
+                text: "▾"
+                font.pixelSize: 16
+                implicitWidth: 28
+                implicitHeight: 38
+                Layout.leftMargin: -18
+                hoverEnabled: true
+                ToolTip.visible: hovered && !auditionMenu.visible
+                ToolTip.text: "Where Audition looks: region, area, one ear per area"
+                onClicked: auditionMenu.popup(auditionMenuButton, 0, auditionMenuButton.height)
+                Menu {
+                    id: auditionMenu
+                    MenuItem {
+                        text: "Stop Audition"
+                        enabled: nicerack.auditionRunning
+                        onTriggered: nicerack.stopAudition()
+                    }
+                    MenuSeparator {}
+                    Instantiator {
+                        model: [["us", "United States"], ["au", "Australia"], ["world", "World"]]
+                        onObjectAdded: (i, item) => auditionMenu.insertItem(2 + i, item)
+                        onObjectRemoved: (i, item) => auditionMenu.removeItem(item)
+                        delegate: MenuItem {
+                            required property var modelData
+                            text: modelData[1]
+                            checkable: true
+                            checked: nicerack.auditionRegion === modelData[0]
+                            enabled: nicerack.engineRunning
+                            onTriggered: {
+                                nicerack.setAuditionRegion(modelData[0])
+                                checked = Qt.binding(() => nicerack.auditionRegion === modelData[0])
+                            }
+                        }
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: "Area and one ear per area…"
+                        onTriggered: settingsDialog.open()
+                    }
+                }
+            }
             Switch {
                 text: "RX"
                 checked: !nicerack.rxMuted
@@ -171,6 +214,12 @@ ApplicationWindow {
                 onClicked: settingsMenu.popup(gear, gear.width - settingsMenu.width, gear.height)
                 Menu {
                     id: settingsMenu
+                    MenuItem {
+                        text: "Settings…"
+                        enabled: nicerack.engineRunning
+                        onTriggered: settingsDialog.open()
+                    }
+                    MenuSeparator {}
                     MenuItem {
                         text: "Mute on TX"
                         checkable: true
@@ -433,6 +482,19 @@ ApplicationWindow {
                         font.bold: true
                     }
                     Text {
+                        visible: strip.info && strip.info.overloaded
+                        text: "OVL"
+                        color: "#ff3b30"
+                        font.pixelSize: strip.fontPx
+                        font.bold: true
+                    }
+                    Text {
+                        visible: text.length > 0
+                        text: strip.info ? strip.info.timeLeft : ""
+                        color: strip.info && strip.info.timeShort ? "#ff9f0a" : "#9a9a9a"
+                        font.pixelSize: strip.fontPx
+                    }
+                    Text {
                         visible: strip.info && strip.info.recording
                         text: "REC"
                         color: "#ff3b30"
@@ -497,6 +559,21 @@ ApplicationWindow {
     }
 
     HelpDialogs { id: helpDialogs }
+
+    SettingsDialog { id: settingsDialog }
+
+    // MENU and SETTINGS keys on the faces; and a first run, until a callsign is set.
+    property bool askedForCallsign: false
+    Connections {
+        target: nicerack
+        function onSettingsRequested() { settingsDialog.open() }
+        function onStateChanged() {
+            if (nicerack.engineRunning && !nicerack.callsignSet && !win.askedForCallsign) {
+                win.askedForCallsign = true
+                settingsDialog.open()
+            }
+        }
+    }
 
     Loader {
         active: nicerack.picking >= 0

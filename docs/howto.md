@@ -29,14 +29,9 @@ The first time, Nice Rack writes its settings file with six empty radios set to 
 | macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
-To find the file, click the **⚙** gear at the top right and choose **Open settings folder (rack.json)**. Set `"clientName"` to your own callsign, and add your grid square so the station picker can show distances:
+The first time Nice Rack starts, a **Welcome** window asks for your callsign. Every KiwiSDR owner sees it in their list of listeners, so Nice Rack connects to nothing until you set it. Add your grid square too, so the station picker can show distances, and press **Start**.
 
-```json
-"clientName": "W1AW",
-"homeGrid": "FN31",
-```
-
-Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `KA0XYZ`, a placeholder, so please change it before you connect to anything. Save the file and start Nice Rack again.
+You can change both later under the **⚙** gear, **Settings…**, or with a radio's **MENU** or **SETTINGS** key.
 
 ![The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear](../site/img/guide-top.png)
 
@@ -46,7 +41,7 @@ At the top right, **Radio connected** and **Engine running** should both turn gr
 
 Tune your own radio to the band you'll use, then press **AUDITION**. Nice Rack tries up to 50 Kiwis on that frequency, about 8 at a time for a few seconds each, and puts the best six in the radios that are set to Auto. The button counts as it goes, and a full run takes about 25 seconds.
 
-AUDITION ranks Kiwis by what they hear on your frequency, so it works best when there's a signal there: your own Over, a beacon, a net or FT8. The little menu under the button picks where to look: **United States** (the default), **Australia** or **Worldwide**.
+AUDITION ranks Kiwis by what they hear on your frequency, so it works best when there's a signal there: your own Over, a beacon, a net or FT8. The **▾** beside the button picks where to look: **United States** (the default), **Australia** or **World**, and **Area and one ear per area…** keeps it to Kiwis around one grid square, spread apart.
 
 Please don't run AUDITION over and over: every run briefly takes a channel on dozens of volunteer-run receivers, and some of them limit how long one address may listen each day.
 

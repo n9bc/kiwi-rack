@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Brent, N9BC. Part of Nice Rack: https://github.com/n9bc/kiwi-rack
 #include "kiwi/KiwiProtocol.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QUrl>
 #include <QtEndian>
 
@@ -45,6 +48,7 @@ std::optional<SndFrame> parseSndIq(const QByteArray &message) {
     if (!(f.flags & kSndFlagStereo) || (f.flags & kSndFlagCompressed)) return std::nullopt;
     f.sequence = qFromLittleEndian<quint32>(p + 1);
     f.rssiDbm = 0.1 * qFromBigEndian<quint16>(p + 5) - 127.0;
+    f.adcOverflow = f.flags & kSndFlagAdcOverflow;
 
     const uchar *g = p + kHeaderSize;
     f.lastGpsSolution = g[0];
@@ -67,12 +71,12 @@ std::optional<SndFrame> parseSndIq(const QByteArray &message) {
 
 QByteArray encodeSndIq(quint32 sequence, double rssiDbm,
                        const std::vector<std::complex<float>> &iq,
-                       quint32 gpsSeconds, quint32 gpsNanoseconds) {
+                       quint32 gpsSeconds, quint32 gpsNanoseconds, quint8 extraFlags) {
     QByteArray m(kTagSize + kHeaderSize + kGpsSize + qsizetype(iq.size()) * 4, '\0');
     auto *p = reinterpret_cast<uchar *>(m.data());
     std::copy_n("SND", 3, m.data());
     p += kTagSize;
-    p[0] = kSndFlagStereo;
+    p[0] = quint8(kSndFlagStereo | extraFlags);
     qToLittleEndian<quint32>(sequence, p + 1);
     const double meter = std::clamp((rssiDbm + 127.0) * 10.0, 0.0, 65535.0);
     qToBigEndian<quint16>(quint16(std::lround(meter)), p + 5);
@@ -115,6 +119,42 @@ QString manualGainCommand(int manualGain) {
 QString compressionOffCommand() { return QStringLiteral("SET compression=0"); }
 QString squelchOffCommand() { return QStringLiteral("SET squelch=0 max=0"); }
 QString keepaliveCommand() { return QStringLiteral("SET keepalive"); }
+
+QStringList noiseBlankerCommands(bool on, int gateUs, int threshold) {
+    return {QStringLiteral("SET nb algo=1"),
+            QStringLiteral("SET nb type=0 param=0 pval=%1").arg(gateUs),
+            QStringLiteral("SET nb type=0 param=1 pval=%1").arg(threshold),
+            QStringLiteral("SET nb type=0 en=%1").arg(on ? 1 : 0)};
+}
+
+QString getUsersCommand() { return QStringLiteral("SET GET_USERS"); }
+
+QList<KiwiUser> parseUsers(const QString &json) {
+    QList<KiwiUser> out;
+    const QJsonArray a = QJsonDocument::fromJson(json.toUtf8()).array();
+    for (const QJsonValue &v : a) {
+        const QJsonObject o = v.toObject();
+        KiwiUser u;
+        u.channel = o.value(u"i").toInt(-1);
+        u.name = o.value(u"n").toString();
+        u.frequencyHz = o.value(u"f").toDouble();
+        u.limitType = o.value(u"rt").toInt();
+        u.secondsLeft = o.value(u"rn").toInt();
+        out.append(u);
+    }
+    return out;
+}
+
+std::optional<KiwiUser> findOwnUser(const QList<KiwiUser> &users, const QString &clientName,
+                                    double frequencyHz) {
+    std::optional<KiwiUser> best;
+    for (const KiwiUser &u : users) {
+        if (u.name != clientName) continue;
+        if (!best || std::abs(u.frequencyHz - frequencyHz) < std::abs(best->frequencyHz - frequencyHz))
+            best = u;
+    }
+    return best;
+}
 
 EndReason endReasonFor(const MsgParam &param) {
     const QString &n = param.name;

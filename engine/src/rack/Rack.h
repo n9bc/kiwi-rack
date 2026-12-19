@@ -75,6 +75,24 @@ public:
     // The callsign every Kiwi owner sees. Saved; used from each Kiwi's next connection.
     QString clientName() const { return config_.clientName; }
     void setClientName(const QString &name);
+    // False while the callsign is the placeholder: no Kiwi is connected then.
+    bool callsignSet() const { return isCallsignSet(config_.clientName); }
+
+    // Settings (saved to rack.json).
+    const RackConfig &config() const { return config_; }
+    // A Maidenhead locator; empty clears it. False when it is not a locator.
+    bool setHomeGrid(const QString &grid);
+    void setHearingThreshold(double db);
+    // Reconnects to the SDR program at this address.
+    bool setTciUrl(const QString &url);
+    // Area Audition: centre grid (empty: home), radius and spread in miles (0: none).
+    bool setAuditionArea(const QString &grid, double radiusMiles, double spreadMiles);
+
+    // How Front End `index` is listened to (noise keys, filter, AGC, squelch, RIT, auto RF gain).
+    void setListen(int index, const ListenConfig &listen);
+    // The radio is transmitting or tuning (lamps on the faces).
+    bool transmitting() const { return vfo_.transmitting(); }
+    bool tuneOn() const { return vfo_.tuneOn(); }
 
 signals:
     void armedChanged(bool armed);
@@ -90,6 +108,7 @@ private:
     void finishOver();
     void assignAutoFrontEnds();
     void saveConfig();
+    void openTci();
     QSet<QString> heldKeys(int except) const;
 
     RackConfig config_;

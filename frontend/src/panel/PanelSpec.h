@@ -208,6 +208,10 @@ struct StyleEntry {
     MeterStyle meterStyle = MeterStyle::AnalogMultiScale;
 };
 
+/// A face as Nice Rack prints it for a Kiwi: labels that would promise what a receiver cannot do
+/// are changed or blanked (KiwiLabels.cpp).
+Layout kiwiLabelled(const Layout &radio);
+
 namespace catalog {
 const std::vector<StyleEntry> &all();
 const StyleEntry &entry(const QString &id);

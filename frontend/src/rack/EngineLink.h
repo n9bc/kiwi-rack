@@ -16,6 +16,14 @@
 
 namespace rack {
 
+/// How one radio is listened to (the engine's ListenConfig).
+struct ListenState {
+    int nr = 0;
+    bool notch = false, nb = false, snb = false, apf = false;
+    int widthHz = 0, shiftHz = 0, agc = 3, squelch = 0, ritHz = 0;
+    bool rit = false, autoRf = false;
+};
+
 struct FrontEndState {
     int index = 0;
     QString name, host, status, detail;
@@ -25,6 +33,19 @@ struct FrontEndState {
     double gain = 0;
     bool recording = false;
     bool autoPick = false;
+    ListenState listen;
+    double listenLowHz = 0, listenHighHz = 0;
+    bool overloaded = false, adcOverflow = false;
+    /// Seconds before the Kiwi's time limit ends this channel; -1: no limit.
+    int timeLeftSeconds = -1;
+    int timeLimit = 0;
+};
+
+/// The settings in rack.json that the Settings window changes.
+struct SettingsState {
+    QString tci, homeGrid, auditionGrid;
+    bool hasHome = false;
+    double hearingThresholdDb = 15, auditionRadiusMiles = 0, auditionSpreadMiles = 0;
 };
 
 struct VfoState {
@@ -38,12 +59,16 @@ struct RackState {
     bool armed = false, muteOnTx = false;
     int solo = -1;
     bool radioConnected = false, keyed = false;
-    QString recordingsRoot;
+    /// The radio is transmitting (an Over or a tune), tuning, or in split.
+    bool transmitting = false, tuneOn = false, split = false;
+    QString recordingsRoot, clientName;
+    bool callsignSet = true;
+    SettingsState settings;
     std::optional<VfoState> vfo;
     QVector<FrontEndState> frontEnds;
     struct Over { QString folder; QStringList heard, notHeard; };
     std::optional<Over> lastOver;
-    struct Audition { bool running = false; int done = 0, total = 0, results = 0; };
+    struct Audition { bool running = false; int done = 0, total = 0, results = 0; QString region; };
     std::optional<Audition> audition;
     int directoryStations = 0;
 
@@ -80,6 +105,21 @@ public:
     void stations(int index) { send({{"cmd", "stations"}, {"index", index}}); }
     void autoPick(int index) { send({{"cmd", "auto"}, {"index", index}}); }
     void audition() { send({{"cmd", "audition"}}); }
+    void auditionStop() { send({{"cmd", "auditionStop"}}); }
+    /// Changes only the listening settings named in `values` (see ListenState).
+    void listen(int index, QJsonObject values)
+    {
+        values["cmd"] = "listen";
+        values["index"] = index;
+        send(values);
+    }
+    /// Changes only the settings named in `values`: callsign, homeGrid, hearingThresholdDb, tci,
+    /// region, auditionGrid, auditionRadiusMiles, auditionSpreadMiles.
+    void settings(QJsonObject values)
+    {
+        values["cmd"] = "settings";
+        send(values);
+    }
     void pin(int index, const QString &host, int port, const QString &name)
     {
         send({{"cmd", "pin"}, {"index", index}, {"host", host}, {"port", port}, {"name", name}});

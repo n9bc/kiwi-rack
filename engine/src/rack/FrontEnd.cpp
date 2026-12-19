@@ -20,6 +20,14 @@ constexpr int kFirstRetryMs = 60 * 1000;
 // At most 20 retunes a second per Kiwi while the VFO knob spins.
 constexpr int kTuneGapMs = 50;
 constexpr int kMaxRetryMs = 15 * 60 * 1000;
+// Automatic RF gain keeps the Kiwi's I/Q peaks between these, in dB below full scale.
+constexpr double kAutoGainLowDb = -30.0;
+constexpr int kAutoGainStepDown = 6;
+constexpr int kAutoGainStepUp = 3;
+constexpr double kAutoGainWaitUp = 20.0;      // seconds of quiet before raising
+constexpr int kAutoGainMax = 90;
+
+bool isCw(DemodMode m) { return m == DemodMode::CWL || m == DemodMode::CWU; }
 }  // namespace
 
 using kr::kiwi::EndReason;
@@ -80,9 +88,22 @@ void FrontEnd::powerOn() {
         setStatus(Status::Connecting, QStringLiteral("waiting for the radio's frequency"));
         return;
     }
+    // Every Kiwi owner sees the callsign: never connect as the placeholder.
+    if (!isCallsignSet(clientName_)) {
+        wantOn_ = true;
+        setStatus(Status::Connecting, QStringLiteral("waiting for your callsign (Settings)"));
+        return;
+    }
     wantOn_ = false;
     kiwi_ = std::make_unique<KiwiClient>(favorite_.host, favorite_.port, clientName_);
     kiwi_->setManualGain(favorite_.manualGain);
+    kiwi_->setNoiseBlanker(favorite_.listen.nb);
+    timeLeft_ = -1;
+    connect(kiwi_.get(), &KiwiClient::timeLeft, this, [this](int seconds, int type) {
+        timeLeft_ = type ? seconds : -1;
+        timeLimitType_ = type;
+        timeLeftAt_ = steadySeconds();
+    });
     connect(kiwi_.get(), &KiwiClient::sampleRateKnown, this, &FrontEnd::onSampleRate);
     connect(kiwi_.get(), &KiwiClient::iqReceived, this, &FrontEnd::onFrame);
     connect(kiwi_.get(), &KiwiClient::ended, this, &FrontEnd::onEnded);
@@ -169,12 +190,79 @@ void FrontEnd::applyTuning() {
     kiwiCenterHz_ = target;
     if (!tuneGap_.isActive()) sendTune();
     offsetHz_ = 0.0;
-    if (demod_) {
-        demod_->setMode(tuning_.mode);
-        demod_->setFilter(tuning_.filterLowHz, tuning_.filterHighHz);
-        demod_->setOffset(offsetHz_);
-    }
+    applyListening();
+    // The Hearing test measures the Master VFO's filter, whatever is heard.
     if (meter_) meter_->setBand(offsetHz_ + tuning_.filterLowHz, offsetHz_ + tuning_.filterHighHz);
+}
+
+std::pair<double, double> FrontEnd::listeningFilter() const {
+    double lo = tuning_.filterLowHz, hi = tuning_.filterHighHz;
+    const ListenConfig &l = favorite_.listen;
+    if (recording_ || (l.widthHz <= 0 && l.shiftHz == 0)) return {lo, hi};
+    // Shift and width are in audio terms: on the lower sideband audio pitch
+    // rises as the frequency falls, so the shift goes the other way.
+    const double sign = lo + hi < 0 ? -1.0 : 1.0;
+    const double centre = 0.5 * (lo + hi) + sign * l.shiftHz;
+    const double width = l.widthHz > 0 ? l.widthHz : hi - lo;
+    return {centre - 0.5 * width, centre + 0.5 * width};
+}
+
+void FrontEnd::applyListening() {
+    if (!demod_ || !haveTuning_ || !tuning_.supported) return;
+    // While recording, every Front End hears the Master VFO's filter with
+    // medium AGC and nothing else (ADR 0007): listening and recording share
+    // this demodulator.
+    const bool over = recording_;
+    const ListenConfig &l = favorite_.listen;
+    const bool cw = isCw(tuning_.mode);
+    const auto [lo, hi] = listeningFilter();
+    demod_->setMode(tuning_.mode);
+    demod_->setFilter(lo, hi);
+    demod_->setOffset(offsetHz_ + (!over && l.rit ? l.ritHz : 0));
+    demod_->setNoiseReduction(over ? 0 : l.nr);
+    demod_->setAutoNotch(!over && l.notch && !cw);
+    demod_->setSpectralBlanker(!over && l.snb);
+    demod_->setPeakFilter(!over && l.apf && cw,
+                          std::abs(tuning_.filterLowHz + tuning_.filterHighHz) / 2.0);
+    demod_->setAgc(over ? 3 : l.agc);
+    demod_->setSquelch(over ? 0 : l.squelch);
+}
+
+void FrontEnd::setListen(const ListenConfig &listen) {
+    favorite_.listen = listen;
+    if (kiwi_) kiwi_->setNoiseBlanker(listen.nb);
+    autoSince_ = steadySeconds();
+    autoPeak_ = 0.0f;
+    applyListening();
+}
+
+bool FrontEnd::overloaded() const {
+    const double now = steadySeconds();
+    return now < adcOverflowUntil_ || now < clippedUntil_;
+}
+
+int FrontEnd::timeLeftSeconds() const {
+    if (timeLeft_ < 0 || !kiwi_) return -1;
+    return std::max(0, timeLeft_ - int(steadySeconds() - timeLeftAt_));
+}
+
+void FrontEnd::autoGain(const kr::kiwi::SndFrame &frame, double now) {
+    if (!favorite_.listen.autoRf || recording_) return;     // never during an Over
+    for (const auto &s : frame.iq) autoPeak_ = std::max({autoPeak_, std::abs(s.real()), std::abs(s.imag())});
+    if (autoSince_ <= 0.0) autoSince_ = now;
+    if (frame.clipped && favorite_.manualGain > 0) {
+        setManualGain(favorite_.manualGain - kAutoGainStepDown);
+    } else if (now - autoSince_ >= kAutoGainWaitUp) {
+        const double peakDb = 20.0 * std::log10(std::max(autoPeak_, 1.0f) / 32768.0);
+        if (peakDb < kAutoGainLowDb && favorite_.manualGain < kAutoGainMax)
+            setManualGain(std::min(favorite_.manualGain + kAutoGainStepUp, kAutoGainMax));
+        else
+            autoSince_ = now;
+    } else {
+        return;
+    }
+    autoSince_ = now;
+    autoPeak_ = 0.0f;
 }
 
 void FrontEnd::onFrame(const kr::kiwi::SndFrame &original) {
@@ -197,6 +285,12 @@ void FrontEnd::onFrame(const kr::kiwi::SndFrame &original) {
         }
     }
     meter_->feed(frame.iq, now, frame.clipped);
+    if (frame.adcOverflow) {
+        adcOverflowUntil_ = now + 2.0;
+        if (recording_) overAdcOverflow_ = true;
+    }
+    if (frame.clipped) clippedUntil_ = now + 2.0;
+    autoGain(frame, now);
     if (!recording_) meter_->forgetBefore(now - 10.0);
 
     feedSpectrum(frame);
@@ -204,6 +298,11 @@ void FrontEnd::onFrame(const kr::kiwi::SndFrame &original) {
     std::vector<float> out = demod_->process(frame.iq);
     if (recording_) audio_.insert(audio_.end(), out.begin(), out.end());
     if (!out.empty()) emit audio(QVector<float>(out.begin(), out.end()));
+}
+
+void FrontEnd::setClientName(const QString &name) {
+    clientName_ = name;
+    if (wantOn_ && !kiwi_) powerOn();
 }
 
 void FrontEnd::setManualGain(int gain) {
@@ -265,9 +364,8 @@ void FrontEnd::startOver(double keyUpSeconds) {
     keyUp_ = keyUpSeconds;
     keyDown_ = 0.0;
     audio_.clear();
-    // Noise reduction and notch off while recording (ADR 0007).
-    savedCleanup_ = demod_->cleanup();
-    demod_->setCleanup(false);
+    overAdcOverflow_ = false;
+    applyListening();      // the Master VFO's settings while recording (ADR 0007)
 }
 
 void FrontEnd::endOver(double keyDownSeconds) { keyDown_ = keyDownSeconds; }
@@ -293,6 +391,8 @@ std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb, double tai
     r.manualGain = favorite_.manualGain;
     r.tuning = tuning_;
     r.dropped = dropped_;
+    r.adcOverflow = overAdcOverflow_;
+    r.noiseBlanker = favorite_.listen.nb;
     if (meter_) {
         const double down = keyDown_ > 0 ? keyDown_ : steadySeconds();
         // Without GPS timestamps the delay is not known, only its range.
@@ -301,7 +401,7 @@ std::optional<OverRecording> FrontEnd::finishOver(double thresholdDb, double tai
             : meter_->evaluate(keyUp_, down, kr::hearing::HearingMeter::kUnknownMinDelay,
                                kr::hearing::HearingMeter::kUnknownMaxDelay, thresholdDb);
     }
-    if (demod_) demod_->setCleanup(savedCleanup_);
+    applyListening();      // back to how this Front End is listened to
     dropped_ = false;
     return r;
 }

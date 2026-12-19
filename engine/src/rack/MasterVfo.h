@@ -40,6 +40,11 @@ public:
 
     Tuning tuning() const { return current_; }
     bool keyed() const { return overActive_; }
+    // The radio is transmitting (an Over or a tune carrier), and tuning.
+    bool transmitting() const { return trx_; }
+    bool tuneOn() const { return tune_; }
+    // The radio's split switch.
+    bool split() const { return split_; }
     bool known() const { return rxHz_ > 0; }
     // The frequency the SDR program shows (TCI vfo:0,0).
     double displayHz() const { return rxHz_; }
