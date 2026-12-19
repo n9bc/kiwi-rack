@@ -11,7 +11,7 @@ You need:
 - An SDR program with a TCI server, on the same computer: Lyra, ArcturusSDR, Thetis, ExpertSDR or similar.
 - A licence for the band you'll transmit on, and a clear frequency.
 
-![The Nice Rack window: six radio faces in two racks, with RECORD, AUDITION and Mute on TX across the top](../site/img/rack-2400.jpg)
+![The Nice Rack window: six radio faces in two racks, with the Help menu, RECORD, AUDITION, RX and the settings gear across the top](../site/img/rack-2400.jpg)
 
 ## 1. Turn on TCI in your SDR program
 
@@ -29,7 +29,7 @@ The first time, Nice Rack writes its settings file with six empty radios set to 
 | macOS | `~/Library/Preferences/nice-rack/rack.json` |
 | Windows | `%LOCALAPPDATA%\nice-rack\rack.json` |
 
-Set `"clientName"` to your own callsign, and add your grid square so the station picker can show distances:
+To find the file, click the **⚙** gear at the top right and choose **Open settings folder (rack.json)**. Set `"clientName"` to your own callsign, and add your grid square so the station picker can show distances:
 
 ```json
 "clientName": "W1AW",
@@ -38,7 +38,7 @@ Set `"clientName"` to your own callsign, and add your grid square so the station
 
 Every KiwiSDR owner sees the `clientName` in their list of listeners. It starts out as `KA0XYZ`, a placeholder, so please change it before you connect to anything. Save the file and start Nice Rack again.
 
-![The top bar](../site/img/guide-top.png)
+![The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear](../site/img/guide-top.png)
 
 At the top right, **Radio connected** and **Engine running** should both turn green. If the radio light stays off, TCI isn't on yet.
 
@@ -56,11 +56,13 @@ Please don't run AUDITION over and over: every run briefly takes a channel on do
 
 Click a radio's station name above its faceplate to open the station picker. Choose a Kiwi by hand and the radio shows **PINNED**: it keeps that station, and the next AUDITION only changes the radios still on **Auto**. Choose **Auto (Audition picks)** to hand it back.
 
-![Above every radio: station name, PINNED or AUTO, SOLO, signal and volume](../site/img/guide-station.png)
+![Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume](../site/img/guide-station.png)
 
 ## 5. Listen
 
-Click anywhere on a faceplate that isn't a working control. That radio becomes the **Solo** radio, outlined in cyan, and it's the one you hear. Click it again to hear none. The speaker button in the top bar turns the sound on and off.
+Click anywhere on a faceplate that isn't a working control. That radio becomes the **Solo** radio, outlined in cyan, and it's the one you hear. The **RX** switch in the top bar turns the sound on and off. Double-click a radio to zoom in on it, and press **Esc** to go back to the whole rack.
+
+![One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob](../site/img/guide-face.png)
 
 The knobs and keys on each faceplate change only that radio's Kiwi: power, volume (AF), mute, RF gain and the screen keys. Band, mode, filter and tuning follow your own radio.
 
@@ -68,7 +70,7 @@ The knobs and keys on each faceplate change only that radio's Kiwi: power, volum
 
 ## 6. Arm RECORD and turn on Mute on TX
 
-Click **RECORD**. A red ring means it's armed, and it stays armed until you click it again. Turn on **Mute on TX** so you don't hear yourself coming back from six places, a second or two late, while you talk.
+Click **RECORD**. A red ring means it's armed, and it stays armed until you click it again. Open the **⚙** gear at the top right and turn on **Mute on TX** so you don't hear yourself coming back from six places, a second or two late, while you talk.
 
 ## 7. Transmit an Over
 

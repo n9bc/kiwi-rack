@@ -38,31 +38,32 @@
     </li>
     <li>
       <h3>Put in your callsign</h3>
+      <p>Click the <strong>⚙</strong> gear at the top right and choose <strong>Open settings folder (rack.json)</strong> to find the settings file.</p>
       <p>Every KiwiSDR owner sees the name you connect with, and Nice Rack starts out as <code>KA0XYZ</code>, a placeholder. Close Nice Rack, open its settings file (<code>~/.config/nice-rack/rack.json</code> on Linux, <code>~/Library/Preferences/nice-rack/rack.json</code> on macOS, <code>%LOCALAPPDATA%\nice-rack\rack.json</code> on Windows) and set:</p>
 <pre><code>"clientName": "W1AW",
 "homeGrid": "FN31",</code></pre>
       <p>with your own call and grid square. Save it and start Nice Rack again.</p>
-      <figure class="guide"><img src="img/guide-top.png" width="2196" height="538" alt="The top bar: RECORD, AUDITION, Mute on TX, your frequency and mode, and the two status lights"></figure>
+      <figure class="guide"><img width="1600" height="632" src="img/guide-top.png" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
       <p>At the top right, <strong>Radio connected</strong> and <strong>Engine running</strong> should both turn green. If the radio light stays off, TCI isn't on yet.</p>
     </li>
     <li>
       <h3>Fill the rack with AUDITION</h3>
       <p>The first time, all six radios are empty and set to Auto. Tune your own radio to a quiet spot on the band you'll use, then press <strong>AUDITION</strong>. Nice Rack tries up to 50 Kiwis on that frequency, a few seconds each, and puts the best six in the rack. The button counts as it goes, and a run takes about 25 seconds. It ranks best with a signal on the frequency. Please don't run it over and over: each run briefly uses a channel on dozens of volunteer-run receivers.</p>
-      <figure class="guide"><img src="img/demo-audition.jpg" width="1920" height="1080" loading="lazy" alt="The rack after AUDITION, with six US Kiwis"></figure>
+      <figure class="guide"><img width="1920" height="1080" src="img/demo-audition.jpg" loading="lazy" alt="The rack after AUDITION, with six US Kiwis"></figure>
     </li>
     <li>
       <h3>Pin the stations you like</h3>
       <p>Click a radio's name above its faceplate to open the station picker and choose a Kiwi by hand. A pinned radio keeps its station, and the next AUDITION only changes the ones still on Auto. With <code>homeGrid</code> set, the picker shows distances.</p>
-      <figure class="guide"><img src="img/guide-station.png" width="1620" height="466" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, SOLO, signal and volume"></figure>
+      <figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
     </li>
     <li>
       <h3>Listen</h3>
-      <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. Click it again to hear none. The knobs and keys on each faceplate change only that radio's Kiwi.</p>
-      <figure class="guide"><img src="img/guide-face.png" width="1600" height="729" loading="lazy" alt="The HL2-7760 outlined as the Solo radio, with its power key, screen, tuning knob and AF knob marked"></figure>
+      <p>Click anywhere on a faceplate that isn't a working control. That radio becomes the <strong>Solo</strong> radio, outlined in cyan, and it's the one you hear. The <strong>RX</strong> switch in the top bar turns the sound on and off. Double-click a radio to zoom in on it; <strong>Esc</strong> goes back. The knobs and keys on each faceplate change only that radio's Kiwi.</p>
+      <figure class="guide"><img width="1675" height="1070" src="img/guide-face.png" loading="lazy" alt="One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob"></figure>
     </li>
     <li>
       <h3>Arm RECORD and turn on Mute on TX</h3>
-      <p>Click <strong>RECORD</strong>. A red ring means it's armed. Turn on <strong>Mute on TX</strong> so you don't hear yourself coming back from six places while you talk.</p>
+      <p>Click <strong>RECORD</strong>. A red ring means it's armed. Open the <strong>⚙</strong> gear at the top right and turn on <strong>Mute on TX</strong> so you don't hear yourself coming back from six places while you talk.</p>
     </li>
     <li>
       <h3>Transmit an Over</h3>
@@ -85,7 +86,7 @@
 <footer>
   <div class="wrap">
     <span>Next: <a href="docs.html">the full documentation</a>.</span>
-    <img src="img/six-ears.png" alt="Six Ears">
+    <img width="985" height="200" src="img/six-ears.png" alt="Six Ears">
   </div>
 </footer>
 </body>

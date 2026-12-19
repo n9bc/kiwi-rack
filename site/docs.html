@@ -46,7 +46,7 @@
     <h2 id="overview">Overview</h2>
     <p>Nice Rack is two programs that install together:</p>
     <ul>
-      <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, Mute on TX and the station picker.</li>
+      <li><strong><code>nicerack</code></strong>, the window: the six radio faces in the rack, RECORD, AUDITION, RX, the ⚙ settings gear (with Mute on TX), the Help menu and the station picker.</li>
       <li><strong><code>kiwi-rack-engine</code></strong>, the engine: it holds the Kiwi connections, follows your radio over TCI, demodulates each Kiwi with WDSP and records each Over.</li>
     </ul>
     <p>You only start the window. If no engine is running, the window starts one and stops it again when you close the window. Closing the window also saves any Over that is being recorded. The two talk over <code>ws://127.0.0.1:40110</code>, on your own computer only.</p>
@@ -82,21 +82,30 @@ cmake --build build
 build/bin/nicerack</code></pre>
 
     <h2 id="window">The window</h2>
-    <figure class="guide"><img src="img/guide-top.png" width="2196" height="538" loading="lazy" alt="The top bar: RECORD, AUDITION, Mute on TX, your frequency and mode, and the two status lights"></figure>
-    <figure class="guide"><img src="img/guide-station.png" width="1620" height="466" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, SOLO, signal and volume"></figure>
+    <figure class="guide"><img width="1600" height="632" src="img/guide-top.png" loading="lazy" alt="The top bar: Help menu, RECORD, AUDITION, RX, your frequency and mode, the two status lights and the settings gear"></figure>
+    <figure class="guide"><img width="1600" height="494" src="img/guide-station.png" loading="lazy" alt="Above every radio: station name, PINNED or AUTO, radio picker, SOLO, signal and volume"></figure>
     <table>
       <tr><th>Control</th><th>What it does</th></tr>
       <tr><td><strong>RECORD</strong></td><td>Dim when off. A red ring when armed: every Over you transmit is recorded. Solid red and pulsing while an Over is being recorded.</td></tr>
       <tr><td><strong>AUDITION</strong></td><td>Tries up to 50 Kiwis on your current frequency, up to 8 at a time for about 3.5 seconds each, ranks them by measured signal, and fills the radios set to Auto with the best. It shows its progress while it runs.</td></tr>
-      <tr><td><strong>Mute on TX</strong></td><td>Silences the rack while you transmit. Recording carries on.</td></tr>
+      <tr><td><strong>RX</strong></td><td>Mutes and unmutes what you hear.</td></tr>
+      <tr><td><strong>⚙</strong> (top right)</td><td>Settings: <strong>Mute on TX</strong> (silences the rack while you transmit; recording carries on), <strong>Open settings folder</strong> (where <code>rack.json</code> lives), Mouse and keys, and About.</td></tr>
+      <tr><td><strong>Help</strong> (menu bar)</td><td>User guide (F1), How-to, Mouse and keys, Report a problem, and About Nice Rack.</td></tr>
+      <tr><td>Radio name beside the station (7760 ▾)</td><td>Choose which faceplate hangs in that slot. The station stays with the slot.</td></tr>
       <tr><td>Frequency and mode</td><td>Your radio's frequency and mode, as it reports them over TCI.</td></tr>
       <tr><td>Radio connected, Engine running</td><td>Green when the engine has your radio over TCI, and when the window has the engine.</td></tr>
       <tr><td>Station name above each face</td><td>Click it to open the station picker. <strong>PINNED</strong> means you chose the station; otherwise the radio is on Auto and AUDITION may change it. The signal in dBm and the radio's volume are on the right.</td></tr>
     </table>
 
+    <figure class="guide"><img width="1600" height="736" src="img/guide-menus.png" loading="lazy" alt="The Help menu, the settings gear menu with Mute on TX, and the radio picker open above a radio"></figure>
+    <figure class="guide narrow"><img width="1150" height="680" src="img/screen-keys.png" loading="lazy" alt="The Mouse and keys window from the Help menu"></figure>
+    <figure class="guide narrow"><img width="1160" height="685" src="img/screen-about.png" loading="lazy" alt="About Nice Rack, with the version, licence and credits"></figure>
+
     <h2 id="rack">Using the rack</h2>
+    <figure class="guide"><img width="1675" height="1070" src="img/guide-face.png" loading="lazy" alt="One radio, the HL2-DUO, zoomed in: station name, radio picker, display, E1 volume knob, POWER key and tuning knob"></figure>
     <ul>
-      <li>Click anywhere on a radio that isn't a working control to make it the <strong>Solo</strong> radio, the one you hear. It's outlined in cyan. Click it again to hear none.</li>
+      <li>Click anywhere on a radio that isn't a working control to make it the <strong>Solo</strong> radio, the one you hear. It's outlined in cyan. The <strong>RX</strong> switch in the top bar turns the sound on and off.</li>
+      <li>Double-click a radio to zoom in on it. It fills the window and becomes the Solo radio. Double-click again, or press <strong>Esc</strong>, to go back.</li>
       <li>The knobs, keys and soft keys that mean something on a KiwiSDR work: power, volume, mute, RF gain, record, and the screen and display keys. Drag a knob or use the scroll wheel over it. Hold a key for its second job.</li>
       <li>Band, mode, filter and tuning follow your radio, so those controls on the faces only select the radio.</li>
       <li>Every move of your VFO retunes all six Kiwis. During an Over the frequency is held, and in split the Kiwis follow VFO B while you transmit.</li>
@@ -218,7 +227,7 @@ packaging/windows/bundle.sh build dist/NiceRack</code></pre>
       <span>Nice Rack is free software under GPL-3.0-or-later. Copyright (C) 2026 Brent, N9BC. <a href="https://github.com/n9bc/kiwi-rack">Source on GitHub</a>.</span>
       <p class="legal">Public beta, provided as is, with no warranty of any kind: use it at your own risk.</p>
     </div>
-    <img src="img/six-ears.png" alt="Six Ears">
+    <img width="985" height="200" src="img/six-ears.png" alt="Six Ears">
   </div>
 </footer>
 </body>
