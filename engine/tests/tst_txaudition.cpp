@@ -427,8 +427,10 @@ private slots:
         send({{"cmd", "settings"}, {"auditionTx", "tune"}});
         QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty(), 2000);
         QCOMPARE(rack.config().auditionTx, QStringLiteral("listen"));
+        // The longest burst, so the carrier can only drop below because the window went away, never
+        // because the burst ended on its own just before (which a slow machine could otherwise hit).
         send({{"cmd", "settings"}, {"auditionTx", "tune"}, {"confirmTune", true}, {"tuneDrivePercent", 5},
-              {"auditionBurstSeconds", 3}});
+              {"auditionBurstSeconds", 10}});
         QTRY_COMPARE_WITH_TIMEOUT(state.value(u"settings").toObject().value(u"auditionTx").toString(), QStringLiteral("tune"), 2000);
         QCOMPARE(state.value(u"settings").toObject().value(u"tuneConfirmed").toBool(), true);
         QCOMPARE(state.value(u"settings").toObject().value(u"tuneDrivePercent").toInt(), 5);
@@ -438,7 +440,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(state.value(u"audition").toObject().value(u"phase").toString(), QStringLiteral("keyed"), 15000);
         const QJsonObject aud = state.value(u"audition").toObject();
         QVERIFY(aud.value(u"tuneKeyed").toBool());
-        QVERIFY(aud.value(u"countdownMs").toInt() > 0 && aud.value(u"countdownMs").toInt() <= 3000);
+        QVERIFY(aud.value(u"countdownMs").toInt() > 0 && aud.value(u"countdownMs").toInt() <= 10000);
         QCOMPARE(aud.value(u"txLimitMs").toInt(), Audition::kMaxTotalTxMs);
         QVERIFY(tci.received().join(QString()).contains(QStringLiteral("tune_drive:0,5;")));
 
@@ -446,7 +448,7 @@ private slots:
         QVERIFY(radio.on());
         screen.reset();
         QTRY_VERIFY_WITH_TIMEOUT(!radio.on(), 1000);
-        QVERIFY(!rack.audition().running());
+        QTRY_VERIFY_WITH_TIMEOUT(!rack.audition().running(), 1000);
     }
 };
 
