@@ -40,6 +40,8 @@ struct PanelStyle {
 
     static const PanelStyle &forID(const QString &id);
     static Material solidKey(quint32 rgb, bool lit);
+    /// A plain key that keys the radio, lit: red, while the radio transmits.
+    static Material transmitLamp();
     static QColor bandColor(quint32 rgb, bool lit);
     static QColor solidKeyInk() { return gray(0.06); }
     QColor labelInk(bool lit, bool onBand) const;

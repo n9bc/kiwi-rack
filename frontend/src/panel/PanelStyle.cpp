@@ -185,6 +185,16 @@ Material PanelStyle::solidKey(quint32 rgb, bool lit)
     return m;
 }
 
+Material PanelStyle::transmitLamp()
+{
+    const QColor c(235, 45, 35);
+    Material m = Material::pbr(c, 0, 0.5f);
+    m.specular = 0.3f;
+    m.emissive = c;
+    m.emissiveIntensity = 0.7f;
+    return m;
+}
+
 QColor PanelStyle::labelInk(bool lit, bool onBand) const
 {
     if (onBand) return lit ? QColor(Qt::white) : silk;

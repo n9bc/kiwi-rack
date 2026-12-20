@@ -253,6 +253,28 @@ private slots:
         QVERIFY(!tci.received().join(u' ').contains(u"trx"));     // tuning never keys the radio
     }
 
+    void aLostRadioEndsTheOver() {
+        // A radio that drops while transmitting never says it unkeyed: the
+        // Over must end anyway, so RECORD and the lamps don't stay on.
+        QTemporaryDir tmp;
+        FakeTciServer tci;
+        tci.setInitialState({QStringLiteral("modulation:0,USB;vfo:0,0,7200000;trx:0,false;")});
+        FakeKiwiServer kiwi;
+        Rack rack(configFor(tmp, tci, {{"Kiwi", kiwi.port()}}));
+        QSignalSpy saved(&rack, &Rack::overSaved);
+        rack.start();
+        FrontEnd &fe = *rack.frontEnds()[0];
+        QTRY_VERIFY_WITH_TIMEOUT(rack.radioConnected() && fe.status() == FrontEnd::Status::Receiving, 5000);
+        tci.send(QStringLiteral("trx:0,true;"));
+        QTRY_VERIFY_WITH_TIMEOUT(rack.keyed() && fe.recording(), 2000);
+        tci.setInitialState({});               // reconnects find nothing to say
+        tci.dropClients();
+        QTRY_VERIFY_WITH_TIMEOUT(!rack.radioConnected(), 2000);
+        QVERIFY(!rack.keyed());
+        QVERIFY(saved.wait(5000));             // the Over so far is kept
+        QVERIFY(!fe.recording());
+    }
+
     void neverReconnectsAfterATimeout() {
         QTemporaryDir tmp;
         FakeTciServer tci;

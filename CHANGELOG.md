@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
+### Fixed
+
+- The transmit lamps now light while your radio transmits. ON AIR, TUNE and TX glow red on all six faces (only the HL2-DUO lit at all before, and barely), and the transmit LED on the S-meter lights too. Found on an FT-450D through Hamlib, where the VFO showed TX but ON AIR stayed dark.
+- If the radio's connection drops while you transmit, the Over now ends there and then. Before, RECORD kept saying "Recording" and the rack stayed keyed until the radio came back.
+
 ## [0.9.0-beta.2] - 2026-12-19
 
 The second public beta. Nice Rack now follows FlexRadio and Hamlib radios as well as TCI, can compare Kiwis on your own transmitted signal, and has an Audio Check that tells you how you sound. You can type a frequency on the HL2-7851, HL2-990 and HL2-9000D keypads. Many more of the faceplate keys and knobs work a Kiwi and say what they do, any face's main dial tunes your radio, and a setup checklist and a walkthrough of every screen help you get started.

@@ -146,6 +146,11 @@ void PanelBuilder::key(const Control &c, QPointF p, float w, float h, bool round
         m_parts.back().visible = false;
     } else {
         add(cap, m_style.key, at(p.x(), p.y(), d / 2), "cap:" + c.id); // its own part, so it can be pressed
+        // A key that keys the radio (ON AIR, TX, TUNE) is a lamp: it glows red while the radio transmits.
+        if (c.action.isTransmitLamp()) {
+            add(cap, PanelStyle::transmitLamp(), at(p.x(), p.y(), d / 2), "solid:" + c.id + ":lit");
+            m_parts.back().visible = false;
+        }
     }
     if (m_style.keyWell) {
         const Mesh well = mesh::box(w + 0.0014f, h + 0.0014f, 0.0006f, round ? (std::min(w, h) + 0.0014f) * 0.49f : 0.001f);
@@ -173,7 +178,8 @@ void PanelBuilder::pushKey(const Control &c, QPointF p, float r)
     }
     const Mesh body = mesh::lathe(profile, r, 48);
     add(body, look.cap, pivotAt(p.x(), p.y(), d / 2), "push:" + c.id + ":off");
-    add(body, look.lit, pivotAt(p.x(), p.y(), d / 2), "push:" + c.id + ":lit");
+    // A push key that keys the radio glows red while it transmits, like the plain ON AIR keys.
+    add(body, c.action.isTransmitLamp() ? PanelStyle::transmitLamp() : look.lit, pivotAt(p.x(), p.y(), d / 2), "push:" + c.id + ":lit");
     m_parts.back().visible = false;
 }
 

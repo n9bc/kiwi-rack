@@ -91,7 +91,10 @@ QColor RadioFace::ink(const Label &l) const
     }
     const bool lit = m_lit.contains(l.control);
     const auto *c = m_controls.value(l.control);
-    if (m_style.pushKeys && lit && c && c->action.keysTheRadio()) return m_style.ledRed;
+    if (lit && c && c->action.isTransmitLamp()) {
+        // Push-key faces print it red; on other faces the key itself glows red, so its label goes white.
+        return m_style.pushKeys ? m_style.ledRed : QColor(Qt::white);
+    }
     return m_style.labelInk(lit, false);
 }
 
@@ -115,6 +118,8 @@ void RadioFace::setLit(const QSet<QString> &lit, const QSet<QString> &heldLit)
             if (!m_tags.contains(base + ":lit")) continue;
             m_model->setVisible(base + ":lit", on);
             m_model->setVisible(base + ":off", !on);
+            // A plain key's red lamp cap stands in for its ordinary cap while lit.
+            if (!m_tags.contains(base + ":off")) m_model->setVisible("cap:" + id, !on);
         }
     }
     repaintPrint();

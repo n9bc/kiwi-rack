@@ -48,6 +48,8 @@ struct Action {
         return kind == o.kind && arg == o.arg && rx == o.rx && n == o.n && screen == o.screen && modes == o.modes;
     }
     bool keysTheRadio() const { return kind == Act::Transmit; }
+    /// ON AIR, TUNE and the TX keys: lamps that light while the radio transmits.
+    bool isTransmitLamp() const { return kind == Act::Transmit || kind == Act::TxOn; }
 };
 
 /// Shorthand for the layout tables, after the Swift enum cases.
