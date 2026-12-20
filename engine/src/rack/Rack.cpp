@@ -258,6 +258,12 @@ void Rack::openRadio() {
         // The Rack keeps receiving on the last Master VFO while the radio is gone.
         qCInfo(lcRack) << (c ? "radio connected" : "radio disconnected");
         radioConnected_ = c;
+        // A radio that drops while transmitting never says it unkeyed: end the
+        // Over here, so RECORD and the transmit lamps don't stay on.
+        if (!c && vfo_.keyed()) {
+            vfo_.apply({QStringLiteral("trx"), {QStringLiteral("0"), QStringLiteral("false")}});
+            emit settingsChanged();
+        }
         if (c && unkeyOnReconnect_) {
             unkeyOnReconnect_ = false;
             radio_->send(QStringLiteral("tune:0,false;"));
