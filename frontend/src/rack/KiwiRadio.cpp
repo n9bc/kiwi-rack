@@ -553,7 +553,7 @@ void KiwiRadio::refreshFace()
     }
     m_face->setLit(litIds, heldIds);
     const bool connected = m_snap.phase != screens::Phase::Disconnected;
-    m_face->setLeds(connected, connected, false, false);
+    m_face->setLeds(connected, connected, false, connected && m_transmitting);
     const bool amber = m_prefs.value(QString("radio%1/lcdAmber").arg(m_index)).toBool();
     const bool streaming = m_snap.phase == screens::Phase::Streaming;
     m_face->setGlow(streaming && !amber, streaming && amber);

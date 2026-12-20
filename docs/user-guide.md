@@ -140,7 +140,7 @@ Each of the six faces is printed for a KiwiSDR: a key keeps its radio's label wh
 | **DSP** | Steps the noise reduction: off, NR, NR2. |
 | AF / VOLUME knobs | Press one (click without turning) to mute and un-mute that radio. A Kiwi has one receiver, so the SUB AF knobs and MUTE B work the same sound. |
 | **REC** on the HL2 Robyn and HL2-DUO (was TOOLS) | Records the rack, as REC does on the other faces. On the DUO it is MENU's hold. |
-| **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light while your radio transmits or tunes. Nice Rack never keys your radio, except for a [TUNE Audition](#transmitting-auditions) you turn on. VOX, 2-TONE and PS are blank. |
+| **ON AIR** (was MOX, TRANSMIT, SEND), **TX**, **TUNE** | Lamps: they light red while your radio transmits or tunes. Nice Rack never keys your radio, except for a [TUNE Audition](#transmitting-auditions) you turn on. VOX, 2-TONE and PS are blank. |
 
 ## AUDITION
 
