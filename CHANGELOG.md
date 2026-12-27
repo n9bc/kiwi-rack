@@ -6,6 +6,17 @@ Versions follow [Semantic Versioning](https://semver.org). Until 1.0.0 the progr
 
 ## [Unreleased]
 
+## [0.9.0-beta.3] - 2026-12-27
+
+A fix release. The ON AIR, TUNE and TX lamps now light red on every face while you transmit, and the rack no longer stays keyed if your radio's connection drops mid-transmission.
+
+> [!IMPORTANT]
+> **A work in progress: not every button works yet.** More than half the faceplate controls (288 of 496 keys and knobs) work a Kiwi. The rest, such as the mode and transmit keys, are lamps that follow your own radio, are left to your radio, or aren't built yet, so pressing them does nothing.
+>
+> **Tried on real hardware so far:** **Hamlib** (`rigctld`) with a Yaesu FT-450D: the rack follows its frequency and mode, and ON AIR follows its transmit. **TUNE Audition** and **FlexRadio** support have still only been tested against simulated radios. Try them with care, watch your radio the first time, and please [open an issue](https://github.com/n9bc/kiwi-rack/issues) with what you find. Listen only, the default, never transmits.
+>
+> **On a Mac**, the app isn't notarized by Apple. The first time you open it, macOS says it can't check it: click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to NiceRack. Or run `xattr -dr com.apple.quarantine /Applications/NiceRack.app` in Terminal.
+
 ### Fixed
 
 - The transmit lamps now light while your radio transmits. ON AIR, TUNE and TX glow red on all six faces (only the HL2-DUO lit at all before, and barely), and the transmit LED on the S-meter lights too. Found on an FT-450D through Hamlib, where the VFO showed TX but ON AIR stayed dark.
@@ -86,6 +97,7 @@ The first public beta.
 
 - The radio faces' screens no longer freeze, which made it look as if the radios stopped retuning during AUDITION.
 
-[Unreleased]: https://github.com/n9bc/kiwi-rack/compare/v0.9.0-beta.2...HEAD
+[Unreleased]: https://github.com/n9bc/kiwi-rack/compare/v0.9.0-beta.3...HEAD
+[0.9.0-beta.3]: https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.3
 [0.9.0-beta.2]: https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.2
 [0.9.0-beta.1]: https://github.com/n9bc/kiwi-rack/releases/tag/v0.9.0-beta.1
